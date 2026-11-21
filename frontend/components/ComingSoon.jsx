@@ -1,27 +1,34 @@
-// The page of a module that is not built in the web app yet: what it will do, and where to use it today.
-import { STREAMLIT_STATUS, moduleFor } from "@/lib/modules";
+// The page of a module that is not built in the web app yet: what it will do.
+import { Construction } from "lucide-react";
+
+import ModuleIcon from "@/components/ModuleIcon";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { moduleFor } from "@/lib/modules";
 
 export default function ComingSoon({ href }) {
   const mod = moduleFor(href);
   if (!mod) return <p>Unknown page.</p>;
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-bold">
-        <span aria-hidden="true">{mod.icon}</span> {mod.num}. {mod.title}
-      </h1>
-      <p className="text-slate-600 dark:text-slate-400">{mod.description}</p>
-      <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/40">
-        <p className="font-semibold">🚧 Coming soon to the web app. This page will:</p>
-        <ul className="mt-2 list-disc space-y-1 pl-6">
-          {mod.planned.map((item) => <li key={item}>{item}</li>)}
-        </ul>
+      <div className="flex items-start gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <ModuleIcon name={mod.icon} className="size-5" />
+        </span>
+        <div>
+          <h1 className="text-2xl font-bold"><span className="text-muted-foreground">{mod.num}. </span>{mod.title}</h1>
+          <p className="text-sm text-muted-foreground">{mod.description}</p>
+        </div>
       </div>
-      {mod.streamlit !== "planned" && (
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          {STREAMLIT_STATUS[mod.streamlit]}: run <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">
-            streamlit run app.py</code> and pick module {mod.num} in its menu.
-        </p>
-      )}
+      <Alert className="border-warning/40 bg-warning/10">
+        <Construction aria-hidden="true" className="text-warning" />
+        <AlertTitle>Coming soon to the web app</AlertTitle>
+        <AlertDescription>
+          <p>This page will:</p>
+          <ul className="mt-1 list-disc space-y-1 pl-5">
+            {mod.planned.map((item) => <li key={item}>{item}</li>)}
+          </ul>
+        </AlertDescription>
+      </Alert>
     </section>
   );
 }

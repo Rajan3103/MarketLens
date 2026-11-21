@@ -50,6 +50,7 @@ def test_status(client):
     assert cards["login"]["ok"] is False and "Daily Dhan login" in cards["login"]["renew_steps"]
     assert cards["runner"]["state"] == "never" and cards["runner"]["alive"] is False
     assert "module 12" in cards["telegram"]["text"]
+    assert body["today"] == {"running": 0, "pnl": 0.0}                # for the Home tiles: nothing deployed yet
     lr.beat(lr.RUNNER, "paper mode", client.setup["url"])
     runner = client.get("/api/live/status").json()["cards"]["runner"]
     assert runner["state"] == "alive" and runner["ok"] is True
@@ -66,6 +67,7 @@ def test_strategies_and_deploy_rules(client, monkeypatch):
                                                 "confirm": True, "capital": 400_000})
     assert ok.status_code == 200 and "PAPER" in ok.json()["message"]
     assert ok.json()["deployment"]["lots_multiplier"] == 2 and ok.json()["deployment"]["capital"] == 400_000
+    assert client.get("/api/live/status").json()["today"]["running"] == 1     # the new deployment counts
 
     monkeypatch.setattr(config, "TRADING_MODE", "live")
     blocked = client.post("/api/live/deploy", json={"strategy_id": sid})

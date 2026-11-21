@@ -27,12 +27,14 @@ from marketlens import config
 from marketlens.api.errors import ApiError
 from marketlens.api.schemas import df_to_records, to_json_value
 from marketlens.broker.candles import IST
+from marketlens.logger import get_logger
 from marketlens.trading import forward as fw
 from marketlens.trading import live_runner as lr
 from marketlens.trading import monitor as mon
 from marketlens.trading.order_service import OrderService, market_is_open
 
 router = APIRouter(prefix="/api/live", tags=["live"])
+log = get_logger(__name__)
 KILL_WORD = "KILL"                     # the page sends these after the tick box and the second click
 SQUARE_OFF_WORD = "SQUARE OFF"
 
@@ -107,7 +109,20 @@ def status(request: Request) -> dict:
             "database": {"ok": db_ok, "text": "Connected" if db_ok else db_text},
         },
         "confirm_timeout_min": config.CONFIRM_TIMEOUT_MIN, "min_forward_days": lr.MIN_FORWARD_DAYS,
+        "today": _today(url, moment) if db_ok else {"running": None, "pnl": None},
     }
+
+
+# For the Home tiles: how many strategies run now and today's P&L (from the database only, never from Dhan).
+def _today(url, moment) -> dict:
+    try:
+        table = lr.list_deployments(url)
+        running = int(table["status"].isin(lr.ACTIVE).sum()) if len(table) else 0
+        daily, _ = mon.loss_limits(url=url, now=moment)
+        return {"running": running, "pnl": daily["pnl"]}
+    except Exception as err:                         # the cards above still answer
+        log.warning("Today's running strategies / P&L not available: %s", err)
+        return {"running": None, "pnl": None}
 
 
 # The app's version (for the API card).
