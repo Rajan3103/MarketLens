@@ -1,0 +1,2 @@
+﻿date,python,os,git_commit,total,passed,failed,errors,skipped,seconds,pytest_exit_code
+2026-12-04 22:37,3.13.7,Windows 11,f5b9fd4,1129,1101,0,0,28,247.157,0

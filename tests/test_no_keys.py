@@ -57,7 +57,8 @@ def test_streamlit_page_without_keys(no_keys, page):
 # Every GET route answers without a server error (4xx with a message is fine, e.g. 'not found').
 GET_ROUTES = [
     "/api/health", "/health", "/api/settings/status", "/api/settings/other", "/api/settings/backups",
-    "/api/scheduler/jobs", "/api/home", "/api/market/status", "/api/market/symbols?q=nifty",
+    "/api/scheduler/jobs", "/api/home", "/api/settings/cost-fields", "/api/auth/me",
+    "/api/market/status", "/api/market/symbols?q=nifty",
     "/api/market/history?symbol=RELIANCE.NS", "/api/market/history/download?symbol=RELIANCE.NS",
     "/api/market/snapshot", "/api/market/sectors",
     "/api/jobs/no-such-job",
@@ -87,10 +88,24 @@ POST_ROUTES = [
     ("/api/live/kill", {}),                                                  # refused: no confirm word
     ("/api/live/square-off", {}),                                            # refused: no confirm word
     ("/api/live/signals/9999/reject", None),
+    ("/api/live/signals/9999/confirm", None),                                # no such signal: 404
+    ("/api/live/deploy", {"strategy_id": 9999}),                             # no such strategy: refused
+    ("/api/live/deployments/9999/status", {"status": "paused"}),            # not deployed: 404
+    ("/api/live/unkill", None),                                              # paper: only the test database
     ("/api/jobs/no-such-job/cancel", None),
+    ("/api/auth/login", {"password": "x"}),                                  # no password set: nothing to do
+    ("/api/auth/logout", None),
+    ("/api/momentum/backtest", {"settings": {"universe": "nifty50"}, "save": False}),   # starts a job
+    ("/api/momentum/sync-prices", {"settings": {"universe": "nifty50"}}),   # made-up Yahoo prices
+    ("/api/momentum/strategies", {"name": "No keys test", "settings": {"universe": "nifty50"}}),
     ("/webhook/tradingview", {"secret": "x", "action": "BUY", "symbol": "RELIANCE"}),
     ("/webhook/chartink", {"secret": "x", "stocks": "RELIANCE"}),
 ]
+
+# Routes the no-keys tests above do not call, each with the reason (they have their own tests elsewhere).
+NOT_CALLED = {
+    ("POST", "/api/live/runner/start"): "starts a real background process (tested in test_live_api.py)",
+}
 
 
 @pytest.mark.parametrize("path, body", POST_ROUTES)
@@ -98,6 +113,19 @@ def test_post_route_without_keys(no_keys, path, body):
     client = TestClient(api_main.create_app(url=no_keys))
     answer = client.post(path, json=body) if body is not None else client.post(path)
     assert answer.status_code < 500, f"{path}: {answer.status_code} {answer.text[:300]}"
+
+
+# Every route the API has is in GET_ROUTES, POST_ROUTES or NOT_CALLED, so a new route cannot be forgotten here.
+def test_every_route_is_checked_without_keys():
+    import re
+    listed = {("GET", p.split("?")[0]) for p in GET_ROUTES} | {("POST", p) for p, _ in POST_ROUTES}
+    missing = []
+    for path, operations in api_main.create_app(url="postgresql+psycopg://u@127.0.0.1:9/x").openapi()["paths"].items():
+        pattern = re.compile("^" + re.sub(r"\\\{[^}]+\\\}", "[^/]+", re.escape(path)) + "$")
+        for method in (m.upper() for m in operations):
+            if (method, path) not in NOT_CALLED and not any(m == method and pattern.match(p) for m, p in listed):
+                missing.append(f"{method} {path}")
+    assert not missing, f"add these routes to GET_ROUTES / POST_ROUTES (or NOT_CALLED with a reason): {missing}"
 
 
 # The live settings route (the one route that had no test): the page's help values, never a key.

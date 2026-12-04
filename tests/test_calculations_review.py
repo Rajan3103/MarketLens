@@ -10,6 +10,7 @@ import pandas as pd
 import pytest
 
 from marketlens import costs
+from marketlens.broker.candles import IST
 from marketlens.costs import CostSettings, round_trip_costs, to_paise, trade_costs
 from marketlens.data import add_moving_averages
 from marketlens.momentum.portfolio import curve_metrics, yearly_returns
@@ -177,3 +178,130 @@ def test_overview_table_is_numeric_when_every_price_is_missing():
     table = _table([("NIFTY", "Nifty 50", None, None), ("SENSEX", "Sensex", None, None)])
     assert table[["last", "prev_close", "change", "pct_change"]].dtypes.eq(float).all()
     assert table["last"].isna().all()
+
+
+# ================================================================ more checks (backend review, Prompt 42b)
+
+# ---------------------------------------------------------------- returns per period (results page)
+
+# Rs 1 lakh capital. January: +1,000 and -500 = +500 -> 0.5 %. February: +2,000 on the Rs 1,00,500 at the
+# start of February -> 1.99 %. The whole year: +2,500 on 1 lakh = 2.5 %.
+def test_period_returns_by_hand():
+    from types import SimpleNamespace
+
+    from marketlens.backtest.present import period_returns
+    daily = pd.Series([1000.0, -500.0, 2000.0], index=[dt.date(2025, 1, 10), dt.date(2025, 1, 20), dt.date(2025, 2, 5)])
+    result = SimpleNamespace(daily_pnl=daily, capital=100_000)
+    assert period_returns(result, monthly=True) == [
+        {"year": 2025, "month": 1, "pnl": 500.0, "return_pct": 0.5},
+        {"year": 2025, "month": 2, "pnl": 2000.0, "return_pct": 1.99}]
+    assert period_returns(result, monthly=False) == [{"year": 2025, "pnl": 2500.0, "return_pct": 2.5}]
+    assert period_returns(SimpleNamespace(daily_pnl=pd.Series(dtype=float), capital=100_000), True) == []
+
+
+# ---------------------------------------------------------------- option payoff pieces
+
+# At expiry one unit is worth only its intrinsic value: a 25000 CE at 25,300 = 300, at 24,800 = 0;
+# a 25000 PE the other way round; a future is worth the price itself.
+def test_unit_value_at_expiry_by_hand():
+    from marketlens.options.strategies import expiry_time, unit_value
+    prices = np.array([24800.0, 25000.0, 25300.0])
+    at_expiry = expiry_time(EXPIRY)
+    assert unit_value(leg("BUY", "CE", 25000, 0), prices, at_expiry).tolist() == [0, 0, 300]
+    assert unit_value(leg("BUY", "PE", 25000, 0), prices, at_expiry).tolist() == [200, 0, 0]
+    fut = Leg("BUY", "FUT", None, EXPIRY, lot_size=65)
+    assert unit_value(fut, prices, at_expiry).tolist() == prices.tolist()
+
+
+# Before expiry the value is Black-Scholes: always at least the intrinsic value, and a call gains with the price.
+def test_unit_value_before_expiry_is_above_intrinsic():
+    from marketlens.options.strategies import unit_value
+    prices = np.array([24800.0, 25000.0, 25300.0])
+    week_before = dt.datetime.combine(EXPIRY - dt.timedelta(days=7), dt.time(10, 0), tzinfo=IST)
+    call = Leg("BUY", "CE", 25000, EXPIRY, entry_price=0, lot_size=65, iv=14)
+    values = unit_value(call, prices, week_before)
+    assert (values >= np.maximum(prices - 25000, 0)).all() and values[0] < values[1] < values[2]
+
+
+# Units that keep counting on an endless rally / crash: buy 2 lots CE, sell 1 lot CE -> +1 lot up;
+# sell 1 lot PE -> -1 lot down; a sold future counts -1 up and +1 down.
+def test_upside_and_downside_units_by_hand():
+    from marketlens.options.strategies import downside_units, upside_units
+    legs = [leg("BUY", "CE", 25000, 100, lots=2), leg("SELL", "CE", 25200, 40), leg("SELL", "PE", 24800, 60)]
+    assert upside_units(legs) == 65 and downside_units(legs) == -65
+    short_future = [Leg("SELL", "FUT", None, EXPIRY, lot_size=65)]
+    assert upside_units(short_future) == -65 and downside_units(short_future) == 65
+
+
+# ---------------------------------------------------------------- strike selection in the backtester
+
+# A small chain priced with Black-Scholes at IV 15 % (spot 25,000, 7 days to expiry).
+def priced_chain(spot=25000.0, years=7 / 365, iv=15.0):
+    from marketlens.options.pricing import RISK_FREE_RATE, bs_price
+    rows = [{"strike": k, "option_type": t, "price": bs_price(spot, k, years, RISK_FREE_RATE, iv / 100, t),
+             "iv": iv, "delta": np.nan, "oi": np.nan}
+            for k in np.arange(24500.0, 25501.0, 100) for t in ("CE", "PE")]
+    return pd.DataFrame(rows)
+
+
+# The three strike rules: ATM+2 (two strikes above), the premium closest to Rs 50, and delta 0.20.
+def test_pick_strike_rules():
+    from marketlens.backtest.options_bt import pick_strike
+    from marketlens.options.pricing import RISK_FREE_RATE, greeks
+    chain, years = priced_chain(), 7 / 365
+    assert pick_strike(LegSpec("SELL", "CE", strike_rule="ATM", value=2), chain, 25010, years) == 25200
+    calls = chain[chain.option_type == "CE"]
+    nearest_50 = calls.loc[(calls.price - 50).abs().idxmin(), "strike"]
+    assert pick_strike(LegSpec("SELL", "CE", strike_rule="PREMIUM", value=50), chain, 25000, years) == nearest_50
+    deltas = {k: greeks(25000, k, years, RISK_FREE_RATE, 0.15, "PE")["delta"] for k in chain.strike.unique()}
+    nearest_020 = min(deltas, key=lambda k: abs(abs(deltas[k]) - 0.20))
+    assert pick_strike(LegSpec("SELL", "PE", strike_rule="DELTA", value=0.20), chain, 25000, years) == nearest_020
+
+
+# Stored minutes often have no IV: the backtester works it out from the price, and picks the same strike.
+def test_pick_strike_by_delta_without_stored_iv():
+    from marketlens.backtest.options_bt import pick_strike
+    chain, years = priced_chain(), 7 / 365
+    spec = LegSpec("SELL", "CE", strike_rule="DELTA", value=0.30)
+    with_iv = pick_strike(spec, chain, 25000, years)
+    assert pick_strike(spec, chain.assign(iv=np.nan), 25000, years) == with_iv
+
+
+# ---------------------------------------------------------------- re-entry edge cases
+
+# A stop loss on the LAST watched candle (09:24, exit at 09:25) leaves no minute to re-enter in.
+def test_no_reentry_after_the_last_candle():
+    _, tr = run([LegSpec("SELL", "CE", unit="points", sl=10, reentry="cost", max_reentries=2)],
+                {CE: [100] * 9 + [(100, 115, 100, 112)]})
+    assert list(tr.exit_reason) == ["SL"] and list(tr.gross_pnl) == [-100] and tr.iloc[0].exit_time == t(9)
+
+
+# No look-ahead in re-execute: the new strike and its price come from candle 2 (the SL minute). Changing the
+# spot and every price from candle 3 onwards must not change which strike is sold, or at what price.
+def test_reexecute_uses_only_finished_candles():
+    spec = [LegSpec("SELL", "CE", unit="points", sl=10, reentry="reexecute", max_reentries=1)]
+    ce = [100, 100, (100, 115, 99, 114)]
+    _, base = run(spec, {CE: ce, ("CE", 26100.0): [60]}, spot=[26010, 26010, 26110])
+    _, moved = run(spec, {CE: ce + [300], ("CE", 26100.0): [60, 60, 60, 5]}, spot=[26010, 26010, 26110, 25800])
+    columns = ["symbol", "entry_price", "entry_time"]
+    assert base[columns].iloc[1].tolist() == moved[columns].iloc[1].tolist()
+
+
+# ---------------------------------------------------------------- slippage
+
+# Slippage as a percent: Rs 200 x 0.5 % = Rs 1 a unit, x 65 units = Rs 65. In points: Rs 0.5 x 65 = Rs 32.50.
+def test_slippage_cost_by_hand():
+    from marketlens.costs import slippage_cost
+    assert slippage_cost(200.0, 65, CostSettings(slippage_type="pct", slippage_value=0.5)) == 65.0
+    assert slippage_cost(200.0, 65, CostSettings(slippage_type="points", slippage_value=0.5)) == 32.5
+    assert slippage_cost(200.0, 65, CostSettings(slippage_value=0.0)) == 0
+
+
+# ---------------------------------------------------------------- momentum: prices after the date are cut off
+
+# up_to keeps the rows up to AND including the date, sorted, even when the table is out of order.
+def test_up_to_cuts_later_prices():
+    from marketlens.momentum.ranking import up_to
+    days = pd.to_datetime(["2026-01-05", "2026-01-02", "2026-01-06", "2026-01-07"])
+    frame = pd.DataFrame({"A": [2.0, 1.0, 3.0, 4.0]}, index=days)
+    assert up_to(frame, dt.date(2026, 1, 6))["A"].tolist() == [1.0, 2.0, 3.0]
