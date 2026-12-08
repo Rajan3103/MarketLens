@@ -5,7 +5,6 @@
 // Data: POST /api/options/analyse (all maths in Python), asked again 0.4 s after the legs or spot stop changing.
 import { FlaskConical, NotebookPen, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useTheme } from "next-themes";
 import { useEffect, useMemo, useState } from "react";
 
 import ErrorBox from "@/components/ErrorBox";
@@ -13,13 +12,12 @@ import FormField from "@/components/FormField";
 import HistoricalNote from "@/components/HistoricalNote";
 import Loading from "@/components/Loading";
 import MetricCard from "@/components/MetricCard";
-import PlotlyChart from "@/components/PlotlyChart";
+import PayoffChart from "@/components/PayoffChart";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { apiPost } from "@/lib/api";
-import { readChartTheme, withAlpha } from "@/lib/chartTheme";
 import { formatNumber, formatRs } from "@/lib/format";
 import { useApiMutation, useRequest } from "@/lib/queries";
 
@@ -31,43 +29,6 @@ function useSettled(value, ms = 400) {
     return () => clearTimeout(timer);
   }, [value, ms]);
   return settled;
-}
-
-// The payoff chart in the theme's colours, from the API's lines.
-function PayoffChart({ payoff, breakevens }) {
-  const { resolvedTheme } = useTheme();
-  const figure = useMemo(() => {
-    const t = readChartTheme();
-    const x = payoff.prices;
-    // the spot's label sits a line above the breakevens' labels, so close lines do not print over each other
-    const vline = (at, color, dash, text, level) => ({
-      shape: { type: "line", x0: at, x1: at, xref: "x", y0: 0, y1: 1, yref: "paper", line: { color, dash, width: 1.5 } },
-      note: { x: at, xref: "x", y: 1, yref: "paper", yshift: level * 15, text, showarrow: false, yanchor: "bottom",
-        font: { color, size: 11 } },
-    });
-    const lines = [vline(payoff.spot, t.foreground, "solid", `Spot ${formatNumber(payoff.spot, 0)}`, 1),
-      ...breakevens.map((b) => vline(b, t.warning, "dot", formatNumber(b, 0), 0))];
-    return {
-      data: [
-        { type: "scatter", x, y: payoff.profit, fill: "tozeroy", name: "Profit", line: { width: 0 },
-          fillcolor: withAlpha(t.profit, 0.25), hoverinfo: "skip" },
-        { type: "scatter", x, y: payoff.loss, fill: "tozeroy", name: "Loss", line: { width: 0 },
-          fillcolor: withAlpha(t.loss, 0.25), hoverinfo: "skip" },
-        { type: "scatter", x, y: payoff.expiry, name: "At expiry", line: { color: t.primary, width: 2.5 },
-          hovertemplate: "%{x:,.0f}: Rs %{y:,.0f} at expiry<extra></extra>" },
-        { type: "scatter", x, y: payoff.today, name: "Today", line: { color: t.warning, dash: "dash", width: 2 },
-          hovertemplate: "%{x:,.0f}: Rs %{y:,.0f} today<extra></extra>" },
-        { type: "scatter", x: [payoff.spot], y: [payoff.today_at_spot], mode: "markers", name: `Spot ${formatNumber(payoff.spot, 0)}`,
-          marker: { size: 11, color: t.foreground, symbol: "diamond" },
-          hovertemplate: "Spot %{x:,.0f}: Rs %{y:,.0f} today<extra></extra>" },
-      ],
-      layout: { legend: { orientation: "h", y: -0.2 }, margin: { t: 46, b: 40, l: 64, r: 10 }, hovermode: "x unified",
-        xaxis: { title: payoff.x_title }, yaxis: { title: "Profit / loss (Rs)", zeroline: true, zerolinewidth: 1.5 },
-        shapes: lines.map((l) => l.shape), annotations: lines.map((l) => l.note) },
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- resolvedTheme: read the colours again
-  }, [payoff, breakevens, resolvedTheme]);
-  return <PlotlyChart figure={figure} height={460} />;
 }
 
 // The cards, the Greeks and the margin.

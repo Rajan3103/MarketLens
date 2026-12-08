@@ -63,7 +63,7 @@ export const GROUPS = [
           "Trade list with exit reasons, Excel report"],
       },
       {
-        num: 5, title: "Option Simulator", href: "/option-simulator", icon: "History", web: "soon",
+        num: 5, title: "Option Simulator", href: "/option-simulator", icon: "History", web: "ready",
         description: "Replay a past day minute by minute and practise trading it.",
         keywords: ["replay", "practice", "simulate"],
         tabs: [],

@@ -65,6 +65,9 @@ GET_ROUTES = [
     "/api/jobs/no-such-job",
     "/api/backtest/options", "/api/backtest/stored", "/api/backtest/strategies/9999",
     "/api/backtest/reports/no-such-report.xlsx",
+    "/api/simulator/options", "/api/simulator/days", "/api/simulator/expiries?day=2026-01-05",
+    "/api/simulator/handoff?strategy=9999", "/api/simulator/live/no-such-session", "/api/simulator/past",
+    "/api/simulator/past/9999/orders",
     "/api/downloader/status", "/api/downloader/chain", "/api/downloader/chain/download?expiry=2020-01-01",
     "/api/downloader/expired/info?start=2026-01-01&end=2026-01-05",
     "/api/downloader/expired/day?day=2026-01-02", "/api/downloader/expired/day/download?day=2026-01-02",
@@ -120,6 +123,11 @@ POST_ROUTES = [
                                     "legs": [{"side": "SELL", "option_type": "CE"}]}}),   # nothing stored: 409
     ("/api/backtest/strategies", {"name": "No keys test", "form": {"start": "2025-01-01", "end": "2025-01-31",
                                                                    "legs": [{"side": "SELL", "option_type": "CE"}]}}),
+    ("/api/simulator/live", {"day": "2020-01-03"}),                        # nothing stored that day: 409
+    ("/api/simulator/live/no-such-session/clock", {"step": 1}),            # not in memory: 404
+    ("/api/simulator/live/no-such-session/order", {"side": "BUY", "strike": 25000, "option_type": "CE"}),
+    ("/api/simulator/live/no-such-session/exit", {}),
+    ("/api/simulator/live/no-such-session/save", {}),
     ("/api/downloader/chain/snapshot", {"underlying": "NIFTY"}),           # DEMO snapshot, test database
     ("/api/downloader/expired", {"start": "2026-01-05", "end": "2026-01-01"}),   # dates the wrong way: 400
     ("/api/downloader/expired/export", {"start": "2026-01-01", "end": "2026-01-05"}),   # nothing stored: job fails
