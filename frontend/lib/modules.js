@@ -71,7 +71,7 @@ export const GROUPS = [
           "Virtual orders with SL / target, live P&L and payoff", "Saved practice sessions"],
       },
       {
-        num: 6, title: "Forward Test / Paper Trading", href: "/forward-test", icon: "NotebookPen", web: "soon",
+        num: 6, title: "Forward Test / Paper Trading", href: "/forward-test", icon: "NotebookPen", web: "ready",
         description: "Run a saved strategy on today's market with virtual money.",
         keywords: ["paper", "forward", "virtual"],
         tabs: [],

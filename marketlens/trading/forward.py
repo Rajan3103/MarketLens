@@ -644,6 +644,7 @@ def status(strategy_id: int, url: str | None = None) -> dict | None:
         return {"run_id": row.id, "day": row.trade_date, "status": row.status, "state": row.state,
                 "state_text": STATES.get(row.state, row.state or "-"), "message": row.message,
                 "pnl": float(row.pnl) if row.pnl is not None else 0.0, "params": dict(row.params or {}),
+                "started_at": row.started_at, "stopped_at": row.stopped_at,
                 "heartbeat_age": age, "alive": fresh and (pid_alive(pid) or pid == os.getpid())}
 
 
@@ -685,7 +686,8 @@ def request_stop(strategy_id: int, url: str | None = None) -> bool:
 
 
 # Day-by-day forward-test P&L next to the backtest of the same days (when their option data is stored).
-def history(strategy_id: int, url: str | None = None) -> pd.DataFrame:
+def history(strategy_id: int, url: str | None = None, progress=None) -> pd.DataFrame:
+    """progress(done, total): called after each backtested day (the web page shows a progress bar)."""
     from sqlalchemy import select
 
     from marketlens.db import get_session
@@ -706,7 +708,7 @@ def history(strategy_id: int, url: str | None = None) -> pd.DataFrame:
             settings = ob.settings_from_params({**ob.OptionsBacktestSettings.to_params(strategy),
                                                 "start": table["date"].min().isoformat(),
                                                 "end": table["date"].max().isoformat()})
-            result = ob.run_options_backtest(settings, save=False, url=url)
+            result = ob.run_options_backtest(settings, save=False, url=url, progress=progress)
             table["backtest_pnl"] = table["date"].map(result.daily_pnl.to_dict())
             traded = set(result.extras["mtm"]["date"]) if len(result.extras["mtm"]) else set()
             table.loc[table["backtest_pnl"].isna() & table["date"].isin(traded), "backtest_pnl"] = 0.0

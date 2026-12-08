@@ -68,6 +68,7 @@ GET_ROUTES = [
     "/api/simulator/options", "/api/simulator/days", "/api/simulator/expiries?day=2026-01-05",
     "/api/simulator/handoff?strategy=9999", "/api/simulator/live/no-such-session", "/api/simulator/past",
     "/api/simulator/past/9999/orders",
+    "/api/forward/options", "/api/forward/strategies", "/api/forward/opened/9999", "/api/forward/status/9999",
     "/api/downloader/status", "/api/downloader/chain", "/api/downloader/chain/download?expiry=2020-01-01",
     "/api/downloader/expired/info?start=2026-01-01&end=2026-01-05",
     "/api/downloader/expired/day?day=2026-01-02", "/api/downloader/expired/day/download?day=2026-01-02",
@@ -128,6 +129,11 @@ POST_ROUTES = [
     ("/api/simulator/live/no-such-session/order", {"side": "BUY", "strike": 25000, "option_type": "CE"}),
     ("/api/simulator/live/no-such-session/exit", {}),
     ("/api/simulator/live/no-such-session/save", {}),
+    ("/api/forward/demo", None),                                             # the DEMO practice strategy
+    ("/api/forward/start/9999", {"capital": 500000}),                        # no such strategy: 404, no process
+    ("/api/forward/stop/9999", None),                                        # not running: 409
+    ("/api/forward/history/9999", None),                                     # no such strategy: 404
+    ("/api/forward/indicator", {"name": "No keys test", "symbol": "NIFTYBEES"}),
     ("/api/downloader/chain/snapshot", {"underlying": "NIFTY"}),           # DEMO snapshot, test database
     ("/api/downloader/expired", {"start": "2026-01-05", "end": "2026-01-01"}),   # dates the wrong way: 400
     ("/api/downloader/expired/export", {"start": "2026-01-01", "end": "2026-01-05"}),   # nothing stored: job fails
