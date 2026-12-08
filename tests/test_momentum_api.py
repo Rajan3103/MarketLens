@@ -76,6 +76,26 @@ def test_backtest_job_result(client):
     assert r["benchmarks"][0]["name"] == r["benchmark_name"] and r["yearly_returns"] and r["drawdown"]
     assert any("survivorship" in n for n in r["notes"])
     assert job["steps"][-1][0] >= 95 and "Rebalance" in job["steps"][-2][1]
+    # the five headline tiles: strategy, Nifty 50 and the difference (worked out in Python, not on the page)
+    tiles = {t["label"]: t for t in r["headline"]}
+    assert list(tiles) == ["CAGR", "Max drawdown", "Sharpe", "Sortino", "Final value"]
+    cagr = tiles["CAGR"]
+    assert cagr["benchmark"] is not None and cagr["difference"] == round(cagr["strategy"] - cagr["benchmark"], 2)
+    assert cagr["better"] == (cagr["strategy"] > cagr["benchmark"])
+    dd = tiles["Max drawdown"]
+    assert dd["better"] == (abs(dd["strategy"]) < abs(dd["benchmark"]))
+    bars = r["yearly_chart"]["data"]
+    assert [b["name"] for b in bars] == ["Portfolio", "Nifty 50"] and r["yearly_chart"]["layout"]["barmode"] == "group"
+    assert len(bars[0]["x"]) == len(r["yearly"]) and isinstance(r["data_fixes"], list)
+
+
+# No benchmark: the tiles still come back, with empty Nifty 50 values and no verdict.
+def test_headline_without_benchmark():
+    rows = [{"Measure": "CAGR %", "Strategy": 12.5}, {"Measure": "Sharpe", "Strategy": 1.1}]
+    tiles = momentum.headline(rows, "")
+    assert tiles[0] == {"key": "CAGR %", "label": "CAGR", "unit": "%", "strategy": 12.5, "benchmark": None,
+                        "difference": None, "better": None}
+    assert tiles[4]["strategy"] is None
 
 
 # Bad settings are refused at once with a friendly 400 (no job started).
@@ -146,6 +166,9 @@ def test_backtest_save_and_history(db_client):
     history = db_client.get(f"/api/momentum/runs/{run_id}/rebalances").json()["rebalances"]
     assert history[0]["date"] >= "2019-01-01" and history[0]["buys"] and history[0]["sells"] == []
     assert sum(len(h["sells"]) for h in history) > 0
+    first = history[0]["positions"]                  # what was held after the rebalance, with weights
+    assert {p["symbol"] for p in first} >= {b["symbol"] for b in history[0]["buys"]}
+    assert all(p["weight_pct"] is not None for p in first) and first == sorted(first, key=lambda p: -p["weight_pct"])
     assert db_client.get("/api/momentum/runs/9999/rebalances").status_code == 404
 
     saved = db_client.post("/api/momentum/strategies", json={"name": "Web momentum", "settings": s}).json()
@@ -157,6 +180,10 @@ def test_backtest_save_and_history(db_client):
                                                          "date": "2021-12-31"}).json()
     assert ranks["as_of"] == "2021-12-31" and len(ranks["rows"]) == 5 and "not advice" in ranks["note"]
     assert sum(r["in_top_n"] for r in ranks["rows"]) == 2 and ranks["rows"][0]["rank"] == 1
+    assert ranks["before_as_of"] is not None and ranks["before_as_of"] < "2021-12-31"   # a month earlier
+    for row in ranks["rows"]:                        # change = earlier rank - rank now (positive = moved up)
+        if row["rank"] is not None and row["rank_before"] is not None:
+            assert row["rank_change"] == row["rank_before"] - row["rank"]
     import json
     own = db_client.get("/api/momentum/ranks", params={"settings": json.dumps({**s, "top_n": 3}),
                                                       "date": "2021-12-31"}).json()

@@ -57,11 +57,7 @@ function VsNifty({ result }) {
       </MetricGrid>
       <DataTable title="Strategy vs Nifty 50" columns={columnsOf(result.comparison, "Measure")} rows={result.comparison}
         searchable={false} downloadName="strategy-vs-nifty" rowKey={(r) => r.Measure} />
-      {result.notes?.length > 0 && (
-        <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
-          {result.notes.map((n) => <li key={n}>{n}</li>)}
-        </ul>
-      )}
+      <p className="text-xs text-muted-foreground">Every benchmark over the days it has; the notes are under the results.</p>
     </div>
   );
 }

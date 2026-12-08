@@ -1,74 +1,184 @@
 "use client";
-// Backtest tab: the settings form, a price check (missing prices can be downloaded first), the progress bar
-// of the background job, then the results against Nifty 50. Save the settings to the Strategy Library.
-// Everything is kept by the parent (state / setState), so switching tabs does not lose a running backtest.
-import { useCallback, useState } from "react";
+// Backtest tab: the settings card, a sticky "Run backtest" bar, the price check (missing prices can be downloaded
+// first, with a progress bar), the backtest job's progress bar, then the results against Nifty 50:
+//   five stat tiles (CAGR, max drawdown, Sharpe, Sortino, final value), each with Nifty 50 and the difference;
+//   portfolio vs Nifty 50 with the drawdown underneath; yearly returns as grouped bars; the full results in tabs
+//   (BacktestResults plus Vs Nifty 50, Holdings, Rebalances, Tax by year); notes and repaired prices.
+// Last: Save to Strategy Library. The job ids are kept in this browser, so a reload brings the results back.
+// Data: POST /api/momentum/data-check, /backtest (job), /sync-prices (job), /strategies.
+import { Download, Eraser, Play, Save, TriangleAlert, Wrench } from "lucide-react";
+import { useState } from "react";
 
 import BacktestResults from "@/components/BacktestResults";
 import DataTable from "@/components/DataTable";
+import EmptyState from "@/components/EmptyState";
+import EquityChart from "@/components/EquityChart";
 import ErrorBox from "@/components/ErrorBox";
-import FormField, { INPUT_CLASS } from "@/components/FormField";
+import FormField from "@/components/FormField";
+import PlotlyChart from "@/components/PlotlyChart";
 import ProgressBar from "@/components/ProgressBar";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Input } from "@/components/ui/input";
 import { apiPost } from "@/lib/api";
+import { formatNumber, formatPct, formatRs, isEmpty } from "@/lib/format";
+import { useApiMutation, useJob } from "@/lib/queries";
+import useStoredState from "@/lib/useStoredState";
 
 import portfolioTabs from "./PortfolioTabs";
 import SettingsForm from "./SettingsForm";
 
 const PROBLEM_COLUMNS = [
-  { key: "symbol", label: "Symbol", kind: "text" },
-  { key: "problem", label: "What is missing", kind: "text" },
-  { key: "stored_from", label: "Stored from", kind: "date" },
-  { key: "stored_to", label: "Stored to", kind: "date" },
+  { key: "symbol", label: "Symbol" }, { key: "problem", label: "What is missing" },
+  { key: "stored_from", label: "Stored from", kind: "date" }, { key: "stored_to", label: "Stored to", kind: "date" },
 ];
-const BUTTON = "rounded-md px-4 py-2 text-sm font-semibold disabled:opacity-50";
-const PRIMARY = `${BUTTON} bg-blue-600 text-white hover:bg-blue-700`;
-const SECONDARY = `${BUTTON} border border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800`;
+const FIX_COLUMNS = [
+  { key: "symbol", label: "Symbol" }, { key: "date", label: "Date", kind: "date" },
+  { key: "kind", label: "What was wrong" }, { key: "factor", label: "Factor", kind: "number" },
+];
 
-// Save the settings under a name (same name = update).
-function SaveStrategy({ settings, defaultName }) {
-  const [name, setName] = useState(defaultName || "");
-  const [notes, setNotes] = useState("");
-  const [answer, setAnswer] = useState(null);
-  const [problem, setProblem] = useState(null);
+// A tile value in its unit.
+function valueText(value, unit) {
+  if (isEmpty(value)) return "–";
+  if (unit === "%") return formatPct(value, 2);
+  if (unit === "Rs") return formatRs(value, 0);
+  return formatNumber(value, 2);
+}
 
-  // Send the settings to POST /api/momentum/strategies.
-  const save = async (event) => {
-    event.preventDefault();
-    setAnswer(null);
-    setProblem(null);
-    try {
-      setAnswer(await apiPost("momentum/strategies", { name, notes, settings }));
-    } catch (err) {
-      setProblem(err);
-    }
-  };
+// A difference with its sign, in its unit ("+2.10 points", "−0.15", "+Rs 41,200").
+function differenceText(value, unit) {
+  if (isEmpty(value)) return "–";
+  const sign = value > 0 ? "+" : value < 0 ? "−" : "";
+  const size = Math.abs(value);
+  if (unit === "%") return `${sign}${formatNumber(size, 2)} points`;
+  if (unit === "Rs") return `${sign}${formatRs(size, 0)}`;
+  return `${sign}${formatNumber(size, 2)}`;
+}
 
+// One stat tile: the portfolio's number, Nifty 50's, and the difference (green ▲ = better, red ▼ = worse).
+function StatTile({ tile, benchmarkName }) {
+  const tone = tile.better === null ? "text-muted-foreground" : tile.better ? "text-profit" : "text-loss";
+  const mark = tile.better === null ? "" : tile.better ? "▲ better" : "▼ worse";
   return (
-    <form onSubmit={save} className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 p-4 dark:border-slate-800">
-      <FormField label="Save these settings as" htmlFor="me-name">
-        <input id="me-name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={100}
-          placeholder="e.g. Nifty 200 top 20 monthly" className={`${INPUT_CLASS} w-72`} />
-      </FormField>
-      <FormField label="Notes" htmlFor="me-notes">
-        <input id="me-notes" value={notes} onChange={(e) => setNotes(e.target.value)} className={`${INPUT_CLASS} w-72`} />
-      </FormField>
-      <button type="submit" className={SECONDARY}>💾 Save to Strategy Library</button>
-      {answer && <p className="w-full text-sm text-green-700 dark:text-green-400">{answer.message}</p>}
-      {problem && <div className="w-full"><ErrorBox error={problem} /></div>}
-    </form>
+    <Card className="gap-1 px-4 py-3">
+      <p className="text-sm text-muted-foreground">{tile.label}</p>
+      <p className="num text-xl font-semibold sm:text-2xl">{valueText(tile.strategy, tile.unit)}</p>
+      <p className="num text-xs text-muted-foreground" title={benchmarkName}>Nifty 50: {valueText(tile.benchmark, tile.unit)}</p>
+      <p className={`num text-xs font-medium ${tone}`}>{differenceText(tile.difference, tile.unit)} {mark}</p>
+    </Card>
   );
 }
 
-export default function BacktestTab({ settings, setSettings, options, state, setState, opened }) {
+// The results above the detailed tabs: tiles, value chart with drawdown, yearly bars.
+function Headline({ result }) {
+  const curves = [{ name: "Portfolio", points: result.equity }, ...(result.benchmarks || [])];
+  return (
+    <div className="min-w-0 space-y-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        {(result.headline || []).map((t) => <StatTile key={t.key} tile={t} benchmarkName={result.benchmark_name} />)}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Nifty 50 = {result.benchmark_name || "no benchmark stored for this period"}; difference = portfolio minus Nifty 50.
+      </p>
+      <Card className="min-w-0">
+        <CardHeader>
+          <CardTitle>Portfolio vs Nifty 50</CardTitle>
+          <CardDescription>Same starting capital; the red area underneath is the portfolio&apos;s fall from its high (%).</CardDescription>
+        </CardHeader>
+        <CardContent><EquityChart curves={curves} drawdown={result.drawdown} /></CardContent>
+      </Card>
+      {result.yearly_chart && (
+        <Card className="min-w-0">
+          <CardHeader>
+            <CardTitle>Yearly returns</CardTitle>
+            <CardDescription>Each calendar year: the portfolio next to Nifty 50 (the first and last years are part years).</CardDescription>
+          </CardHeader>
+          <CardContent><PlotlyChart figure={result.yearly_chart} height={340} /></CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+// The notes under the results and the price errors that were repaired, in a card that opens.
+function NotesCard({ result }) {
+  const [open, setOpen] = useState(false);
+  const fixes = result.data_fixes || [];
+  return (
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <Card className="gap-0 py-0">
+        <CollapsibleTrigger asChild>
+          <button type="button" className="flex w-full items-center gap-2 px-4 py-3 text-left sm:px-6">
+            <Wrench className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="flex-1 font-medium">Notes and repaired prices ({fixes.length} repaired)</span>
+            <span className="text-xs text-muted-foreground">{open ? "Hide" : "Show"}</span>
+          </button>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <CardContent className="space-y-3 pb-4">
+            <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+              {(result.notes || []).map((n) => <li key={n}>{n}</li>)}
+            </ul>
+            {fixes.length > 0 && (
+              <DataTable columns={FIX_COLUMNS} rows={fixes} pageSize={10} downloadName="repaired-prices"
+                rowKey={(r, i) => `${r.symbol}-${r.date}-${i}`} />
+            )}
+          </CardContent>
+        </CollapsibleContent>
+      </Card>
+    </Collapsible>
+  );
+}
+
+// Save the settings under a name (same name = update).
+function SaveCard({ settings, defaultName }) {
+  const [name, setName] = useState(defaultName || "");
+  const [notes, setNotes] = useState("");
+  const save = useApiMutation("momentum/strategies", { success: (a) => a.message });
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Save to Strategy Library</CardTitle>
+        <CardDescription>Keeps these settings; the Strategy Library can open them here again. Same name = update.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_1fr_auto]"
+          onSubmit={(e) => { e.preventDefault(); save.mutate({ name, notes, settings }); }}>
+          <FormField label="Name" htmlFor="me-name">
+            <Input id="me-name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={100}
+              placeholder="e.g. Nifty 200 top 20 monthly" />
+          </FormField>
+          <FormField label="Notes" htmlFor="me-notes">
+            <Input id="me-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
+          </FormField>
+          <Button type="submit" variant="outline" disabled={save.isPending || !name.trim()}>
+            <Save aria-hidden="true" /> {save.isPending ? "Saving…" : "Save to Strategy Library"}
+          </Button>
+        </form>
+        {save.data && <p className="pt-2 text-sm text-profit">{save.data.message}</p>}
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function BacktestTab({ settings, setSettings, options, opened, onForget }) {
+  const [jobId, setJobId] = useStoredState("marketlens:momentum-job", "");
+  const [syncJobId, setSyncJobId] = useStoredState("marketlens:momentum-sync-job", "");
+  const [check, setCheck] = useState(null);           // the last price check: {ok, message, problems, warning}
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
-  const { jobId, syncJobId, check, result, warning } = state;
+  const { job } = useJob(jobId || null);
+  const result = job?.status === "done" ? job.result : null;
+  const running = Boolean(jobId) && job && !job.finished;
 
   // Start the backtest job (allowMissing: run without the symbols that have no prices).
   const start = async (allowMissing) => {
     const answer = await apiPost("momentum/backtest", { settings, allow_missing: allowMissing,
       strategy_id: opened?.strategy_id ?? null });
-    setState((s) => ({ ...s, jobId: answer.job_id, check: null, result: null }));
+    setJobId(answer.job_id);
+    setCheck((c) => (c ? { ...c, ok: true, problems: [] } : c));
   };
 
   // Check the stored prices first; run at once when nothing is missing.
@@ -77,9 +187,8 @@ export default function BacktestTab({ settings, setSettings, options, state, set
     setProblem(null);
     try {
       const answer = await apiPost("momentum/data-check", { settings });
-      setState((s) => ({ ...s, warning: answer.warning }));
+      setCheck(answer);
       if (answer.ok) await start(false);
-      else setState((s) => ({ ...s, check: answer }));
     } catch (err) {
       setProblem(err);
     } finally {
@@ -91,80 +200,91 @@ export default function BacktestTab({ settings, setSettings, options, state, set
   const download = async () => {
     setProblem(null);
     try {
-      const answer = await apiPost("momentum/sync-prices", { settings });
-      setState((s) => ({ ...s, syncJobId: answer.job_id }));
+      setSyncJobId((await apiPost("momentum/sync-prices", { settings })).job_id);
     } catch (err) {
       setProblem(err);
     }
   };
 
-  // The backtest job finished: keep the results (and the run id for Rebalance history).
-  const backtestDone = useCallback((job) => {
-    if (job.status === "done") setState((s) => ({ ...s, result: job.result, runId: job.result.run_id ?? s.runId }));
-  }, [setState]);
-
   // The download finished: check the prices again.
-  const syncDone = useCallback(async (job) => {
-    if (job.status !== "done") return;
+  const syncDone = async (j) => {
+    if (j.status !== "done") return;
     try {
-      const answer = await apiPost("momentum/data-check", { settings });
-      setState((s) => ({ ...s, syncJobId: null, check: answer.ok ? null : answer, warning: answer.warning }));
+      setCheck(await apiPost("momentum/data-check", { settings }));
     } catch (err) {
       setProblem(err);
     }
-  }, [settings, setState]);
+  };
 
-  const running = Boolean(jobId) && !result;
+  const missing = check && !check.ok;
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-4">
       {opened && (
-        <p className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">
-          Opened <strong>{opened.name}</strong> from the Strategy Library (id {opened.strategy_id}).
-        </p>
+        <Alert className="border-primary/40 bg-primary/5">
+          <AlertDescription className="flex flex-wrap items-center gap-2 text-foreground">
+            <span>Opened <strong>{opened.name}</strong> from the Strategy Library (id {opened.strategy_id}).</span>
+            <Button variant="ghost" size="sm" onClick={onForget}>Forget</Button>
+          </AlertDescription>
+        </Alert>
       )}
       <SettingsForm value={settings} onChange={setSettings} options={options} />
-      <div className="flex flex-wrap gap-3">
-        <button onClick={run} disabled={busy} className={PRIMARY}>
-          {busy ? "Checking prices…" : "▶ Run backtest"}
-        </button>
-        {(jobId || result) && (
-          <button onClick={() => setState((s) => ({ ...s, jobId: null, result: null }))} className={SECONDARY}>
-            Clear results
-          </button>
+
+      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-3 border-t bg-background/95 px-1 py-3 backdrop-blur">
+        <Button size="lg" onClick={run} disabled={busy || running}>
+          <Play aria-hidden="true" /> {busy ? "Checking prices…" : running ? "Running…" : "Run backtest"}
+        </Button>
+        <Button variant="outline" onClick={() => setSettings(options.defaults)} disabled={running}>Reset settings</Button>
+        {jobId && !running && (
+          <Button variant="ghost" onClick={() => setJobId("")}><Eraser aria-hidden="true" /> Clear results</Button>
         )}
       </div>
       {problem && <ErrorBox error={problem} />}
 
-      {check && !check.ok && (
-        <div className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/40">
-          <p className="text-sm">{check.message}</p>
-          <div className="flex flex-wrap gap-3">
-            <button onClick={download} disabled={Boolean(syncJobId)} className={PRIMARY}>⬇️ Download missing prices</button>
-            <button onClick={() => start(true).catch(setProblem)} className={SECONDARY}>Run anyway without them</button>
-          </div>
-          {syncJobId && <ProgressBar jobId={syncJobId} onDone={syncDone} />}
-          <DataTable columns={PROBLEM_COLUMNS} rows={check.problems} pageSize={10} rowKey={(r) => r.symbol} />
-        </div>
+      {missing && (
+        <Alert className="border-warning/50 bg-warning/10">
+          <TriangleAlert aria-hidden="true" />
+          <AlertTitle>Some prices are missing</AlertTitle>
+          <AlertDescription className="space-y-3 text-foreground">
+            <p>{check.message}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={download} disabled={Boolean(syncJobId)}><Download aria-hidden="true" /> Download missing prices</Button>
+              <Button variant="outline" onClick={() => start(true).catch(setProblem)}>Run anyway without them</Button>
+            </div>
+            {syncJobId && <ProgressBar key={syncJobId} jobId={syncJobId} onDone={syncDone} />}
+            <div className="w-full min-w-0"><DataTable columns={PROBLEM_COLUMNS} rows={check.problems} pageSize={10} rowKey={(r) => r.symbol} /></div>
+          </AlertDescription>
+        </Alert>
       )}
+      {check?.warning && (
+        <Alert className="border-warning/50 bg-warning/10">
+          <TriangleAlert aria-hidden="true" />
+          <AlertDescription className="space-y-2 text-foreground">
+            <p>{check.warning}</p>
+            {!missing && (
+              <>
+                <Button variant="outline" size="sm" onClick={download} disabled={Boolean(syncJobId)}>
+                  <Download aria-hidden="true" /> Download missing prices (older history too)
+                </Button>
+                {syncJobId && <ProgressBar key={syncJobId} jobId={syncJobId} onDone={syncDone} />}
+              </>
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
+      {!missing && !check?.warning && syncJobId && <ProgressBar key={syncJobId} jobId={syncJobId} />}
 
-      {warning && (
-        <div role="note" className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900
-          dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-          <p>⚠️ {warning}</p>
-          {!(check && !check.ok) && (
-            <>
-              <button onClick={download} disabled={Boolean(syncJobId)} className={SECONDARY}>
-                ⬇️ Download missing prices (older history too)
-              </button>
-              {syncJobId && <ProgressBar jobId={syncJobId} onDone={syncDone} />}
-            </>
-          )}
+      {jobId && <ProgressBar key={jobId} jobId={jobId} />}
+      {running && <p className="text-xs text-muted-foreground">You can switch tabs or reload; the backtest keeps running on the server.</p>}
+      {result ? (
+        <div className="min-w-0 space-y-4">
+          <Headline result={result} />
+          <BacktestResults result={result} extraTabs={portfolioTabs(result)} />
+          <NotesCard result={result} />
         </div>
+      ) : !jobId && (
+        <EmptyState icon={Play} title="No backtest yet" text="Check the settings, then press Run backtest. Missing prices are offered for download first." />
       )}
-      {jobId && <ProgressBar key={jobId} jobId={jobId} onDone={backtestDone} />}
-      {running && <p className="text-xs text-slate-500">You can switch tabs; the backtest keeps running on the server.</p>}
-      {result && <BacktestResults result={result} extraTabs={portfolioTabs(result)} />}
-      <SaveStrategy settings={settings} defaultName={opened?.name} />
+      <SaveCard key={opened?.strategy_id ?? "new"} settings={settings} defaultName={opened?.name} />
     </div>
   );
 }

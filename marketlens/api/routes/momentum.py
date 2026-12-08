@@ -2,11 +2,12 @@
 
     GET  /api/momentum/options                   default settings and the choices for the form
     POST /api/momentum/data-check                which stored prices are missing for these settings
-    POST /api/momentum/backtest                  run a backtest (background job; the result has a run_id)
+    POST /api/momentum/backtest                  run a backtest (background job; the result has a run_id, the
+                                                 headline tiles vs Nifty 50, the yearly bar chart, repaired prices)
     POST /api/momentum/sync-prices               download missing prices with sync_prices() (background job)
-    GET  /api/momentum/ranks?universe=nifty200   today's ranks (historical model output, not advice)
+    GET  /api/momentum/ranks?universe=nifty200   today's ranks and the change since a month ago (not advice)
     GET  /api/momentum/runs                      saved momentum runs, newest first
-    GET  /api/momentum/runs/{run_id}/rebalances  buys and sells on each rebalance of a saved run
+    GET  /api/momentum/runs/{run_id}/rebalances  buys, sells and holdings (with weights) on each rebalance
     POST /api/momentum/strategies                save the settings in the Strategy Library
     GET  /api/momentum/strategies/{id}           settings of a saved strategy (the library opens it here)
 
@@ -23,7 +24,8 @@ from pydantic import BaseModel, Field
 from marketlens.api.errors import ApiError
 from marketlens.api.jobs import start_job
 from marketlens.api.results import result_json
-from marketlens.api.schemas import df_to_records, to_json_value
+from marketlens.api.schemas import df_to_records, fig_to_json, to_json_value
+from marketlens.backtest.charts import BENCHMARK_COLOR, STRATEGY_COLOR
 from marketlens.logger import get_logger
 from marketlens.momentum import portfolio_bt as pb
 from marketlens.momentum.ranking import METHODS
@@ -98,7 +100,50 @@ def backtest_work(job, settings: dict, allow_missing: bool, save: bool, strategy
     if save:
         job.progress(99.5, "Saving the run and its holdings")
         result.extras["run_id"] = pb.save_momentum_run(result, strategy_id, url=url)
-    return result_json(result)
+    out = result_json(result)
+    out["headline"] = headline(out["comparison"], result.benchmark_name)
+    out["yearly_chart"] = fig_to_json(yearly_chart(out["yearly"]))
+    out["data_fixes"] = df_to_records(_frame(result.extras.get("data_fixes") or []))
+    return out
+
+
+# The five tiles at the top of the results: (measure in the comparison table, tile label, unit, higher is better).
+HEADLINE = [("CAGR %", "CAGR", "%", True), ("Max drawdown %", "Max drawdown", "%", False),
+            ("Sharpe", "Sharpe", "ratio", True), ("Sortino", "Sortino", "ratio", True),
+            ("Final value (Rs)", "Final value", "Rs", True)]
+
+
+# Strategy, Nifty 50 (the main benchmark: NIFTYBEES with dividends when stored) and the difference for each tile.
+# better: True when the strategy did better (for drawdown: a smaller fall), None when there is no benchmark.
+def headline(comparison: list[dict], benchmark_name: str) -> list[dict]:
+    rows = {r["Measure"]: r for r in comparison}
+    out = []
+    for measure, label, unit, higher in HEADLINE:
+        row = rows.get(measure, {})
+        mine, theirs = row.get("Strategy"), row.get(benchmark_name) if benchmark_name else None
+        both = mine is not None and theirs is not None
+        diff = round(mine - theirs, 2) if both else None
+        better = None if not both else (mine > theirs if higher else abs(mine) < abs(theirs))
+        out.append({"key": measure, "label": label, "unit": unit, "strategy": mine, "benchmark": theirs,
+                    "difference": diff, "better": better})
+    return out
+
+
+# Calendar-year returns as grouped bars: the portfolio next to Nifty 50 for every year.
+def yearly_chart(yearly: list[dict]):
+    import plotly.graph_objects as go
+    years = [str(r["Year"]) for r in yearly]
+    fig = go.Figure()
+    fig.add_trace(go.Bar(x=years, y=[r.get("Strategy %") for r in yearly], name="Portfolio",
+                         marker_color=STRATEGY_COLOR, hovertemplate="%{x}: %{y:.2f}%<extra>Portfolio</extra>"))
+    if yearly and "Nifty 50 %" in yearly[0]:
+        fig.add_trace(go.Bar(x=years, y=[r.get("Nifty 50 %") for r in yearly], name="Nifty 50",
+                             marker_color=BENCHMARK_COLOR, hovertemplate="%{x}: %{y:.2f}%<extra>Nifty 50</extra>"))
+    fig.update_layout(barmode="group", height=340, margin=dict(l=50, r=20, t=40, b=40), hovermode="closest",
+                      title="Return per calendar year (%)", yaxis_title="Return %", xaxis_title="Year",
+                      legend=dict(orientation="h", y=-0.2), xaxis=dict(type="category"))
+    fig.add_hline(y=0, line_color="gray")
+    return fig
 
 
 # Start a backtest in the background; follow it at GET /api/jobs/{job_id} (its result is the full report).
@@ -149,10 +194,31 @@ def ranks(request: Request, universe: str = Query("nifty200"), top_n: int = Quer
                               "hold_rank": max(top_n, pb.StockMomentumSettings().hold_rank)})
     table = pb.current_ranks(settings, date, url)
     a = table.attrs
+    before_as_of = _add_rank_change(table, settings, a.get("as_of"), url)
     return {"universe": settings.universe, "top_n": settings.top_n, "as_of": to_json_value(a.get("as_of")),
+            "before_as_of": to_json_value(before_as_of),
             "market_ok": a.get("market_ok"), "index_close": to_json_value(a.get("index_close")),
             "index_average": to_json_value(a.get("index_average")), "hold": a.get("hold"),
             "index_filter": settings.filters.index_filter, "rows": df_to_records(table), "note": RANKS_NOTE}
+
+
+# Add rank_before (the rank a month before as_of) and rank_change (positive = moved up) to the ranks table.
+# Returns the day of that earlier ranking, or None when it could not be worked out (then both columns are empty).
+def _add_rank_change(table, settings: pb.StockMomentumSettings, as_of, url: str | None):
+    import pandas as pd
+    table["rank_before"], table["rank_change"] = None, None
+    if as_of is None or table.empty:
+        return None
+    try:
+        before = pb.current_ranks(settings, (pd.Timestamp(as_of) - pd.DateOffset(months=1)).date(), url)
+    except Exception as err:                       # not enough older prices: the page shows no change
+        log.info("No rank a month earlier: %s", err)
+        return None
+    earlier = before.set_index("symbol")["rank"]
+    table["rank_before"] = table["symbol"].map(earlier)
+    now, then = pd.to_numeric(table["rank"], errors="coerce"), pd.to_numeric(table["rank_before"], errors="coerce")
+    table["rank_change"] = (then - now).astype("Int64")       # 5 -> 2 is +3 (moved up three places)
+    return before.attrs.get("as_of")
 
 
 # Saved momentum runs, newest first (for the Rebalance history tab).
@@ -179,7 +245,30 @@ def rebalances(run_id: int, request: Request) -> dict:
         history = pb.rebalance_history(run_id, _url(request))
     except LookupError as err:
         raise ApiError(str(err), status=404) from None
-    return {"run_id": run_id, "rebalances": [{**h, "date": h["date"].isoformat()} for h in history], "note": NOTE}
+    held = _holdings_by_day(run_id, _url(request))
+    return {"run_id": run_id, "note": NOTE,
+            "rebalances": [{**h, "date": h["date"].isoformat(), "positions": held.get(h["date"], [])} for h in history]}
+
+
+# What a saved run held after each rebalance: {day: [{symbol, qty, price, value, weight_pct}]}, biggest first.
+def _holdings_by_day(run_id: int, url: str | None) -> dict:
+    from sqlalchemy import select
+
+    from marketlens.db import get_session
+    from marketlens.models import Instrument, PortfolioHolding
+    with get_session(url) as session:
+        rows = session.execute(
+            select(PortfolioHolding.rebalance_date, Instrument.symbol, PortfolioHolding.qty, PortfolioHolding.price,
+                   PortfolioHolding.value, PortfolioHolding.weight)
+            .join(Instrument, Instrument.id == PortfolioHolding.instrument_id)
+            .where(PortfolioHolding.run_id == run_id)).all()
+    out = {}
+    for day, symbol, qty, price, value, weight in rows:
+        out.setdefault(day, []).append({"symbol": symbol, "qty": to_json_value(qty), "price": to_json_value(price),
+                                        "value": to_json_value(value), "weight_pct": to_json_value(weight)})
+    for positions in out.values():
+        positions.sort(key=lambda p: -(p["weight_pct"] or 0))
+    return out
 
 
 # Save the settings as a "momentum" strategy (same name = update).
