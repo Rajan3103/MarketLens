@@ -9,9 +9,11 @@
 // A 401 answer (DASHBOARD_PASSWORD is set and you are not logged in) sends the browser to /login, which
 // comes back to the same page after logging in. Pages usually call these through lib/queries.js.
 
+import { LOGIN_PATH, loginUrl } from "./auth.js";
+
 export const NOT_RUNNING = "Cannot reach the MarketLens API. Is python -m marketlens.api running?";
 export const TIMEOUT_SECONDS = 20;
-export const LOGIN_PAGE = "/login";
+export const LOGIN_PAGE = LOGIN_PATH;
 
 // An error with a sentence a person can read, plus the HTTP status (0 = no answer at all).
 export class ApiError extends Error {
@@ -34,10 +36,8 @@ export function goToLogin(path = "") {
   if (typeof window === "undefined") return;
   if (apiUrl(path).startsWith("/api/auth/")) return;
   if (window.location.pathname === LOGIN_PAGE) return;
-  const back = encodeURIComponent(window.location.pathname + window.location.search);
   // a full page load on purpose: this runs outside React, and it clears every cached answer of the old session
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign(`${LOGIN_PAGE}?next=${back}`);
+  window.location.assign(loginUrl(window.location.pathname + window.location.search));
 }
 
 // Send one request and return the JSON answer, or throw an ApiError.

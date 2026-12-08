@@ -2,6 +2,7 @@
 // The frame around every page: a "Skip to content" link, the menu on the left (it can shrink to icons only,
 // remembered in this browser; on phones it opens as a sheet from the menu button), the top bar, the command
 // palette (Ctrl+K) and the page itself. It also remembers the pages you open for Home's "Continue" list.
+// The /login page is shown on its own, without any of this.
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -12,6 +13,7 @@ import TopBar from "@/components/shell/TopBar";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { LOGIN_PATH } from "@/lib/auth";
 import useRecentPages from "@/lib/recentPages";
 import useStoredState from "@/lib/useStoredState";
 
@@ -22,8 +24,13 @@ export default function AppShell({ children }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const { remember } = useRecentPages();
 
-  // Remember every page you open (for "Continue where you left off").
-  useEffect(() => { remember(pathname); }, [pathname, remember]);
+  const loginPage = pathname === LOGIN_PATH;
+
+  // Remember every page you open (for "Continue where you left off"), but not the login page.
+  useEffect(() => { if (!loginPage) remember(pathname); }, [pathname, remember, loginPage]);
+
+  // The login page stands alone: no menu, no top bar (they would ask the API before you are logged in).
+  if (loginPage) return <main id="main">{children}</main>;
 
   return (
     <div className="flex min-h-screen">

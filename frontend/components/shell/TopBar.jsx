@@ -1,15 +1,22 @@
 "use client";
 // The bar at the top of every page: (phones) the menu button, the page title as a breadcrumb, the NSE market
 // status with the IST time, PAPER / LIVE and DEMO DATA badges, a dot that says whether the API answers (checked
-// every 30 s), the search button (Ctrl K) and the theme toggle.
-import { ChevronRight, Menu, Search } from "lucide-react";
+// every 30 s), the search button (Ctrl K), the theme toggle and (when a password is set) the account menu.
+import { ChevronRight, Loader2, LogOut, Menu, Search, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
 
 import ThemeToggle from "@/components/ThemeToggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { apiPost } from "@/lib/api";
+import { LOGIN_PATH } from "@/lib/auth";
 import { formatDate, formatTimeIST } from "@/lib/format";
 import { pageFor } from "@/lib/modules";
 import { useApi } from "@/lib/queries";
@@ -95,6 +102,45 @@ function HealthBadges() {
   );
 }
 
+// The account button with Logout. Shown only when DASHBOARD_PASSWORD is set (no password = nothing to log out of).
+function UserMenu() {
+  const { data } = useApi("auth/me");
+  const [busy, setBusy] = useState(false);
+  if (!data?.password_set) return null;
+
+  // Ask the API to forget the login, then open the login page (a full load clears every cached answer).
+  async function logout() {
+    setBusy(true);
+    try {
+      await apiPost("auth/logout");
+      window.location.assign(LOGIN_PATH);
+    } catch (err) {
+      toast.error("Could not log out", { description: err.message });
+      setBusy(false);
+    }
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="icon" aria-label="Account menu">
+          <UserRound aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-48">
+        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+          {data.logged_in ? "Logged in (12-hour login)" : "Not logged in"}
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={logout} disabled={busy}>
+          {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <LogOut aria-hidden="true" />}
+          Log out
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 export default function TopBar({ onOpenMenu, onOpenSearch }) {
   return (
     <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b bg-background/90 px-4 backdrop-blur md:px-6">
@@ -112,6 +158,7 @@ export default function TopBar({ onOpenMenu, onOpenSearch }) {
           <kbd className="hidden rounded border bg-muted px-1.5 font-mono text-[0.7rem] lg:inline">Ctrl K</kbd>
         </Button>
         <ThemeToggle />
+        <UserMenu />
       </div>
     </header>
   );
