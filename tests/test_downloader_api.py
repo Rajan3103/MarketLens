@@ -11,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from marketlens import config
+from marketlens.api import jobs as api_jobs
 from marketlens.api import main as api_main
 from marketlens.api.routes import downloader as routes
 from marketlens.api.routes import options as oc
@@ -43,7 +44,7 @@ def client(monkeypatch, tmp_path):
     def start_job(kind, work, params=None, url=None):
         job = FakeJob()
         try:
-            result = work(job, **(params or {}))
+            result = api_jobs._jsonable(work(job, **(params or {})))   # as the real job stores it (JSON only)
         except ValueError as err:                      # what the job page would show
             result = {"error": str(err)}
         finished[kind] = {"result": result, "steps": job.steps, "params": params}

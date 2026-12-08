@@ -53,7 +53,7 @@ export const GROUPS = [
     name: "Options testing",
     modules: [
       {
-        num: 4, title: "Options Backtester", href: "/options-backtester", icon: "FlaskConical", web: "soon",
+        num: 4, title: "Options Backtester", href: "/options-backtester", icon: "FlaskConical", web: "ready",
         description: "Backtest multi-leg option strategies minute by minute on stored data.",
         keywords: ["backtest", "straddle", "legs", "sl", "target", "trailing", "re-entry"],
         tabs: [{ id: "build", label: "Strategy and rules", keywords: ["legs", "sl", "target"] },

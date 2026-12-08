@@ -63,6 +63,8 @@ GET_ROUTES = [
     "/api/market/snapshot", "/api/market/sectors",
     "/api/options/underlyings", "/api/options/expiries", "/api/options/chain", "/api/options/templates",
     "/api/jobs/no-such-job",
+    "/api/backtest/options", "/api/backtest/stored", "/api/backtest/strategies/9999",
+    "/api/backtest/reports/no-such-report.xlsx",
     "/api/downloader/status", "/api/downloader/chain", "/api/downloader/chain/download?expiry=2020-01-01",
     "/api/downloader/expired/info?start=2026-01-01&end=2026-01-05",
     "/api/downloader/expired/day?day=2026-01-02", "/api/downloader/expired/day/download?day=2026-01-02",
@@ -111,6 +113,13 @@ POST_ROUTES = [
     ("/api/options/legs/by-rule", {"expiry": "2020-01-01"}),
     ("/api/options/analyse", {"spot": 25000, "legs": []}),
     ("/api/options/strategies", {"name": "No keys test", "spot": 25000, "legs": []}),
+    ("/api/backtest/template", {"template": "920_straddle", "start": "2025-01-01", "end": "2025-01-31"}),
+    ("/api/backtest/quick", {"kind": "straddle", "legs": []}),
+    ("/api/backtest/describe", {"form": {}}),                                # nothing filled in: what to fix
+    ("/api/backtest/run", {"form": {"start": "2025-01-01", "end": "2025-01-31",
+                                    "legs": [{"side": "SELL", "option_type": "CE"}]}}),   # nothing stored: 409
+    ("/api/backtest/strategies", {"name": "No keys test", "form": {"start": "2025-01-01", "end": "2025-01-31",
+                                                                   "legs": [{"side": "SELL", "option_type": "CE"}]}}),
     ("/api/downloader/chain/snapshot", {"underlying": "NIFTY"}),           # DEMO snapshot, test database
     ("/api/downloader/expired", {"start": "2026-01-05", "end": "2026-01-01"}),   # dates the wrong way: 400
     ("/api/downloader/expired/export", {"start": "2026-01-01", "end": "2026-01-05"}),   # nothing stored: job fails
