@@ -247,3 +247,54 @@ def test_cost_fields_route(client):
     from marketlens.costs import COST_FIELDS
     fields = client.get("/api/settings/cost-fields").json()["fields"]
     assert fields == COST_FIELDS and [f["name"] for f in fields][0] == "brokerage_per_order"
+
+
+# ---------------------------------------------------------------- the Login card (web Settings page)
+
+# No password: amber, "fine on your own PC". Password + 32-character secret: ok. Password + short secret: red,
+# with the command that makes a new secret. The password and the secret never appear in the text.
+def test_login_status_states(monkeypatch):
+    monkeypatch.setattr(config, "DASHBOARD_PASSWORD", "")
+    monkeypatch.setattr(config, "SESSION_SECRET", "")
+    none = settings_info.login_status()
+    assert (none["state"], none["password_set"]) == ("warn", False)
+    assert none["text"] == "No password set: fine on your own PC, required on the server."
+
+    monkeypatch.setattr(config, "DASHBOARD_PASSWORD", "Fake Dashboard Pass!")
+    monkeypatch.setattr(config, "SESSION_SECRET", "short-secret")
+    weak = settings_info.login_status()
+    assert (weak["state"], weak["password_set"], weak["session_secret_ok"]) == ("error", True, False)
+    assert "token_urlsafe(32)" in weak["text"] and "short-secret" not in weak["text"]
+
+    monkeypatch.setattr(config, "SESSION_SECRET", "s" * 32)
+    good = settings_info.login_status()
+    assert (good["state"], good["session_secret_ok"]) == ("ok", True) and "12 hours" in good["text"]
+    assert "Fake Dashboard Pass!" not in str([none, weak, good])
+
+
+# The status route carries the Login card (here: no password, as in the client fixture).
+def test_status_route_has_login_card(client):
+    login = client.get("/api/settings/status").json()["login"]
+    assert login == {"password_set": False, "session_secret_ok": False, "state": "warn",
+                     "text": "No password set: fine on your own PC, required on the server."}
+
+
+# An older database without the scheduler_runs table (before migration 0016): the jobs are still listed, and both
+# the jobs and the scheduler line say to run init_db.py, not "needs the database" (the database does answer).
+def test_jobs_on_a_database_without_scheduler_runs(client, monkeypatch):
+    def missing_table(*args, **kwargs):
+        raise RuntimeError('(psycopg.errors.UndefinedTable) relation "scheduler_runs" does not exist')
+    monkeypatch.setattr(sched, "job_table", missing_table)
+    body = client.get("/api/scheduler/jobs").json()
+    assert body["database"] is False and len(body["jobs"]) == len(sched.JOBS)
+    assert {j["result"] for j in body["jobs"]} == {settings_info.NEEDS_UPGRADE}
+    assert body["scheduler"] == {"state": "unknown", "text": settings_info.NEEDS_UPGRADE,
+                                 "start_command": settings_info.SCHEDULER_START}
+    assert "python scripts/init_db.py" in settings_info.NEEDS_UPGRADE
+
+
+# Any other database problem still says "Needs the database".
+def test_database_problem_words():
+    assert settings_info.database_problem(ConnectionError("connection refused")) == settings_info.NEEDS_DB
+    assert settings_info.database_problem(
+        RuntimeError('relation "scheduler_runs" does not exist')) == settings_info.NEEDS_UPGRADE

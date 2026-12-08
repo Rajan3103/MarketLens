@@ -17,6 +17,7 @@ LABELS = {"open": "Open", "pre_open": "Pre-open", "closed": "Closed", "holiday":
 # Where NSE publishes each year's trading holidays (a circular every December, and this page)
 NSE_HOLIDAYS_PAGE = "https://www.nseindia.com/resources/exchange-communication-holidays"
 LOOK_AHEAD_DAYS = 30                  # no market ever stays shut longer than this
+NOTICE_DAYS = 31                      # warn this many days before the holiday list runs out
 
 
 # The last date in the holiday list (None when the list is empty).
@@ -34,6 +35,18 @@ def list_warning(day: dt.date, holidays: dict) -> str | None:
         return (f"Holiday list ends {end:%d-%b-%Y}, update data/nse_holidays.csv (NSE publishes next year's list "
                 f"each December at {NSE_HOLIDAYS_PAGE}). Only weekends are known after that date.")
     return None
+
+
+# An early notice when the holiday list ends within `within` days of `day` (so it can be updated in time), else
+# None. After the end date list_warning() takes over.
+def list_notice(day: dt.date, holidays: dict, within: int = NOTICE_DAYS) -> str | None:
+    end = list_end(holidays)
+    if end is None or not 0 <= (end - day).days <= within:
+        return None
+    left = (end - day).days
+    when = "today" if left == 0 else ("tomorrow" if left == 1 else f"in {left} days")
+    return (f"Holiday list ends {end:%d-%b-%Y} ({when}): add next year's holidays to data/nse_holidays.csv "
+            f"(NSE publishes them each December at {NSE_HOLIDAYS_PAGE}).")
 
 
 # Why `day` has no trading: ("holiday", "NSE holiday: Diwali"), ("closed", "Saturday"), or None on a trading day.
@@ -81,7 +94,8 @@ def market_clock(now: dt.datetime | None = None, holidays: dict | None = None) -
     return {"state": state, "label": LABELS[state], "reason": reason, "now": now.isoformat(timespec="seconds"),
             "next_open": next_open.isoformat() if next_open else None,
             "closes_at": dt.datetime.combine(today, MARKET_CLOSE, IST).isoformat() if state == "open" else None,
-            "list_ends": end.isoformat() if end else None, "warning": warning}
+            "list_ends": end.isoformat() if end else None, "warning": warning,
+            "notice": None if warning else list_notice(today, holidays)}
 
 
 # The next `count` holidays from `day` on: [(date, name), ...] (the Settings page's "next: ..." note).

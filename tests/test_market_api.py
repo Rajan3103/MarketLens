@@ -82,6 +82,20 @@ def test_date_past_the_list():
     assert "update data/nse_holidays.csv" in clock(2026, 12, 31, 16, 0)["warning"]
 
 
+# The early notice: in the last 31 days before the list ends, then the warning takes over.
+def test_holiday_list_notice():
+    c = clock(2026, 12, 8, 11, 0)                                   # 17 days before 25-Dec-2026
+    assert c["warning"] is None
+    assert "Holiday list ends 25-Dec-2026 (in 17 days)" in c["notice"] and NSE_HOLIDAYS_PAGE in c["notice"]
+    assert clock(2026, 11, 20, 11, 0)["notice"] is None             # 35 days before: nothing yet
+    assert "(today)" in market_clock.list_notice(dt.date(2026, 12, 25), HOLIDAYS)
+    assert "(tomorrow)" in market_clock.list_notice(dt.date(2026, 12, 24), HOLIDAYS)
+    assert market_clock.list_notice(dt.date(2026, 12, 26), HOLIDAYS) is None    # past the end: the warning's job
+    assert market_clock.list_notice(dt.date(2026, 12, 8), {}) is None           # no list: the warning's job
+    late = clock(2027, 1, 4, 11, 0)
+    assert late["warning"] and late["notice"] is None               # never both at once
+
+
 # No holiday file at all: weekends only, with a warning.
 def test_no_holiday_list():
     c = market_clock.market_clock(ist(2026, 11, 24, 11, 0), {})

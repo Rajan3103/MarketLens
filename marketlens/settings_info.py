@@ -3,6 +3,7 @@
     page_messages()        warnings: no password, AUTO_TRADE on, a short webhook secret, keys missing
     trading_mode_message() the PAPER / LIVE banner text
     key_rows()             each key: set or not, and what it unlocks (never the key itself)
+    login_status()         the Login card: password set or not, and whether SESSION_SECRET is long enough
     other_settings()       the non-secret settings (database addresses with the password hidden)
     scheduler_status()     is the scheduler process running? (from its heartbeat)
     job_rows()             each scheduled job: when, next run, last run, status, result
@@ -21,6 +22,17 @@ INTRO = ("Keys are read from the .env file on this computer. .env is listed in .
 DB_HINT = "First time? Run `python scripts/init_db.py` in the terminal to create the database."
 SCHEDULER_START = "python -m marketlens.scheduler"
 NEEDS_DB = "Needs the database: the scheduler saves every run there."
+NEEDS_UPGRADE = ("The database has no scheduler_runs table yet (it came with migration 0016). Run "
+                 "`python scripts/init_db.py` once: it adds the new tables and keeps all your data.")
+
+
+# Why the scheduler's runs cannot be read: a missing table (an older database) or no database at all.
+def database_problem(err: Exception) -> str:
+    words = str(err).lower()
+    if "scheduler_runs" in words and ("does not exist" in words or "undefinedtable" in type(err).__name__.lower()
+                                      or "no such table" in words):
+        return NEEDS_UPGRADE
+    return NEEDS_DB
 NEW_SECRET = "python -c \"import secrets; print(secrets.token_urlsafe(32))\""
 
 
@@ -34,6 +46,23 @@ def trading_mode_message() -> tuple[str, str]:
 # Each key as {"name", "set", "unlocks"} (the value itself is never read out).
 def key_rows() -> list[dict]:
     return [{"name": name, "set": done, "unlocks": unlocks} for name, done, unlocks in config.key_status()]
+
+
+# The Login card: is a password set, and is SESSION_SECRET long enough to sign the login cookie?
+# {"password_set", "session_secret_ok", "state": ok | warn | error, "text"} (never the password or secret).
+def login_status() -> dict:
+    password = config.is_set(config.DASHBOARD_PASSWORD)
+    secret_ok = config.session_secret_strong()
+    if not password:
+        state, text = "warn", "No password set: fine on your own PC, required on the server."
+    elif not secret_ok:
+        state, text = "error", (f"DASHBOARD_PASSWORD is set, but SESSION_SECRET is empty or shorter than "
+                                f"{config.SESSION_SECRET_MIN_LENGTH} characters, so the API will not start. "
+                                f"Make one with: {NEW_SECRET}")
+    else:
+        state, text = "ok", (f"Password set: the web app asks for it, and a login lasts {config.SESSION_HOURS:g} "
+                             "hours.")
+    return {"password_set": password, "session_secret_ok": secret_ok, "state": state, "text": text}
 
 
 # The warnings and notes at the top of the page: [{"level": "warning" | "info", "text": ...}, ...].
@@ -87,16 +116,19 @@ def database_status(url: str | None = None) -> dict:
 
 # Is the scheduler process running? {"state": "alive" | "never" | "stale" | "unknown", "text", "start_command"}.
 # database_ok=False skips the database (it is already known to be down, so we don't wait for it twice).
-def scheduler_status(url: str | None = None, now: dt.datetime | None = None, database_ok: bool = True) -> dict:
+# why: the reason shown when database_ok is False (NEEDS_DB, or NEEDS_UPGRADE from job_rows).
+def scheduler_status(url: str | None = None, now: dt.datetime | None = None, database_ok: bool = True,
+                     why: str = NEEDS_DB) -> dict:
     from marketlens.scheduler import jobs as sched
     from marketlens.trading import live_runner as lr
     from marketlens.trading import monitor as mon
-    try:
-        if not database_ok:
-            raise ConnectionError("no database")
-        state, text = mon.heartbeat_state(lr.heartbeats(url).get(sched.HEARTBEAT), now=now)
-    except Exception:
-        state, text = "unknown", NEEDS_DB
+    if not database_ok:
+        state, text = "unknown", why
+    else:
+        try:
+            state, text = mon.heartbeat_state(lr.heartbeats(url).get(sched.HEARTBEAT), now=now)
+        except Exception as err:
+            state, text = "unknown", database_problem(err)
     if state == "alive":
         text = f"Scheduler running: {text}"
     elif state == "never":
@@ -113,9 +145,10 @@ def job_rows(url: str | None = None, now: dt.datetime | None = None, holidays: d
     now = (now or dt.datetime.now(IST)).astimezone(IST)
     try:
         return sched.job_table(url, now, holidays), True
-    except Exception:
+    except Exception as err:
+        why = database_problem(err)                    # no database, or an older one without scheduler_runs
         rows = [{"id": job.id, "job": job.name, "when": job.when, "next_run": sched.next_run(job, now, holidays),
-                 "last_run": None, "status": "unknown", "result": NEEDS_DB} for job in sched.JOBS]
+                 "last_run": None, "status": "unknown", "result": why} for job in sched.JOBS]
         return rows, False
 
 

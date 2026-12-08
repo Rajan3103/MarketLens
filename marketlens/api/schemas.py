@@ -65,6 +65,7 @@ class MarketStatus(BaseModel):
     closes_at: str | None = None   # 15:30 today, only while open
     list_ends: str | None          # last date in data/nse_holidays.csv
     warning: str | None = None     # set when the holiday list has run out
+    notice: str | None = None      # set in the last 31 days before the holiday list runs out
 
 
 class SymbolMatch(BaseModel):
@@ -104,8 +105,16 @@ class DatabaseCheck(BaseModel):
     hint: str | None = None        # what to do when it failed
 
 
+class LoginInfo(BaseModel):
+    """The Login card (never the password or the secret)."""
+    password_set: bool
+    session_secret_ok: bool        # SESSION_SECRET has at least 32 characters
+    state: str                     # ok | warn (no password) | error (password but weak secret)
+    text: str
+
+
 class SettingsStatus(BaseModel):
-    """GET /api/settings/status: keys, trading mode, database, and the page's warnings."""
+    """GET /api/settings/status: keys, trading mode, database, login, and the page's warnings."""
     intro: str
     keys: list[KeyRow]
     missing_keys: int
@@ -114,6 +123,7 @@ class SettingsStatus(BaseModel):
     auto_trade: bool
     demo: bool
     database: DatabaseCheck
+    login: LoginInfo
     messages: list[Message]
 
 

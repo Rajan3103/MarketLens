@@ -1,13 +1,9 @@
-// Settings & Status: keys, trading mode and database (the live part is components/SettingsStatus.jsx).
-import SettingsStatus from "@/components/SettingsStatus";
+// Settings & Status (the page itself is in SettingsPage.jsx; the scheduled-jobs card in JobsCard.jsx).
+import SettingsPage from "./SettingsPage";
 
 export const metadata = { title: "Settings & Status" };
 
-export default function SettingsPage() {
-  return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">⚙️ Settings &amp; Status</h1>
-      <SettingsStatus />
-    </div>
-  );
+// The page: everything is drawn in the browser from the API's answers.
+export default function Settings() {
+  return <SettingsPage />;
 }

@@ -50,7 +50,8 @@ def settings_status(request: Request):
         intro=settings_info.INTRO, keys=keys, missing_keys=sum(1 for k in keys if not k["set"]),
         trading_mode=config.TRADING_MODE.upper(), trading_mode_message=Message(level=level, text=text),
         auto_trade=config.AUTO_TRADE, demo=bool(config.DEMO_MODE and not has_keys()),
-        database=_database(_url(request)), messages=settings_info.page_messages())
+        database=_database(_url(request)), login=settings_info.login_status(),
+        messages=settings_info.page_messages())
 
 
 # The "Other settings" table.
@@ -95,7 +96,8 @@ def scheduler_jobs(request: Request):
     rows, has_db = settings_info.job_rows(url, now)
     jobs = [{**row, "next_run": to_json_value(row["next_run"]), "last_run": to_json_value(row["last_run"]),
              "result": row["result"] or ""} for row in rows]
-    return SchedulerJobs(scheduler=settings_info.scheduler_status(url, now, has_db), database=has_db, jobs=jobs,
+    why = rows[0]["result"] if not has_db and rows else settings_info.NEEDS_DB      # the same reason everywhere
+    return SchedulerJobs(scheduler=settings_info.scheduler_status(url, now, has_db, why), database=has_db, jobs=jobs,
                          holidays=_holidays(now.date()))
 
 
