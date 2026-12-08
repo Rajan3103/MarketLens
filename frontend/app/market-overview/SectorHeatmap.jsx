@@ -1,44 +1,45 @@
 "use client";
-// Sector heatmap: % change of the Nifty sector indices over 1 day, 1 week or 1 month.
-// Data: GET /api/market/sectors?window=... (yfinance). Refreshes every 60 seconds in market hours.
-import { useState } from "react";
+// Sector heatmap: % change of the Nifty sector indices over 1 day, 1 week or 1 month, as a Plotly treemap on a
+// red - grey - green scale centred at 0 (PlotlyChart applies the theme's colours). Hover shows the % change.
+// Data: GET /api/market/sectors?window=... (yfinance). Asks again every 60 seconds only while the market is Open.
+import { LayoutGrid } from "lucide-react";
 
 import ErrorBox from "@/components/ErrorBox";
 import Loading from "@/components/Loading";
 import PlotlyChart from "@/components/PlotlyChart";
-import { apiGet } from "@/lib/api";
-import usePolling from "@/lib/usePolling";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useApi } from "@/lib/queries";
 
-const WINDOWS = ["1 day", "1 week", "1 month"];
+export const WINDOWS = [["1d", "1 day"], ["1w", "1 week"], ["1m", "1 month"]];
 
-export default function SectorHeatmap({ marketOpen }) {
-  const [windowName, setWindowName] = useState(WINDOWS[0]);
-  const query = `market/sectors?window=${encodeURIComponent(windowName)}`;
-  const { data, error, refresh } = usePolling(() => apiGet(query), 60, { key: query, enabled: marketOpen });
+export default function SectorHeatmap({ open, windowId, onWindow }) {
+  const windowName = (WINDOWS.find(([id]) => id === windowId) || WINDOWS[0])[1];
+  const { data, isError, error, refresh } = useApi(`market/sectors?window=${encodeURIComponent(windowName)}`,
+    { refreshSeconds: open ? 60 : 0 });
   const shown = data && data.window === windowName ? data : null;
 
   return (
-    <section className="space-y-3">
-      <h2 className="text-lg font-semibold">Sector heatmap</h2>
-      <div role="radiogroup" aria-label="Change over" className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-slate-600 dark:text-slate-400">Change over</span>
-        {WINDOWS.map((w) => (
-          <label key={w} className={`cursor-pointer rounded-full border px-3 py-1 ${w === windowName
-            ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
-            : "border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"}`}>
-            <input type="radio" name="sector-window" value={w} checked={w === windowName}
-              onChange={() => setWindowName(w)} className="sr-only" />
-            {w}
-          </label>
-        ))}
-      </div>
-
-      {error && !shown && <ErrorBox error={error} onRetry={refresh} />}
-      {!shown && !error && <Loading text="Fetching sector indices…" />}
-      {shown && (shown.chart
-        ? <PlotlyChart figure={shown.chart} height={360} />
-        : <p className="text-sm text-slate-500">No sector data available right now.</p>)}
-      {shown && <p className="text-xs text-slate-500">{shown.note}</p>}
-    </section>
+    <Card className="min-w-0">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2"><LayoutGrid className="size-4" aria-hidden="true" /> Sector heatmap</CardTitle>
+        <CardDescription>Nifty sector indices: green rose, red fell, grey about flat</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Change over</span>
+          <ToggleGroup type="single" variant="outline" size="sm" value={windowId} aria-label="Change over"
+            onValueChange={(v) => v && onWindow(v)}>
+            {WINDOWS.map(([id, label]) => <ToggleGroupItem key={id} value={id}>{label}</ToggleGroupItem>)}
+          </ToggleGroup>
+        </div>
+        {isError && !shown && <ErrorBox error={error} onRetry={refresh} />}
+        {!shown && !isError && <Loading variant="chart" text="Fetching sector indices…" />}
+        {shown && (shown.chart
+          ? <PlotlyChart figure={shown.chart} height={360} />
+          : <p className="text-sm text-muted-foreground">No sector data available right now.</p>)}
+        {shown && <p className="text-xs text-muted-foreground">{shown.note}</p>}
+      </CardContent>
+    </Card>
   );
 }

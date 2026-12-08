@@ -8,6 +8,7 @@
 //     overlays={[{ name: "MA 20", data: [{ time, value }, …] }]}
 //     markers={[{ time: "2026-11-10", side: "BUY", text: "MA cross" }]} />
 //   <PriceChart mode="line" candles={…} />          (a line of the closes)
+//   valueLabel="RSI": the word before the value in the read-out of a line chart (default "Close").
 //
 // time: "YYYY-MM-DD" for daily candles, or a moment (ISO text / seconds) for intraday ones (shown in IST).
 import { useTheme } from "next-themes";
@@ -51,7 +52,7 @@ function prepare(candles) {
 }
 
 export default function PriceChart({ candles = [], mode = "candles", overlays = [], markers = [], height = 420,
-  showVolume = true, title }) {
+  showVolume = true, title, valueLabel = "Close" }) {
   const box = useRef(null);
   const chart = useRef(null);                       // { api, lib, series: [], markers }
   const [ready, setReady] = useState(false);
@@ -184,7 +185,7 @@ export default function PriceChart({ candles = [], mode = "candles", overlays = 
                 <span>L <b className="text-foreground">{formatNumber(bar.low)}</b></span>
                 <span>C <b className={bar.close >= bar.open ? "text-profit" : "text-loss"}>{formatNumber(bar.close)}</b></span>
               </>
-            ) : <span>Close <b className="text-foreground">{formatNumber(bar.value ?? bar.close)}</b></span>}
+            ) : <span>{valueLabel} <b className="text-foreground">{formatNumber(bar.value ?? bar.close)}</b></span>}
             {shown.volume !== undefined && shown.volume !== null && <span>Vol <b className="text-foreground">{formatInt(shown.volume)}</b></span>}
             {shown.lines?.filter((l) => l.value !== undefined).map((l) => (
               <span key={l.name}><span style={{ color: l.color }}>■</span> {l.name} {formatNumber(l.value)}</span>

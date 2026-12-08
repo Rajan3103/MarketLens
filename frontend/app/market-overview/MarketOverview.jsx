@@ -1,50 +1,85 @@
 "use client";
 // Live Market Overview (module 1), the web version of dashboards/market_overview.py:
-//   1. market status, index cards, Nifty 50 top gainers / losers and breadth   (LiveSection)
-//   2. sector heatmap over 1 day / 1 week / 1 month                             (SectorHeatmap)
-//   3. price chart with averages, crossovers, MA200, Bollinger, RSI and volume  (PriceChart)
-// Sections 1 and 2 refresh every 60 seconds in market hours while the page is visible.
-import { useState } from "react";
+//   1. index tiles, Nifty 50 breadth and top 5 gainers / losers          (LiveSection, /api/market/snapshot)
+//   2. sector heatmap over 1 day / 1 week / 1 month                      (SectorHeatmap, /api/market/sectors)
+//   3. price chart with averages, crossovers, MA200, Bollinger, RSI      (ChartSection, /api/market/history)
+// Everything asks again every 60 seconds only while /api/market/status says Open and this tab is visible.
+// The choices live in the address: ?symbol=TCS.NS&period=2y&fast=10&slow=30&ma200=true&bb=true&window=1w
+import { ChartCandlestick, Clock } from "lucide-react";
 
-import HelpNote from "@/components/HelpNote";
-import HistoricalNote from "@/components/HistoricalNote";
-import { isMarketOpen } from "@/lib/market";
+import DemoBanner from "@/components/DemoBanner";
+import Loading from "@/components/Loading";
+import PageHeader from "@/components/PageHeader";
+import StatusDot from "@/components/StatusDot";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { formatDate, formatTimeIST } from "@/lib/format";
+import { useApi } from "@/lib/queries";
+import useHydrated from "@/lib/useHydrated";
+import useUrlChoices from "@/lib/useUrlChoices";
 
+import ChartSection from "./ChartSection";
 import LiveSection from "./LiveSection";
-import PriceChart from "./PriceChart";
 import SectorHeatmap from "./SectorHeatmap";
 
+const DEFAULTS = { symbol: "RELIANCE.NS", period: "1y", fast: 20, slow: 50, ma200: false, bb: false, window: "1d" };
+const MARKET_DOT = { open: "ok", pre_open: "warn", closed: "off", holiday: "off" };
+
+const HELP = {
+  what: "Index tiles, Nifty 50 breadth and top movers, a sector heatmap and a daily price chart with moving "
+    + "averages, RSI and volume. Prices come from Dhan when its keys are set, otherwise from yfinance (about 15 "
+    + "minutes late). To change the ticker, search a name or type a symbol: NSE shares end with .NS (INFY.NS), "
+    + "^NSEI is the Nifty 50; pick 6M, 1Y, 2Y or 5Y for the period. The address keeps your choices.",
+  how: "Changes are from yesterday's close. On the chart a green ▲ Buy arrow marks the day the fast average "
+    + "crossed above the slow one and a red ▼ Sell arrow the day it crossed below. A crossover is a past event "
+    + "worked out from old prices, not a buy or sell recommendation.",
+};
+
+// "Market Open · Last updated 10:42 IST · refreshes every 60 s while the market is open".
+function UpdatedLine({ market, open }) {
+  const snapshot = useApi("market/snapshot");                 // the same answer LiveSection uses (shared)
+  const asOf = snapshot.data?.snapshot?.as_of;
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+      {market && <StatusDot status={MARKET_DOT[market.state] || "off"} label={`NSE ${market.label}: ${market.reason}`} />}
+      {asOf && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className="flex items-center gap-1.5 text-muted-foreground" tabIndex={0}>
+              <Clock className="size-3.5" aria-hidden="true" />
+              Last updated <span className="num text-foreground">{formatTimeIST(asOf)}</span>
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>{formatDate(asOf)} {formatTimeIST(asOf)}</TooltipContent>
+        </Tooltip>
+      )}
+      <span className="text-xs text-muted-foreground">
+        {open ? "Refreshes every 60 s while the market is open and this tab is visible."
+          : "Refreshes every 60 s while the market is open; it is not open now, so nothing refreshes."}
+      </span>
+    </div>
+  );
+}
+
 export default function MarketOverview() {
-  const [marketOpen] = useState(() => isMarketOpen());
+  const [choices, choose] = useUrlChoices(DEFAULTS);
+  const market = useApi("market/status", { refreshSeconds: 60 });
+  const open = market.data?.state === "open";
+  const hydrated = useHydrated();
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold">📊 Live Market Overview</h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          Indices, Nifty 50 movers and breadth, sectors, and a price chart with indicators. Uses Dhan quotes when
-          the keys are set, otherwise yfinance (about 15 minutes delayed).
-        </p>
-      </div>
-
-      <LiveSection marketOpen={marketOpen} />
-      <hr className="border-slate-200 dark:border-slate-800" />
-      <SectorHeatmap marketOpen={marketOpen} />
-      <hr className="border-slate-200 dark:border-slate-800" />
-      <PriceChart marketOpen={marketOpen} />
-
-      <HelpNote title="What do these indicators mean?">
-        <p>A <strong>moving average</strong> is the average closing price of the last N trading days. The fast one
-          (20 days) follows the price closely; the slow one (50 days) moves more slowly.</p>
-        <p>When the fast average crosses <strong>above</strong> the slow one (green ▲), recent prices are rising faster
-          than the longer trend: a bullish signal. Crossing <strong>below</strong> (red ▼) is bearish.</p>
-        <p><strong>RSI (14)</strong> measures how strong recent rises were against recent falls, from 0 to 100; above
-          70 is often called overbought, below 30 oversold. <strong>Bollinger Bands</strong> sit 2 standard deviations
-          above and below the 20-day average, so they widen when prices swing a lot.</p>
-        <p>Crossovers come late and give false signals in sideways markets, so treat them as a way to study trends,
-          not as instructions.</p>
-      </HelpNote>
-      <HistoricalNote />
+    <div className="min-w-0 space-y-6">
+      <PageHeader icon={ChartCandlestick} number={1} title="Live Market Overview" help={HELP}
+        description="Indices, Nifty 50 breadth and movers, sectors, and a daily price chart with crossovers." />
+      {/* the data sections start after the first paint, so cached answers never clash with the server's HTML */}
+      {hydrated ? (
+        <>
+          <DemoBanner />
+          <UpdatedLine market={market.data} open={open} />
+          <LiveSection open={open} />
+          <SectorHeatmap open={open} windowId={choices.window} onWindow={(w) => choose({ window: w })} />
+          <ChartSection open={open} choices={choices} choose={choose} />
+        </>
+      ) : <Loading variant="cards" />}
     </div>
   );
 }

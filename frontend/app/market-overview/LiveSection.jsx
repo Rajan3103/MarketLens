@@ -1,19 +1,20 @@
 "use client";
-// Top of the page: market open / closed, the 5 index cards, Nifty 50 top gainers and losers, and breadth.
+// Top of the page: the 5 index tiles, Nifty 50 breadth, and the top 5 gainers and losers.
 // Data: GET /api/market/snapshot. Fetching it takes about 8 seconds, so the API does it as a background job:
-// the page shows the last snapshot at once and a progress bar while the new one is fetched.
-// Refreshes every 60 seconds in market hours (like st.fragment(run_every=60) on the Streamlit page).
-import { useCallback, useState } from "react";
+// the page shows the last snapshot at once, and a progress bar (with Cancel) while a new one is fetched.
+// It asks again every 60 seconds only while the market is Open and this browser tab is visible.
+import { RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
+import { useCallback } from "react";
 
 import DataTable from "@/components/DataTable";
 import ErrorBox from "@/components/ErrorBox";
 import Loading from "@/components/Loading";
 import MetricCard from "@/components/MetricCard";
-import PlotlyChart from "@/components/PlotlyChart";
 import ProgressBar from "@/components/ProgressBar";
-import { apiGet } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatNumber, formatPct, isEmpty } from "@/lib/format";
-import usePolling from "@/lib/usePolling";
+import { useApi } from "@/lib/queries";
 
 const MOVER_COLUMNS = [
   { key: "symbol", label: "Stock", kind: "text", render: (r) => <span title={r.name}>{r.symbol}</span> },
@@ -23,88 +24,113 @@ const MOVER_COLUMNS = [
   { key: "pct_change", label: "% Change", kind: "pct_signed", colorSign: true },
 ];
 
-// One index card: price, then the change in points and % (VIX rising shows red).
-function IndexCard({ card }) {
+// One index tile: the level, then the change in points and % (India VIX rising shows red: it is bad news).
+function IndexTile({ card }) {
   if (isEmpty(card.last) || isEmpty(card.prev_close)) return <MetricCard label={card.name} value="no data" />;
   const sign = card.change > 0 ? "+" : "";
   return (
     <MetricCard label={card.name} value={formatNumber(card.last)} change={card.change} invert={card.inverse}
-      changeText={`${sign}${formatNumber(card.change)} (${formatPct(card.pct_change, 2, true)})`} />
+      changeText={`${sign}${formatNumber(card.change)} (${formatPct(card.pct_change, 2, true).replace(" ", " ")})`}
+      help={card.inverse ? "India VIX is the market's fear gauge: a rise is shown in red." : undefined} />
   );
 }
 
-// Green banner when the market is open, grey when it is closed.
-function StatusBanner({ open, status }) {
+// Advances against declines as one bar split in three (green up, grey flat, red down), with the counts and ratio.
+function BreadthBar({ breadth, total }) {
+  const { advances, declines, unchanged, ad_ratio: ratio } = breadth;
+  const parts = [
+    { label: "Advances", count: advances, bar: "bg-profit", text: "text-profit" },
+    { label: "Unchanged", count: unchanged, bar: "bg-muted-foreground/40", text: "text-muted-foreground" },
+    { label: "Declines", count: declines, bar: "bg-loss", text: "text-loss" },
+  ];
+  const sum = advances + declines + unchanged || 1;
   return (
-    <div className={`rounded-lg border px-4 py-2 text-sm ${open
-      ? "border-green-300 bg-green-50 text-green-800 dark:border-green-800 dark:bg-green-950 dark:text-green-200"
-      : "border-slate-300 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"}`}>
-      {open ? "🟢" : "⚪"} {status}
-    </div>
+    <Card>
+      <CardHeader>
+        <CardTitle>Market breadth</CardTitle>
+        <CardDescription>Nifty 50, {total} stocks: how many rose and how many fell today</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="flex h-4 w-full overflow-hidden rounded-full bg-muted" role="img"
+          aria-label={`${advances} advances, ${unchanged} unchanged, ${declines} declines`}>
+          {parts.map((p) => p.count > 0 && (
+            <div key={p.label} className={p.bar} style={{ width: `${(100 * p.count) / sum}%` }} />
+          ))}
+        </div>
+        <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+          {parts.map((p) => (
+            <div key={p.label}>
+              <dt className="text-xs text-muted-foreground">{p.label}</dt>
+              <dd className={`num text-lg font-semibold ${p.text}`}>{p.count}</dd>
+            </div>
+          ))}
+          <div>
+            <dt className="text-xs text-muted-foreground">Advance / decline ratio</dt>
+            <dd className="num text-lg font-semibold">{ratio ?? "all up"}</dd>
+          </div>
+        </dl>
+      </CardContent>
+    </Card>
   );
 }
 
-export default function LiveSection({ marketOpen }) {
-  const { data, error, refresh } = usePolling(() => apiGet("market/snapshot"), 60, { enabled: marketOpen });
-  const snap = data?.snapshot;
-  const [failedJob, setFailedJob] = useState(null);
+// One movers table in its card (gainers or losers).
+function MoversCard({ title, icon: Icon, tone, rows, emptyText }) {
+  return (
+    <Card className="min-w-0">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Icon className={`size-4 ${tone}`} aria-hidden="true" /> {title}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <DataTable columns={MOVER_COLUMNS} rows={rows} pageSize={5} rowKey={(r) => r.symbol} searchable={false}
+          emptyText={emptyText} downloadName={title.toLowerCase().replaceAll(" ", "-")} />
+      </CardContent>
+    </Card>
+  );
+}
 
-  // When the job has finished, ask again: the API now has the new snapshot. A failed job waits for "Try again".
+export default function LiveSection({ open }) {
+  const { data, isError, error, refresh, loading } = useApi("market/snapshot", { refreshSeconds: open ? 60 : 0 });
+  const snap = data?.snapshot;
+
+  // When the fetch job has finished, ask again: the API now has the new snapshot.
   const jobDone = useCallback((job) => {
     if (job.status === "done") refresh();
-    else setFailedJob(job.job_id);
   }, [refresh]);
 
-  if (error && !data) return <ErrorBox error={error} onRetry={refresh} />;
-  if (!data) return <Loading text="Fetching prices…" />;
-  const b = snap?.breadth;
+  if (isError && !data) return <ErrorBox error={error} onRetry={refresh} title="Prices not available" />;
+  if (!data) return <Loading variant="cards" text="Fetching prices…" />;
 
   return (
-    <section className="space-y-4">
-      <StatusBanner open={data.open} status={data.status} />
+    <section className="space-y-4" aria-label="Indices, breadth and movers">
       {data.job_id && (
         <div className="space-y-2">
-          <ProgressBar jobId={data.job_id} onDone={jobDone} />
-          {failedJob === data.job_id && (
-            <button onClick={refresh} className="text-sm text-blue-600 hover:underline dark:text-blue-400">
-              Try again
-            </button>
-          )}
+          <ProgressBar key={data.job_id} jobId={data.job_id} onDone={jobDone} />
+          <Button variant="outline" size="sm" onClick={refresh} disabled={loading}>
+            <RefreshCw className={loading ? "animate-spin" : ""} aria-hidden="true" /> Ask again
+          </Button>
         </div>
       )}
       {!snap && !data.job_id && <ErrorBox message="No snapshot yet." onRetry={refresh} />}
 
       {snap && (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
-            {snap.indices.map((card) => <IndexCard key={card.symbol} card={card} />)}
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-5">
+            {snap.indices.map((card) => <IndexTile key={card.symbol} card={card} />)}
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted-foreground">
             Source: {snap.source} · fetched {snap.as_of_text}.{snap.key_note ? ` ${snap.key_note}` : ""}
           </p>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <h2 className="mb-2 font-semibold">🟢 Top 5 gainers (Nifty 50)</h2>
-              <DataTable columns={MOVER_COLUMNS} rows={snap.gainers} pageSize={5} rowKey={(r) => r.symbol}
-                emptyText="No Nifty 50 stock is up." />
-            </div>
-            <div>
-              <h2 className="mb-2 font-semibold">🔴 Top 5 losers (Nifty 50)</h2>
-              <DataTable columns={MOVER_COLUMNS} rows={snap.losers} pageSize={5} rowKey={(r) => r.symbol}
-                emptyText="No Nifty 50 stock is down." />
-            </div>
-          </div>
+          <BreadthBar breadth={snap.breadth} total={snap.stock_count} />
 
-          <div className="space-y-3">
-            <h2 className="font-semibold">Market breadth (Nifty 50, {snap.stock_count} stocks)</h2>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <MetricCard label="Advances" value={b.advances} />
-              <MetricCard label="Declines" value={b.declines} />
-              <MetricCard label="Unchanged" value={b.unchanged} />
-              <MetricCard label="Advance / decline ratio" value={b.ad_ratio ?? "all up"} />
-            </div>
-            <PlotlyChart figure={snap.breadth_chart} height={120} />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <MoversCard title="Top 5 gainers (Nifty 50)" icon={TrendingUp} tone="text-profit" rows={snap.gainers}
+              emptyText="No Nifty 50 stock is up." />
+            <MoversCard title="Top 5 losers (Nifty 50)" icon={TrendingDown} tone="text-loss" rows={snap.losers}
+              emptyText="No Nifty 50 stock is down." />
           </div>
         </>
       )}

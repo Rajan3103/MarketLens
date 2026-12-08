@@ -8,7 +8,7 @@
 
 export const START_PAGES = [
   { title: "Home", href: "/", icon: "House", keywords: ["start", "dashboard", "modules"] },
-  { title: "Settings & Status", href: "/settings", icon: "Settings",
+  { title: "Settings & Status", href: "/settings", icon: "Settings", web: "ready",
     keywords: ["keys", "database", "scheduler", "jobs", "backup", "paper", "live", "mode"] },
 ];
 

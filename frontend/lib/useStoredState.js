@@ -41,15 +41,18 @@ export default function useStoredState(key, defaultValue) {
       value = defaultValue;
     }
   }
+  // The default as text: a caller passing a new [] or {} each render must not make a new setValue each render
+  // (an effect depending on it would run again after every render, which can loop).
+  const fallbackText = JSON.stringify(defaultValue ?? null);
   const setValue = useCallback((next) => {
     try {
       const current = read(key);
-      const old = current === null ? defaultValue : JSON.parse(current);
+      const old = JSON.parse(current === null ? fallbackText : current);
       window.localStorage.setItem(key, JSON.stringify(typeof next === "function" ? next(old) : next));
     } catch {
       // storage blocked: the value just is not remembered
     }
     notify();
-  }, [key, defaultValue]);
+  }, [key, fallbackText]);
   return [value, setValue];
 }

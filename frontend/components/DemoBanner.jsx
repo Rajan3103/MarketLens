@@ -5,10 +5,12 @@ import { FlaskConical } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useApi } from "@/lib/queries";
+import useHydrated from "@/lib/useHydrated";
 
 export default function DemoBanner({ demo }) {
   const health = useApi("health", { enabled: demo === undefined });
-  const show = demo !== undefined ? demo : Boolean(health.data?.demo);
+  const hydrated = useHydrated();                       // the cached answer is only used after the first paint
+  const show = demo !== undefined ? demo : hydrated && Boolean(health.data?.demo);
   if (!show) return null;
   return (
     <Alert className="border-demo/40 bg-demo/10 text-demo">

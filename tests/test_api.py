@@ -115,6 +115,16 @@ def test_market_history_options(client, monkeypatch):
     assert too_long.status_code == 400
 
 
+# chart=false: the same rows and signals without the Plotly figure (the web page draws its own chart).
+def test_market_history_without_chart(client, monkeypatch):
+    monkeypatch.setattr(yfinance, "download", lambda ticker, **kw: fake_prices())
+    params = {"symbol": "RELIANCE.NS"}
+    full = client.get("/api/market/history", params=params).json()
+    light = client.get("/api/market/history", params={**params, "chart": "false"}).json()
+    assert light["chart"] is None and full["chart"]["data"]
+    assert light["rows"] == full["rows"] and light["signals"] == full["signals"] and light["count"] == 100
+
+
 # The price download is kept for 60 seconds, so changing the averages does not download again.
 def test_market_history_is_cached(client, monkeypatch):
     calls = []

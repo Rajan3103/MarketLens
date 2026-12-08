@@ -2,7 +2,7 @@
 
     GET /api/market/snapshot                      index cards, top 5 gainers / losers, breadth (background job)
     GET /api/market/sectors?window=1 day          sector heatmap: table and chart
-    GET /api/market/history?symbol=RELIANCE.NS&period=1y&fast=20&slow=50&ma200=true&bollinger=true
+    GET /api/market/history?symbol=RELIANCE.NS&period=1y&fast=20&slow=50&ma200=true&bollinger=true&chart=false
                                                   prices, averages, RSI, Bollinger, crossovers and the chart
     GET /api/market/history/download?...&format=csv    the same rows as a CSV or Excel file
     GET /api/market/status                        Open / Pre-open / Closed / Holiday, IST time, next open
@@ -113,7 +113,8 @@ def history(symbol: str = Query(..., min_length=1, max_length=30, description="Y
             fast: int = Query(20, ge=5, le=200, description="fast moving average, days"),
             slow: int = Query(50, ge=5, le=200, description="slow moving average, days"),
             ma200: bool = Query(False, description="draw the 200-day average"),
-            bollinger: bool = Query(False, description="draw Bollinger Bands (20, 2)")) -> dict:
+            bollinger: bool = Query(False, description="draw Bollinger Bands (20, 2)"),
+            chart: bool = Query(True, description="false = no Plotly figure (the web page draws its own chart)")) -> dict:
     """Prices and signals: signal +1 = fast average crossed above the slow one (bullish), -1 = crossed below."""
     symbol, period = _check(symbol, period)
     table = history_frame(symbol, period, fast, slow)
@@ -122,11 +123,11 @@ def history(symbol: str = Query(..., min_length=1, max_length=30, description="Y
     signals = [{"date": r["date"], "type": "bullish" if r["signal"] > 0 else "bearish", "close": r["close"],
                 "ma_fast": r["ma_fast"], "ma_slow": r["ma_slow"]}
                for r in df_to_records(crosses[["date", "signal", "close", "ma_fast", "ma_slow"]])]
-    chart = indicator_chart(table, fast, slow, show_ma200=ma200, show_bb=bollinger,
-                            title=f"{symbol}: {fast} / {slow}-day moving averages")
+    figure = (fig_to_json(indicator_chart(table, fast, slow, show_ma200=ma200, show_bb=bollinger,
+                                          title=f"{symbol}: {fast} / {slow}-day moving averages")) if chart else None)
     return {"symbol": symbol, "period": period, "fast": fast, "slow": slow, "count": len(rows),
             "rows": df_to_records(rows), "signals": signals, "no_volume": has_no_volume(table),
-            "chart": fig_to_json(chart), "note": NOTE}
+            "chart": figure, "note": NOTE}
 
 
 # The same rows as a file to save: CSV or Excel (columns named after the chosen averages, e.g. ma20, ma50).
