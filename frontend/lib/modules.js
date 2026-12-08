@@ -36,7 +36,7 @@ export const GROUPS = [
           "Save, backtest or paper trade a strategy"],
       },
       {
-        num: 3, title: "Historical Data Downloader", href: "/options-downloader", icon: "Download", web: "soon",
+        num: 3, title: "Historical Data Downloader", href: "/options-downloader", icon: "Download", web: "ready",
         description: "Download option-chain snapshots, expired options and price history into PostgreSQL.",
         keywords: ["download", "history", "candles", "expired", "dhan", "data"],
         tabs: [{ id: "snapshots", label: "Chain snapshots", keywords: ["option chain"] },

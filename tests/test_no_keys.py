@@ -63,6 +63,13 @@ GET_ROUTES = [
     "/api/market/snapshot", "/api/market/sectors",
     "/api/options/underlyings", "/api/options/expiries", "/api/options/chain", "/api/options/templates",
     "/api/jobs/no-such-job",
+    "/api/downloader/status", "/api/downloader/chain", "/api/downloader/chain/download?expiry=2020-01-01",
+    "/api/downloader/expired/info?start=2026-01-01&end=2026-01-05",
+    "/api/downloader/expired/day?day=2026-01-02", "/api/downloader/expired/day/download?day=2026-01-02",
+    "/api/downloader/prices?symbols=TCS&start=2025-01-01&end=2025-02-01",
+    "/api/downloader/prices/download?symbols=TCS&start=2025-01-01&end=2025-02-01",
+    "/api/downloader/dhan/stocks?q=", "/api/downloader/dhan/security?kind=index&name=NIFTY",
+    "/api/downloader/exports/no-such-file.csv", "/api/downloader/stored",
     "/api/momentum/options", "/api/momentum/ranks?universe=nifty50", "/api/momentum/runs",
     "/api/momentum/runs/9999/rebalances", "/api/momentum/strategies/9999",
     "/api/live/status", "/api/live/strategies", "/api/live/strategies/9999/check", "/api/live/deployments",
@@ -104,6 +111,11 @@ POST_ROUTES = [
     ("/api/options/legs/by-rule", {"expiry": "2020-01-01"}),
     ("/api/options/analyse", {"spot": 25000, "legs": []}),
     ("/api/options/strategies", {"name": "No keys test", "spot": 25000, "legs": []}),
+    ("/api/downloader/chain/snapshot", {"underlying": "NIFTY"}),           # DEMO snapshot, test database
+    ("/api/downloader/expired", {"start": "2026-01-05", "end": "2026-01-01"}),   # dates the wrong way: 400
+    ("/api/downloader/expired/export", {"start": "2026-01-01", "end": "2026-01-05"}),   # nothing stored: job fails
+    ("/api/downloader/prices", {"symbols": ["TCS"], "start": "2025-01-01", "end": "2025-02-01"}),   # made-up prices
+    ("/api/downloader/dhan/candles", {"start": "2026-01-01", "end": "2026-01-05", "timeframe": "2 min"}),   # 400
     ("/webhook/tradingview", {"secret": "x", "action": "BUY", "symbol": "RELIANCE"}),
     ("/webhook/chartink", {"secret": "x", "stocks": "RELIANCE"}),
 ]
@@ -111,6 +123,8 @@ POST_ROUTES = [
 # Routes the no-keys tests above do not call, each with the reason (they have their own tests elsewhere).
 NOT_CALLED = {
     ("POST", "/api/live/runner/start"): "starts a real background process (tested in test_live_api.py)",
+    ("GET", "/api/downloader/dhan/futures"): "downloads Dhan's instrument list from the internet (tested with a "
+                                             "made-up list in test_downloader_api.py)",
 }
 
 

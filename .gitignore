@@ -18,6 +18,7 @@ data/*.csv
 # pg_dump backups (they contain all your data)
 data/backups/
 data/downloads/
+data/exports/
 
 # Dhan's instrument list (re-downloaded once a day)
 data/dhan/
