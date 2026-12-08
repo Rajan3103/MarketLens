@@ -26,7 +26,7 @@ export const GROUPS = [
           "Sector heatmap", "Price chart with 20 / 50-day averages and crossover signals"],
       },
       {
-        num: 2, title: "Option Chain & Strategy Builder", href: "/option-chain", icon: "Link2", web: "soon",
+        num: 2, title: "Option Chain & Strategy Builder", href: "/option-chain", icon: "Link2", web: "ready",
         description: "Option chain with PCR, max pain and OI; build multi-leg strategies with payoff and Greeks.",
         keywords: ["pcr", "max pain", "oi", "greeks", "payoff", "straddle", "strangle"],
         tabs: [{ id: "chain", label: "Option chain", keywords: ["pcr", "max pain", "oi"] },

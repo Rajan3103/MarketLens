@@ -61,6 +61,7 @@ GET_ROUTES = [
     "/api/market/status", "/api/market/symbols?q=nifty",
     "/api/market/history?symbol=RELIANCE.NS", "/api/market/history/download?symbol=RELIANCE.NS",
     "/api/market/snapshot", "/api/market/sectors",
+    "/api/options/underlyings", "/api/options/expiries", "/api/options/chain", "/api/options/templates",
     "/api/jobs/no-such-job",
     "/api/momentum/options", "/api/momentum/ranks?universe=nifty50", "/api/momentum/runs",
     "/api/momentum/runs/9999/rebalances", "/api/momentum/strategies/9999",
@@ -98,6 +99,11 @@ POST_ROUTES = [
     ("/api/momentum/backtest", {"settings": {"universe": "nifty50"}, "save": False}),   # starts a job
     ("/api/momentum/sync-prices", {"settings": {"universe": "nifty50"}}),   # made-up Yahoo prices
     ("/api/momentum/strategies", {"name": "No keys test", "settings": {"universe": "nifty50"}}),
+    ("/api/options/templates/fill", {"template": "long_straddle", "expiry": "2020-01-01"}),   # past: 4xx
+    ("/api/options/legs/from-chain", {"expiry": "2020-01-01", "strike": 25000, "option_type": "CE"}),
+    ("/api/options/legs/by-rule", {"expiry": "2020-01-01"}),
+    ("/api/options/analyse", {"spot": 25000, "legs": []}),
+    ("/api/options/strategies", {"name": "No keys test", "spot": 25000, "legs": []}),
     ("/webhook/tradingview", {"secret": "x", "action": "BUY", "symbol": "RELIANCE"}),
     ("/webhook/chartink", {"secret": "x", "stocks": "RELIANCE"}),
 ]
