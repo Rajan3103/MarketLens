@@ -84,7 +84,7 @@ export const GROUPS = [
     name: "Indicator & portfolio",
     modules: [
       {
-        num: 7, title: "Signals & Indicator Strategy Builder", href: "/signals-builder", icon: "Ruler", web: "soon",
+        num: 7, title: "Signals & Indicator Strategy Builder", href: "/signals-builder", icon: "Ruler", web: "ready",
         description: "Indicator rules without code, backtest, scanner, Pine Script export and webhook alerts.",
         keywords: ["rsi", "macd", "ema", "sma", "supertrend", "indicator", "signals"],
         tabs: [{ id: "rules", label: "Rules", keywords: ["conditions", "and", "or"] },

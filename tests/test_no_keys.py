@@ -68,6 +68,7 @@ GET_ROUTES = [
     "/api/simulator/options", "/api/simulator/days", "/api/simulator/expiries?day=2026-01-05",
     "/api/simulator/handoff?strategy=9999", "/api/simulator/live/no-such-session", "/api/simulator/past",
     "/api/simulator/past/9999/orders",
+    "/api/signals/options", "/api/signals/strategies", "/api/signals/strategies/9999", "/api/signals/webhook",
     "/api/forward/options", "/api/forward/strategies", "/api/forward/opened/9999", "/api/forward/status/9999",
     "/api/downloader/status", "/api/downloader/chain", "/api/downloader/chain/download?expiry=2020-01-01",
     "/api/downloader/expired/info?start=2026-01-01&end=2026-01-05",
@@ -129,6 +130,12 @@ POST_ROUTES = [
     ("/api/simulator/live/no-such-session/order", {"side": "BUY", "strike": 25000, "option_type": "CE"}),
     ("/api/simulator/live/no-such-session/exit", {}),
     ("/api/simulator/live/no-such-session/save", {}),
+    ("/api/signals/describe", {"form": {}}),                                 # nothing filled in: what to fix
+    ("/api/signals/run", {"form": {}}),                                      # incomplete rules: 400, no download
+    ("/api/signals/strategies", {"name": "No keys test", "form": {}}),       # incomplete rules: 400
+    ("/api/signals/scan", {"form": {}, "universe": "mylist", "symbols": ""}),   # empty list: 400
+    ("/api/signals/pine", {"form": {}}),
+    ("/api/signals/pine/template", {"fast": 20, "slow": 50}),
     ("/api/forward/demo", None),                                             # the DEMO practice strategy
     ("/api/forward/start/9999", {"capital": 500000}),                        # no such strategy: 404, no process
     ("/api/forward/stop/9999", None),                                        # not running: 409
