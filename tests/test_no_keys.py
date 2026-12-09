@@ -79,6 +79,7 @@ GET_ROUTES = [
     "/api/downloader/exports/no-such-file.csv", "/api/downloader/stored",
     "/api/momentum/options", "/api/momentum/ranks?universe=nifty50", "/api/momentum/runs",
     "/api/momentum/runs/9999/rebalances", "/api/momentum/strategies/9999",
+    "/api/etf/options", "/api/etf/strategies/9999", "/api/etf/reports/no-such-report.xlsx",
     "/api/live/status", "/api/live/strategies", "/api/live/strategies/9999/check", "/api/live/deployments",
     "/api/live/monitor", "/api/live/limits", "/api/live/errors", "/api/live/settings",
     "/webhook/health",
@@ -146,6 +147,12 @@ POST_ROUTES = [
     ("/api/downloader/expired/export", {"start": "2026-01-01", "end": "2026-01-05"}),   # nothing stored: job fails
     ("/api/downloader/prices", {"symbols": ["TCS"], "start": "2025-01-01", "end": "2025-02-01"}),   # made-up prices
     ("/api/downloader/dhan/candles", {"start": "2026-01-01", "end": "2026-01-05", "timeframe": "2 min"}),   # 400
+    ("/api/etf/validate", {"settings": {}}),                                  # stored or DEMO prices
+    ("/api/etf/signal", {"settings": {}}),
+    ("/api/etf/backtest", {"settings": {"top_k": 0}}),                        # bad settings: 400, no job
+    ("/api/etf/claim", {"settings": {}, "start": "2022-01-01", "end": "2021-01-01"}),   # dates the wrong way: 400
+    ("/api/etf/sweep", {"settings": {"top_k": 0}}),                           # bad settings: 400, no job
+    ("/api/etf/strategies", {"name": "No keys test", "settings": {"top_k": 0}}),   # bad settings: 400
     ("/webhook/tradingview", {"secret": "x", "action": "BUY", "symbol": "RELIANCE"}),
     ("/webhook/chartink", {"secret": "x", "stocks": "RELIANCE"}),
 ]

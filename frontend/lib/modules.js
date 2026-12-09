@@ -107,7 +107,7 @@ export const GROUPS = [
           "CAGR, drawdown, Sharpe and Sortino against Nifty 50"],
       },
       {
-        num: 9, title: "ETF Momentum Portfolio", href: "/etf-momentum", icon: "ShoppingBasket", web: "soon",
+        num: 9, title: "ETF Momentum Portfolio", href: "/etf-momentum", icon: "ShoppingBasket", web: "ready",
         description: "Top-K ETF rotation after costs and capital gains tax, against Nifty 50.",
         keywords: ["etf", "rotation", "niftybees", "goldbees"],
         tabs: [{ id: "backtest", label: "Backtest", keywords: ["run"] },
