@@ -30,10 +30,12 @@ const REBALANCE_COLUMNS = [
   { key: "value_after", label: "Value after", kind: "rs", decimals: 0 },
 ];
 
-// Columns of a table whose first column is text and the rest are numbers (comparison, tax).
-function columnsOf(rows, first) {
+// Columns of a table whose first column is text and the rest are numbers (comparison, tax), in the order the API gives.
+// Without an order (a result from before this was added) only the first column is put in its place.
+function columnsOf(rows, first, order) {
   if (!rows?.length) return [];
-  return Object.keys(rows[0]).map((key) => (key === first ? { key, label: key, kind: "text" }
+  const keys = order?.length ? order : [first, ...Object.keys(rows[0]).filter((key) => key !== first)];
+  return keys.map((key) => (key === first ? { key, label: key, kind: "text" }
     : { key, label: key, kind: "number" }));
 }
 
@@ -55,7 +57,7 @@ function VsNifty({ result }) {
         <MetricCard label="Rebalances in safe asset" value={`${formatInt(s.days_in_cash)} of ${formatInt(s.rebalance_count)}`}
           help="Nifty 50 was below its average, so nothing was bought" />
       </MetricGrid>
-      <DataTable title="Strategy vs Nifty 50" columns={columnsOf(result.comparison, "Measure")} rows={result.comparison}
+      <DataTable title="Strategy vs Nifty 50" columns={columnsOf(result.comparison, "Measure", result.columns?.comparison)} rows={result.comparison}
         searchable={false} downloadName="strategy-vs-nifty" rowKey={(r) => r.Measure} />
       <p className="text-xs text-muted-foreground">Every benchmark over the days it has; the notes are under the results.</p>
     </div>
@@ -74,7 +76,7 @@ export default function portfolioTabs(result) {
       <DataTable columns={REBALANCE_COLUMNS} rows={[...(result.rebalances || [])].reverse()} downloadName="rebalances"
         rowKey={(r) => r.trade_day} />) },
     ...(result.tax_by_year?.length ? [{ id: "tax", label: "Tax by year", icon: Receipt, content: (
-      <DataTable columns={columnsOf(result.tax_by_year, "Financial year")} rows={result.tax_by_year} searchable={false}
-        downloadName="tax-by-year" rowKey={(r) => r["Financial year"]} />) }] : []),
+      <DataTable columns={columnsOf(result.tax_by_year, "Financial year", result.columns?.tax_by_year)}
+        rows={result.tax_by_year} searchable={false} downloadName="tax-by-year" rowKey={(r) => r["Financial year"]} />) }] : []),
   ];
 }

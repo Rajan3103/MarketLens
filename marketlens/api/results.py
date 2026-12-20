@@ -51,13 +51,17 @@ def result_json(result: BacktestResult) -> dict:
     from marketlens.backtest.present import result_to_json
     x = result.extras
     out = result_to_json(result)
+    comparison = comparison_table(result)
     out.update({
         "summary": summary(result),
-        "comparison": df_to_records(comparison_table(result)), "yearly": df_to_records(yearly_table(result)),
+        "comparison": df_to_records(comparison), "yearly": df_to_records(yearly_table(result)),
         "equity_chart": fig_to_json(value_chart(result)), "drawdown_chart": fig_to_json(drawdown_chart(result)),
         "holdings": df_to_records(_holdings(x.get("holdings"))),
         "rebalances": df_to_records(x["rebalances"]) if len(x.get("rebalances", [])) else [],
         "tax_by_year": df_to_records(x["tax_by_year"]) if "tax_by_year" in x else [],
+        # column order of these tables (the job store keeps JSON objects, which do not keep the key order)
+        "columns": {"comparison": list(comparison.columns),
+                    "tax_by_year": list(x["tax_by_year"].columns) if "tax_by_year" in x else []},
         "notes": x.get("notes", [NOTE]), "run_id": x.get("run_id"),
     })
     return out

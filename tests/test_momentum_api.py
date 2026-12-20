@@ -68,6 +68,10 @@ def test_backtest_job_result(client):
     assert r["summary"]["final_value"] > 0 and r["summary"]["rebalance_count"] == len(r["rebalances"]) > 30
     assert [row["Measure"] for row in r["comparison"]][:3] == ["Final value (Rs)", "Total return %", "CAGR %"]
     assert pb.NIFTY_NAME in r["comparison"][0]
+    # the column order is sent on its own, because the database does not keep the order inside the rows
+    assert r["columns"]["comparison"][:2] == ["Measure", "Strategy"]
+    assert sorted(r["columns"]["comparison"]) == sorted(r["comparison"][0])
+    assert r["columns"]["tax_by_year"][0] == "Financial year" and r["columns"]["tax_by_year"][-1] == "Tax paid (Rs)"
     names = [t["name"] for t in r["equity_chart"]["data"]]
     assert names[0] == "Strategy" and any("Nifty 50" in n for n in names)
     assert r["holdings"][-1]["symbol"] == "Cash" and r["trades"] and r["yearly"][0]["Year"] == 2019
