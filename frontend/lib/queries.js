@@ -48,7 +48,8 @@ export function useApi(path, { refreshSeconds = 0, enabled = true, select } = {}
 }
 
 // Any request function on a timer (used by lib/usePolling.js for older pages). `id` keeps callers apart.
-export function useRequest(id, request, { refreshSeconds = 0, repeat = true } = {}) {
+// refocus: false = do not ask again when coming back to the browser tab; keepSeconds = reuse an answer this long.
+export function useRequest(id, request, { refreshSeconds = 0, repeat = true, refocus = true, keepSeconds = 0 } = {}) {
   const requestRef = useRef(request);
   useEffect(() => { requestRef.current = request; });
   const query = useQuery({
@@ -56,7 +57,8 @@ export function useRequest(id, request, { refreshSeconds = 0, repeat = true } = 
     queryFn: () => requestRef.current(),
     refetchInterval: repeat && refreshSeconds > 0 ? refreshSeconds * 1000 : false,
     placeholderData: keepPreviousData,
-    staleTime: 0,
+    refetchOnWindowFocus: refocus,
+    staleTime: keepSeconds * 1000,
   });
   return withShortNames(query);
 }

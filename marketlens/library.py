@@ -283,10 +283,8 @@ def export_strategies(strategy_ids: list[int], url: str | None = None) -> str:
                        "strategies": _plain(items)}, indent=2)
 
 
-# Add the strategies from an exported JSON text; a taken name gets " (2)". Returns [(id, name)].
-def import_strategies(text: str | bytes, url: str | None = None) -> list[tuple[int, str]]:
-    from marketlens.db import get_session
-    from marketlens.models import Strategy
+# The strategies inside an exported JSON text, checked (a ValueError says what is wrong with the file).
+def read_export(text: str | bytes) -> list[dict]:
     try:
         data = json.loads(text)
     except (TypeError, ValueError) as err:
@@ -301,6 +299,19 @@ def import_strategies(text: str | bytes, url: str | None = None) -> list[tuple[i
             raise ValueError(f"Strategy {n} in the file has no name")
         if item.get("kind") not in KINDS:
             raise ValueError(f"Strategy {item.get('name')!r} has an unknown type {item.get('kind')!r}")
+        if not isinstance(item.get("params") or {}, dict) or not isinstance(item.get("legs") or [], list):
+            raise ValueError(f"Strategy {item['name']!r} has settings or legs this app cannot read")
+        for leg in item.get("legs") or []:
+            if not isinstance(leg, dict) or not leg.get("action") or not leg.get("instrument_kind"):
+                raise ValueError(f"Strategy {item['name']!r} has a leg without a side or an instrument")
+    return items
+
+
+# Add the strategies from an exported JSON text; a taken name gets " (2)". Returns [(id, name)].
+def import_strategies(text: str | bytes, url: str | None = None) -> list[tuple[int, str]]:
+    from marketlens.db import get_session
+    from marketlens.models import Strategy
+    items = read_export(text)
     added = []
     with get_session(url) as session:
         for item in items:

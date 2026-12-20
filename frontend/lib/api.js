@@ -43,6 +43,7 @@ export function goToLogin(path = "") {
 // Send one request and return the JSON answer, or throw an ApiError.
 async function request(method, path, body) {
   let response;
+  const isFile = typeof Blob !== "undefined" && body instanceof Blob;   // a file is sent as it is, not as JSON
   const timer = new AbortController();
   const stop = setTimeout(() => timer.abort(), TIMEOUT_SECONDS * 1000);
   try {
@@ -51,8 +52,8 @@ async function request(method, path, body) {
       method,
       credentials: "include",                     // send the login cookie
       headers: body === undefined ? { Accept: "application/json" }
-        : { Accept: "application/json", "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+        : { Accept: "application/json", "Content-Type": isFile ? body.type || "application/octet-stream" : "application/json" },
+      body: body === undefined || isFile ? body : JSON.stringify(body),
       cache: "no-store",
     });
   } catch (err) {
@@ -87,4 +88,9 @@ export function apiGet(path) {
 // POST /api/<path> with a JSON body
 export function apiPost(path, body = {}) {
   return request("POST", path, body);
+}
+
+// POST /api/<path> with a file (File or Blob) as the whole body, e.g. a screenshot
+export function apiUpload(path, file) {
+  return request("POST", path, file);
 }

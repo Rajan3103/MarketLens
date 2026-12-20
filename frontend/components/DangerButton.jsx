@@ -5,6 +5,7 @@
 //   <DangerButton label="Kill switch ON" tick="Every new order is blocked for the rest of the day."
 //     confirmWord="STOP" onConfirm={() => apiPost("live/kill", { confirm: "KILL" })} />
 //
+// exact: the word must match exactly, capitals too (e.g. typing a strategy's name to delete it).
 // tick: what will happen (shown in the dialog). onConfirm may return a promise; the dialog waits for it.
 import { Loader2, TriangleAlert } from "lucide-react";
 import { useState } from "react";
@@ -17,11 +18,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export default function DangerButton({ label, tick, title, onConfirm, confirmWord, disabled = false, size }) {
+export default function DangerButton({ label, tick, title, onConfirm, confirmWord, exact = false, disabled = false, size }) {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
-  const wordOk = !confirmWord || typed.trim().toUpperCase() === confirmWord.toUpperCase();
+  const same = (a, b) => (exact ? a === b : a.toUpperCase() === b.toUpperCase());
+  const wordOk = !confirmWord || same(typed.trim(), confirmWord.trim());
 
   // Open or close the dialog (always starting with an empty word box).
   const change = (next) => {

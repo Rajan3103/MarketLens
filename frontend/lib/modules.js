@@ -124,7 +124,7 @@ export const GROUPS = [
     modules: [
       {
         num: 10, title: "Personal Analytics & Strategy Library", href: "/analytics-library", icon: "LibraryBig",
-        web: "soon",
+        web: "ready",
         description: "Every strategy, holding, trade and journal note in one place.",
         keywords: ["library", "holdings", "journal", "strategies", "portfolio"],
         tabs: [{ id: "library", label: "Strategy library", keywords: ["strategies", "saved"] },

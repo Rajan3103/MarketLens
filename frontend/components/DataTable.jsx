@@ -12,6 +12,7 @@
 //     highlightRow={(row) => row.strike === atm}                       // e.g. the ATM strike
 //     rowActions={[{ label: "Open", icon: ExternalLink, onClick: (row) => open(row) }]} />
 //
+// onRowClick={(row) => open(row)} makes every row clickable (and Enter works on a focused row).
 // kind: text, number, int, rs, rs_signed, pct, pct_signed, date, time. A column may give render(row) for its own
 // cell, and hidden: true to start hidden. On phones the table scrolls sideways inside its card.
 import {
@@ -76,7 +77,7 @@ function SortIcon({ dir }) {
 
 export default function DataTable({ columns = [], rows, pageSize = 25, initialSort = null, rowActions = [],
   emptyText = "Nothing to show.", rowKey = (row, i) => row.id ?? i, searchable = true, downloadName = "marketlens-table",
-  highlightRow, maxHeight = "36rem", title, toolbar }) {
+  highlightRow, onRowClick, maxHeight = "36rem", title, toolbar }) {
   const data = useMemo(() => rows || [], [rows]);
   const [sorting, setSorting] = useState(initialSort ? [{ id: initialSort.key, desc: initialSort.dir === "desc" }] : []);
   const [globalFilter, setGlobalFilter] = useState("");
@@ -118,6 +119,13 @@ export default function DataTable({ columns = [], rows, pageSize = 25, initialSo
   const { pageIndex, pageSize: size } = table.getState().pagination;
   const first = shownRows.length ? pageIndex * size + 1 : 0;
   const last = Math.min((pageIndex + 1) * size, shownRows.length);
+
+  // What makes a row clickable: a click (not on a button or link inside it) or Enter on the focused row.
+  const clickable = (row) => (onRowClick ? {
+    tabIndex: 0,
+    onClick: (e) => { if (!e.target.closest("a, button, input")) onRowClick(row); },
+    onKeyDown: (e) => { if (e.key === "Enter" && e.target === e.currentTarget) onRowClick(row); },
+  } : {});
 
   // Save what is shown (search and sort applied, visible columns, every page) as a CSV file.
   const download = () => {
@@ -190,8 +198,9 @@ export default function DataTable({ columns = [], rows, pageSize = 25, initialSo
             {table.getRowModel().rows.map((row) => {
               const highlighted = highlightRow?.(row.original);
               return (
-                <tr key={row.id} data-highlight={highlighted || undefined}
-                  className={`border-b last:border-0 hover:bg-muted/50 ${highlighted ? "bg-primary/10 font-medium" : ""}`}>
+                <tr key={row.id} data-highlight={highlighted || undefined} {...clickable(row.original)}
+                  className={`border-b last:border-0 hover:bg-muted/50 ${highlighted ? "bg-primary/10 font-medium" : ""}
+                    ${onRowClick ? "cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" : ""}`}>
                   {row.getVisibleCells().map((cell) => {
                     const meta = cell.column.columnDef.meta;
                     const value = cell.getValue();

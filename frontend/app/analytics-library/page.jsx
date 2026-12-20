@@ -1,9 +1,19 @@
-// Not built in the web app yet: shows what it will do (see lib/modules.js).
-import ComingSoon from "@/components/ComingSoon";
+// Module 10: Personal Analytics & Strategy Library (the page itself is in AnalyticsLibrary.jsx).
+// It reads ?tab and every filter from the address, so it sits inside <Suspense>.
+import { Suspense } from "react";
+
+import Loading from "@/components/Loading";
 import { moduleFor } from "@/lib/modules";
+
+import AnalyticsLibrary from "./AnalyticsLibrary";
 
 export const metadata = { title: moduleFor("/analytics-library").title };
 
+// The page: everything is drawn in the browser from the API's answers.
 export default function AnalyticsLibraryPage() {
-  return <ComingSoon href="/analytics-library" />;
+  return (
+    <Suspense fallback={<Loading variant="cards" />}>
+      <AnalyticsLibrary />
+    </Suspense>
+  );
 }

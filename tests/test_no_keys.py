@@ -80,6 +80,8 @@ GET_ROUTES = [
     "/api/momentum/options", "/api/momentum/ranks?universe=nifty50", "/api/momentum/runs",
     "/api/momentum/runs/9999/rebalances", "/api/momentum/strategies/9999",
     "/api/etf/options", "/api/etf/strategies/9999", "/api/etf/reports/no-such-report.xlsx",
+    "/api/library/options", "/api/library/strategies", "/api/library/strategies/9999", "/api/library/export?ids=9999",
+    "/api/library/journal", "/api/library/journal/screenshot?key=none", "/api/library/performance",
     "/api/live/status", "/api/live/strategies", "/api/live/strategies/9999/check", "/api/live/deployments",
     "/api/live/monitor", "/api/live/limits", "/api/live/errors", "/api/live/settings",
     "/webhook/health",
@@ -153,6 +155,14 @@ POST_ROUTES = [
     ("/api/etf/claim", {"settings": {}, "start": "2022-01-01", "end": "2021-01-01"}),   # dates the wrong way: 400
     ("/api/etf/sweep", {"settings": {"top_k": 0}}),                           # bad settings: 400, no job
     ("/api/etf/strategies", {"name": "No keys test", "settings": {"top_k": 0}}),   # bad settings: 400
+    ("/api/library/strategies/9999/duplicate", {"name": "x"}),                # nothing with this id: 404
+    ("/api/library/strategies/9999/rename", {"name": "x"}),
+    ("/api/library/strategies/9999/delete", {"name": "x"}),
+    ("/api/library/import/preview", {"text": "{}"}),                          # not an export file: 400
+    ("/api/library/import", {"text": "{}"}),
+    ("/api/library/holdings", None),                                          # paper positions
+    ("/api/library/journal", {"key": "none"}),                                # no such trade: 404
+    ("/api/library/journal/screenshot?key=none&name=a.png", None),            # no picture: 400
     ("/webhook/tradingview", {"secret": "x", "action": "BUY", "symbol": "RELIANCE"}),
     ("/webhook/chartink", {"secret": "x", "stocks": "RELIANCE"}),
 ]
@@ -175,7 +185,7 @@ def test_post_route_without_keys(no_keys, path, body):
 # Every route the API has is in GET_ROUTES, POST_ROUTES or NOT_CALLED, so a new route cannot be forgotten here.
 def test_every_route_is_checked_without_keys():
     import re
-    listed = {("GET", p.split("?")[0]) for p in GET_ROUTES} | {("POST", p) for p, _ in POST_ROUTES}
+    listed = {("GET", p.split("?")[0]) for p in GET_ROUTES} | {("POST", p.split("?")[0]) for p, _ in POST_ROUTES}
     missing = []
     for path, operations in api_main.create_app(url="postgresql+psycopg://u@127.0.0.1:9/x").openapi()["paths"].items():
         pattern = re.compile("^" + re.sub(r"\\\{[^}]+\\\}", "[^/]+", re.escape(path)) + "$")

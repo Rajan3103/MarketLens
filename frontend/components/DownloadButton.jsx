@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ApiError, NOT_RUNNING, apiUrl, goToLogin } from "@/lib/api";
 
-const LABELS = { csv: "CSV", xlsx: "Excel" };
+const LABELS = { csv: "CSV", xlsx: "Excel", json: "Download JSON" };
 
 // The file name the API suggested, or a fallback.
 function fileNameOf(response, fallback) {
