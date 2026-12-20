@@ -46,6 +46,13 @@ HEARTBEAT = "price_alerts"
 
 # ---------------------------------------------------------------- saving alerts
 
+# Our own name of a symbol picked in the symbol search: "^NSEI" -> "NIFTY", "RELIANCE.NS" -> "RELIANCE".
+def own_symbol(symbol: str) -> str:
+    symbol = (symbol or "").strip().upper()
+    names = {ticker: name for name, ticker in INDEX_TICKERS.items()}
+    return names.get(symbol) or symbol.removesuffix(".NS")
+
+
 # Check an alert's settings and return them cleaned: (symbol, condition, target, params).
 def clean_alert(symbol: str, condition: str, target: float | None = None, rule: dict | None = None,
                 side: str = "total") -> tuple[str, str, float | None, dict]:
@@ -163,6 +170,21 @@ def delete_alert(alert_id: int, url: str | None = None) -> bool:
     return True
 
 
+# Switch one alert on or off; True when it existed. Switched on again, a triggered alert is watched once more
+# (its last trigger time and message stay visible until the next one).
+def set_alert_active(alert_id: int, active: bool, url: str | None = None) -> bool:
+    from marketlens.db import get_session
+    from marketlens.models import PriceAlert
+    with get_session(url) as session:
+        row = session.get(PriceAlert, alert_id)
+        if row is None:
+            return False
+        row.is_active = bool(active)
+        session.commit()
+    log.info("Price alert %s switched %s", alert_id, "on" if active else "off")
+    return True
+
+
 # ---------------------------------------------------------------- market data (tests pass their own)
 
 # Yahoo Finance ticker of one of our symbols.
@@ -240,12 +262,15 @@ def evaluate(alert: dict, quote=None, candles: pd.DataFrame | None = None, chain
 
 # Check every active alert once; triggered ones send Telegram and are switched off. Returns one dict per alert.
 def check_alerts(url: str | None = None, now: dt.datetime | None = None, quotes=None, candles=None, chains=None,
-                 notify=None) -> list[dict]:
+                 notify=None, step=None) -> list[dict]:
     """quotes(symbols) -> {symbol: (last, prev close)}, candles(symbol) -> DataFrame, chains(index) -> (table, source),
-    notify(text, source, event, url) -> bool: the real ones by default (tests pass fakes)."""
+    notify(text, source, event, url) -> bool: the real ones by default (tests pass fakes).
+    step(percent, text) is told before each download; it may raise to stop (the web page's Cancel): then no alert
+    has been changed yet."""
     from marketlens.alerts.telegram import notify as telegram_notify
     quotes, candles, chains = quotes or latest_quotes, candles or daily_candles, chains or nearest_chain
     notify = notify or telegram_notify
+    step = step or (lambda percent, text: None)
     now = now or dt.datetime.now(IST)
     alerts = list_alerts(active_only=True, url=url).to_dict("records")
     if not alerts:
@@ -259,14 +284,18 @@ def check_alerts(url: str | None = None, now: dt.datetime | None = None, quotes=
             log.warning("Price alerts: could not fetch %s for %s: %s", what, keys, err)
             return {"__error__": str(err)}
 
+    step(5, "Fetching prices")
     quote_data = fetch("quotes", quotes, sorted({a["symbol"] for a in alerts if a["condition"] in PRICE + CHANGE})) \
         if any(a["condition"] in PRICE + CHANGE for a in alerts) else {}
     candle_data, chain_data = {}, {}
     for sym in sorted({a["symbol"] for a in alerts if a["condition"] == "INDICATOR"}):
+        step(30, f"Fetching daily candles of {sym}")
         candle_data.update(fetch("candles", candles, [sym]))
     for index in sorted({a["symbol"] for a in alerts if a["condition"] in CHAIN}):
+        step(60, f"Fetching the option chain of {index}")
         chain_data.update(fetch("option chain", chains, [index]))
 
+    step(90, "Comparing with your levels")
     results = []
     for alert in alerts:
         sym, c = alert["symbol"], alert["condition"]
@@ -301,7 +330,8 @@ def _trigger_text(alert: dict, value: float) -> str:
     shown = (f"{value:+.2f} %" if c in CHANGE else f"{value:,.0f}" if c.startswith("OI")
              else f"{value:g}" if c.startswith("PCR") else f"{value:,.2f}")
     what = "close" if c == "INDICATOR" else "now"
-    note = f"\nNote: {alert['note']}" if alert.get("note") else ""
+    note = alert.get("note")                      # an empty note arrives as NaN when another alert has one
+    note = f"\nNote: {note}" if isinstance(note, str) and note else ""
     return f"🔔 Price alert: {describe(alert)} ({what} {shown}){note}"
 
 

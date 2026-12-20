@@ -12,6 +12,8 @@
 //     highlightRow={(row) => row.strike === atm}                       // e.g. the ATM strike
 //     rowActions={[{ label: "Open", icon: ExternalLink, onClick: (row) => open(row) }]} />
 //
+// rowClass={(row) => (row.failed ? "bg-loss/10" : "")} adds theme classes to a row. A row action may give render(row) for
+// its own button (e.g. a DangerButton that asks first).
 // onRowClick={(row) => open(row)} makes every row clickable (and Enter works on a focused row).
 // kind: text, number, int, rs, rs_signed, pct, pct_signed, date, time. A column may give render(row) for its own
 // cell, and hidden: true to start hidden. On phones the table scrolls sideways inside its card.
@@ -19,7 +21,7 @@ import {
   flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Columns3, Download, Search, SearchX } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { saveBlob } from "@/components/DownloadButton";
@@ -77,7 +79,7 @@ function SortIcon({ dir }) {
 
 export default function DataTable({ columns = [], rows, pageSize = 25, initialSort = null, rowActions = [],
   emptyText = "Nothing to show.", rowKey = (row, i) => row.id ?? i, searchable = true, downloadName = "marketlens-table",
-  highlightRow, onRowClick, maxHeight = "36rem", title, toolbar }) {
+  highlightRow, rowClass, onRowClick, maxHeight = "36rem", title, toolbar }) {
   const data = useMemo(() => rows || [], [rows]);
   const [sorting, setSorting] = useState(initialSort ? [{ id: initialSort.key, desc: initialSort.dir === "desc" }] : []);
   const [globalFilter, setGlobalFilter] = useState("");
@@ -200,6 +202,7 @@ export default function DataTable({ columns = [], rows, pageSize = 25, initialSo
               return (
                 <tr key={row.id} data-highlight={highlighted || undefined} {...clickable(row.original)}
                   className={`border-b last:border-0 hover:bg-muted/50 ${highlighted ? "bg-primary/10 font-medium" : ""}
+                    ${rowClass?.(row.original) || ""}
                     ${onRowClick ? "cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" : ""}`}>
                   {row.getVisibleCells().map((cell) => {
                     const meta = cell.column.columnDef.meta;
@@ -214,12 +217,14 @@ export default function DataTable({ columns = [], rows, pageSize = 25, initialSo
                   })}
                   {rowActions.length > 0 && (
                     <td className="whitespace-nowrap px-3 py-1.5 text-right">
-                      {rowActions.filter((a) => !a.hidden?.(row.original)).map(({ label, icon: Icon, onClick, variant }) => (
+                      {rowActions.filter((a) => !a.hidden?.(row.original)).map(({ label, icon: Icon, onClick, variant, render }) => (render ? (
+                        <Fragment key={label}>{render(row.original)}</Fragment>
+                      ) : (
                         <Button key={label} size="xs" variant={variant || "outline"} className="ml-1"
                           onClick={() => onClick(row.original)}>
                           {Icon && <Icon aria-hidden="true" />} {label}
                         </Button>
-                      ))}
+                      )))}
                     </td>
                   )}
                 </tr>

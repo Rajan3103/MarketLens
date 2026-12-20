@@ -84,6 +84,8 @@ GET_ROUTES = [
     "/api/library/journal", "/api/library/journal/screenshot?key=none", "/api/library/performance",
     "/api/live/status", "/api/live/strategies", "/api/live/strategies/9999/check", "/api/live/deployments",
     "/api/live/monitor", "/api/live/limits", "/api/live/errors", "/api/live/settings",
+    "/api/telegram/status", "/api/telegram/notifications", "/api/telegram/alerts/options", "/api/telegram/alerts",
+    "/api/telegram/history",
     "/webhook/health",
 ]
 
@@ -163,6 +165,12 @@ POST_ROUTES = [
     ("/api/library/holdings", None),                                          # paper positions
     ("/api/library/journal", {"key": "none"}),                                # no such trade: 404
     ("/api/library/journal/screenshot?key=none&name=a.png", None),            # no picture: 400
+    ("/api/telegram/test", None),                                             # no Telegram key: saved as skipped
+    ("/api/telegram/notifications", {"on": {"errors": True}}),
+    ("/api/telegram/alerts", {"symbol": "NIFTY", "condition": "ABOVE", "target": 99999}),
+    ("/api/telegram/alerts/check", None),                                     # a job; no alerts to check
+    ("/api/telegram/alerts/9999/active", {"active": True}),                   # no such alert: 404
+    ("/api/telegram/alerts/9999/delete", None),
     ("/webhook/tradingview", {"secret": "x", "action": "BUY", "symbol": "RELIANCE"}),
     ("/webhook/chartink", {"secret": "x", "stocks": "RELIANCE"}),
 ]

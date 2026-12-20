@@ -33,6 +33,15 @@ CATEGORIES = {
     "daily_report": ("Daily report (15:50)", ("daily_report",)),
     "webhook": ("Webhook alerts (TradingView / Chartink)", ("webhook_alert",)),
 }
+# One line about each kind, shown under its switch
+CATEGORY_HELP = {
+    "signals": "A strategy gave an entry or exit signal, a signal was blocked, or a strategy was paused or stopped.",
+    "fills": "Every order of your strategies: placed, filled, rejected (with the reason) or cancelled.",
+    "sl_hits": "A position was closed because its stop-loss was reached.",
+    "errors": "Something failed in the app, e.g. a data download or the live runner.",
+    "daily_report": "Today's P&L, trades and problems, once a day after the market closes.",
+    "webhook": "An alert from TradingView or Chartink reached your webhook address.",
+}
 # Always sent, whatever the panel says: you must see these
 ALWAYS_ON = ("confirm_request", "kill_switch", "price_alert", "login_reminder", "test")
 
@@ -158,6 +167,19 @@ def notify(text: str, buttons: list[tuple[str, str]] | None = None, source: str 
 def send_message(text: str, timeout: float = 10, buttons: list[tuple[str, str]] | None = None,
                  source: str | None = None, event: str | None = None, url: str | None = None) -> bool:
     return notify(text, buttons, source, event, url, timeout)
+
+
+# The last message Telegram really accepted: {sent_at, message, source, event}, or None.
+def last_sent(url: str | None = None) -> dict | None:
+    from sqlalchemy import select
+
+    from marketlens.db import get_session
+    from marketlens.models import Notification
+    with get_session(url) as session:
+        row = session.scalar(select(Notification).where(Notification.channel == "telegram", Notification.status == SENT)
+                             .order_by(Notification.id.desc()).limit(1))
+        return None if row is None else {"sent_at": row.sent_at or row.created_at, "message": row.message,
+                                         "source": row.source, "event": row.event}
 
 
 # The newest saved messages (for a page or a test): [{id, created_at, status, source, event, message, error}].
