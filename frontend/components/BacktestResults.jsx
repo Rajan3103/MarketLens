@@ -37,9 +37,9 @@ const TRADE_COLUMNS = [
   { key: "exit_price", label: "Exit price", kind: "number" },
   { key: "exit_reason", label: "Exit reason", kind: "text" },
   { key: "note", label: "Note", kind: "text", hidden: true },
-  { key: "gross_pnl", label: "Gross P&L", kind: "rs", colorSign: true },
+  { key: "gross_pnl", label: "Gross P&L", kind: "rs_signed", colorSign: true },
   { key: "costs", label: "Costs", kind: "rs" },
-  { key: "pnl", label: "Net P&L", kind: "rs", colorSign: true },
+  { key: "pnl", label: "Net P&L", kind: "rs_signed", colorSign: true },
 ];
 const YEAR_COLUMNS = [
   { key: "year", label: "Year", kind: "text" },

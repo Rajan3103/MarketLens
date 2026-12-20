@@ -1,4 +1,4 @@
-"""One backtest result in a shape any screen can draw: the Streamlit page today, the web app tomorrow.
+"""One backtest result as plain JSON that any screen can draw (the web app's BacktestResults).
 
     from marketlens.backtest.present import result_to_json
     result_to_json(result) -> {
@@ -15,7 +15,7 @@
         "historical": True, "note": "Historical analysis for learning, ...", ...}
 
 Time series use {"time", "value"} points, which TradingView Lightweight Charts reads directly; the heatmaps are
-Plotly figures. Every backtest route returns this same shape. No Streamlit here.
+Plotly figures. Every backtest route returns this same shape.
 """
 import pandas as pd
 

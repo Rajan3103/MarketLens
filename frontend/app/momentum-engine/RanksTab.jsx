@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import DataTable from "@/components/DataTable";
+import EmptyState from "@/components/EmptyState";
 import ErrorBox from "@/components/ErrorBox";
 import Loading from "@/components/Loading";
 import MetricCard from "@/components/MetricCard";
@@ -70,7 +71,8 @@ export default function RanksTab({ settings }) {
       </Alert>
       {ranks.isError && !data && <ErrorBox error={ranks.error} onRetry={ranks.refresh} />}
       {!data && !ranks.isError && <Loading text="Ranking the stocks…" />}
-      {data && (
+      {data?.empty && <EmptyState title="No ranks yet" text={data.empty} />}
+      {data && !data.empty && (
         <>
           {ranks.loading && <p className="text-xs text-muted-foreground">Updating with the new settings…</p>}
           <MetricGrid columns={4}>

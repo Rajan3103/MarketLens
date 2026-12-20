@@ -39,7 +39,7 @@ BOTH_HIT = "SL and target both touched in this minute: assumed SL (worse case)"
 
 @dataclass
 class ReplayClock:
-    """The replay time, kept in st.session_state between page refreshes.
+    """The replay time of one practice session.
 
     minute: 09:15 + minute is "now" (1 = 09:16 ... 375 = 15:30).
     While playing, advance(wall_time) moves `speed` replay minutes per real second.

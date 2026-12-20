@@ -1,5 +1,5 @@
 "use client";
-// Historical Data Downloader (module 3), the web version of dashboards/options_downloader.py.
+// Historical Data Downloader (module 3).
 //   Tab "Latest option chain"      (ChainTab):    underlying, expiry, strikes, Refresh, 4 cards, the chain, snapshot
 //   Tab "Expired options"          (ExpiredTab):  download and store 1-minute bars (job), preview a day, exports
 //   Tab "Stocks, ETFs & indices"   (PricesTab):   free daily prices (job), closes chart, last 200 rows
@@ -55,7 +55,7 @@ export default function Downloader() {
         description="Download option chains, expired options, daily prices and intraday candles, and store them for backtests." />
       {!hydrated ? <Loading variant="cards" /> : (
         <>
-          <DemoBanner demo={s?.demo} />
+          <DemoBanner demo={s?.demo} note={s?.demo ? s.key_note : undefined} />
           {status.isError && <ErrorBox error={status.error} title="The downloader is not available" onRetry={status.refresh} />}
           {!s && !status.isError && <Loading variant="cards" text="Loading the choices…" />}
           {s && (

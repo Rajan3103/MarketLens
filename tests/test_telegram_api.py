@@ -121,7 +121,7 @@ def test_alerts_add_switch_delete(client):
     add(client, symbol="TCS", condition="INDICATOR", target=None,
         indicator={"kind": "rsi", "length": 14, "op": "<", "value": 30})
     rows = client.get(f"{BASE}/alerts").json()["alerts"]
-    assert [r["description"] for r in rows] == ["TCS: RSI(14) < 30", "NIFTY put open interest above 5,000,000",
+    assert [r["description"] for r in rows] == ["TCS: RSI(14) < 30", "NIFTY put open interest above 50,00,000",
                                                 "NIFTY price above 25,500.00"]
     assert rows[2]["note"] == "breakout" and rows[2]["is_active"] is True and rows[2]["last_checked_at"] is None
     one = f"{BASE}/alerts/{first['id']}"

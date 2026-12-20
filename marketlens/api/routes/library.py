@@ -52,10 +52,6 @@ RESULTS = {"all": "All", "win": "Winners", "loss": "Losers", "open": "Still open
 GROUPS = {"options": ("Options", ("options_backtester", "strategy_builder")),
           "signals": ("Signals", ("signals_builder", "forward_indicator")),
           "momentum": ("Momentum", ("momentum_engine",)), "etf": ("ETF", ("etf_momentum",))}
-# The web page that backtests a strategy from each source.
-BACKTEST_PAGES = {"options_backtester": "options-backtester", "strategy_builder": "options-backtester",
-                  "signals_builder": "signals-builder", "momentum_engine": "momentum-engine",
-                  "etf_momentum": "etf-momentum"}
 MAX_IMPORT_MB = 5
 DB_DOWN = "This page reads the database, and it is not reachable. Start PostgreSQL and try again."
 
@@ -124,7 +120,7 @@ def strategies(request: Request) -> dict:
 # The four 'Open in ...' links of a strategy: {id, label, href or None, why (when it cannot be opened there)}.
 def links_for(strategy_id: int, source: str | None) -> list[dict]:
     can = lib.actions_for(source)
-    pages = [("backtest", "Open in backtester", BACKTEST_PAGES.get(source) if can["backtest"] else None),
+    pages = [("backtest", "Open in backtester", can["backtest"]),
              ("simulator", "Open in simulator", "option-simulator" if can["simulator"] else None),
              ("forward", "Start forward test", "forward-test" if can["forward"] else None),
              ("live", "Deploy live", "live-trading")]

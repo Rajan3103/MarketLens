@@ -5,9 +5,9 @@
 import { LayoutGrid } from "lucide-react";
 
 import ErrorBox from "@/components/ErrorBox";
-import Loading from "@/components/Loading";
 import PlotlyChart from "@/components/PlotlyChart";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useApi } from "@/lib/queries";
 
@@ -34,7 +34,7 @@ export default function SectorHeatmap({ open, windowId, onWindow }) {
           </ToggleGroup>
         </div>
         {isError && !shown && <ErrorBox error={error} onRetry={refresh} />}
-        {!shown && !isError && <Loading variant="chart" text="Fetching sector indices…" />}
+        {!shown && !isError && <Skeleton role="status" aria-label="Fetching sector indices" className="h-[25.5rem] w-full rounded-xl" />}
         {shown && (shown.chart
           ? <PlotlyChart figure={shown.chart} height={360} />
           : <p className="text-sm text-muted-foreground">No sector data available right now.</p>)}

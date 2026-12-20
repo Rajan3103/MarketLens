@@ -211,23 +211,14 @@ def test_stored_prev_close(monkeypatch):
 
 # ---------------------------------------------------------------- actions and performance
 
-def test_actions_and_handoffs():
-    assert lib.actions_for("options_backtester") == {"backtest": lib.PAGES["options"], "simulator": True,
+# Which pages can open a strategy from each source, and why not.
+def test_actions():
+    assert lib.actions_for("options_backtester") == {"backtest": "options-backtester", "simulator": True,
                                                      "forward": True, "live": True, "why": {}}
     etf = lib.actions_for("etf_momentum")
-    assert etf["backtest"] == lib.PAGES["etf"] and not etf["forward"] and "simulator" in etf["why"]
+    assert etf["backtest"] == "etf-momentum" and not etf["forward"] and "simulator" in etf["why"]
     assert lib.actions_for("forward_indicator")["backtest"] is None
-    builder = {"id": 4, "name": "Condor", "kind": "options",
-               "params": {"underlying": "NIFTY", "spot_at_save": 25010, "template": "iron_condor"},
-               "legs": [{"action": "SELL", "instrument_kind": "CE", "lots": 1, "params": {"strike": 25100}}]}
-    key, value, page = lib.handoff_for(builder, "backtest")
-    assert key == "handoff" and value["to"] == "backtest" and value["legs"][0]["strike"] == 25100
-    with pytest.raises(ValueError, match="Options Backtester first"):
-        lib.handoff_for(builder, "forward")
-    assert lib.handoff_for({**builder, "params": {"source": "options_backtester"}}, "forward") == ("f_pick", 4, lib.PAGES["forward"])
-    key, value, page = lib.handoff_for(builder, "live")
-    assert value["to"] == "live" and page == lib.PAGES["live"]
-    assert value["web"].endswith(f"/live-trading?strategy={builder['id']}")
+    assert "Options Backtester first" in lib.actions_for("strategy_builder")["why"]["forward"]
 
 
 def test_performance_curve_and_benchmark():

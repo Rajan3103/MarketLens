@@ -1,4 +1,4 @@
-"""Option Chain & Strategy Builder (page 2), for the web app (the same as dashboards/option_chain.py).
+"""Option Chain & Strategy Builder (page 2), for the web app.
 
     GET  /api/options/underlyings                         NIFTY, BANKNIFTY, FINNIFTY, SENSEX with lot sizes
     GET  /api/options/expiries?underlying=NIFTY           upcoming expiries with their weekday
@@ -12,10 +12,10 @@
                                                           probability of profit, net premium, Greeks and margin
     POST /api/options/strategies                          save to the Strategy Library (returns its id)
 
-Every number is worked out in marketlens/options/ (chain.py, strategies.py, strike_select.py), shared with
-Streamlit. Without Dhan keys the chain is DEMO data (Black-Scholes) and "demo" is true; with DEMO_MODE=false and
+Every number is worked out in marketlens/options/ (chain.py, strategies.py, strike_select.py).
+Without Dhan keys the chain is DEMO data (Black-Scholes) and "demo" is true; with DEMO_MODE=false and
 no keys the chain routes answer 503 with "Dhan key not set". The chain is kept 30 seconds (Dhan allows one
-request every 3 seconds), expiries 5 minutes and lot sizes 1 hour, like the Streamlit page.
+request every 3 seconds), expiries 5 minutes and lot sizes 1 hour.
 """
 import datetime as dt
 
@@ -26,6 +26,7 @@ from pydantic import BaseModel, Field
 
 from marketlens.api.errors import ApiError
 from marketlens.broker.candles import IST
+from marketlens.fmt import indian
 from marketlens.logger import get_logger
 from marketlens.options.chain import chain_summary, chain_view, lot_size_for, make_leg
 from marketlens.options.strategies import (DEFAULT_IV, TEMPLATES, Leg, analyse, build_template, margin_for, payoff,
@@ -277,7 +278,7 @@ def leg_from_chain(body: ChainLeg) -> dict:
                        _lot(underlying))
     except ValueError as err:
         raise ApiError(str(err)) from None
-    return {"leg": leg_json(leg), "text": f"Added {leg.side} {leg.lots} lot {leg.strike:,.0f} {leg.option_type}"}
+    return {"leg": leg_json(leg), "text": f"Added {leg.side} {leg.lots} lot {indian(leg.strike)} {leg.option_type}"}
 
 
 # One leg by a rule: ATM ± N strikes, the premium closest to Rs X, or the delta closest to X.
@@ -298,7 +299,7 @@ def leg_by_rule(body: RuleLeg) -> dict:
         leg = make_leg(table, underlying, day, strike, body.option_type, body.side, body.lots, _lot(underlying))
     except ValueError as err:
         raise ApiError(str(err)) from None
-    return {"leg": leg_json(leg), "text": f"Added {leg.side} {leg.option_type} {leg.strike:,.0f}"}
+    return {"leg": leg_json(leg), "text": f"Added {leg.side} {leg.option_type} {indian(leg.strike)}"}
 
 
 # ---------------------------------------------------------------- analysis and saving
@@ -319,7 +320,7 @@ class SaveStrategy(BaseModel):
     legs: list[dict]
 
 
-# The table's rows as Leg objects; rows that are not complete are reported (like the Streamlit page).
+# The table's rows as Leg objects; rows that are not complete are reported.
 def rows_to_legs(rows: list[dict]) -> tuple[list[Leg], list[str]]:
     legs, problems = [], []
     for i, row in enumerate(rows, start=1):

@@ -206,3 +206,44 @@
     @apply font-mono;
   }
 }
+
+/* Every plain button, link and box shows a clear ring when you reach it with Tab. */
+@layer base {
+  :is(a, button, summary, pre, [tabindex="0"]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/*
+  Phones: everything you tap is at least 40 px tall (2.5rem). One rule here instead of a size on every page.
+  Small things that must stay small (switch, tick box, the little i) keep their look and get a bigger tap area:
+  an invisible ::after around them. Add data-tap="small" to a new small icon button.
+*/
+@media (max-width: 767px) {
+  :is(button, select, textarea, input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]),
+    a[data-slot="button"], [role="option"], [role^="menuitem"], nav li > a):not([data-slot="switch"],
+    [data-slot="checkbox"], [data-slot="radio-group-item"], [data-tap="small"]) {
+    min-height: 2.5rem;
+  }
+  [data-slot="button"][data-size^="icon"] {
+    min-width: 2.5rem;
+  }
+  [data-slot="tabs-list"], [data-slot="input-group"] {
+    height: auto !important;
+  }
+  [data-slot="switch"]::after, [data-slot="checkbox"]::after {
+    inset: -0.75rem;
+  }
+  label:has([data-slot="checkbox"]), div:has(> [data-slot="switch"]) {
+    min-height: 2.5rem;
+  }
+  [data-tap="small"] {
+    position: relative;
+  }
+  [data-tap="small"]::after {
+    content: "";
+    position: absolute;
+    inset: -1.15rem -0.6rem -0.5rem;
+  }
+}

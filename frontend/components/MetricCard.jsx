@@ -47,13 +47,13 @@ export default function MetricCard({ label, value, change, changeKind = "pct", c
   const Arrow = n > 0 ? ArrowUpRight : n < 0 ? ArrowDownRight : Minus;
   const text = n === null ? null : changeText ?? (changeKind === "rs" ? formatRs(n, 2, true) : formatPct(n, 2, true));
   return (
-    <Card className={`gap-1 p-4 ${className}`}>
+    <Card className={`gap-1 p-3 sm:p-4 ${className}`}>
       <div className="flex items-center gap-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        <span className="truncate">{label}</span>
+        <span className="min-w-0 wrap-break-word">{label}</span>
         {help && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <button type="button" className="rounded-sm hover:text-foreground" aria-label={`About ${label}`}>
+              <button type="button" data-tap="small" className="rounded-sm hover:text-foreground" aria-label={`About ${label}`}>
                 <Info className="size-3.5" />
               </button>
             </TooltipTrigger>
@@ -62,7 +62,7 @@ export default function MetricCard({ label, value, change, changeKind = "pct", c
         )}
       </div>
       <div className="flex items-end justify-between gap-2">
-        <p className={`num truncate text-2xl font-semibold leading-tight ${valueClassName}`}>{isEmpty(value) ? "–" : value}</p>
+        <p className={`num min-w-0 text-lg font-semibold leading-tight wrap-break-word sm:text-2xl ${valueClassName}`}>{isEmpty(value) ? "–" : value}</p>
         {sparkline && <Sparkline values={sparkline} className={tone} />}
       </div>
       {text && (

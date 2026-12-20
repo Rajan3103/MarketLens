@@ -33,6 +33,7 @@ import pandas as pd
 from marketlens.backtest.engine import BacktestResult, Trade
 from marketlens.broker.candles import IST
 from marketlens.costs import CostSettings, apply_slippage, to_paise
+from marketlens.fmt import indian
 from marketlens.logger import get_logger
 from marketlens.options import expiries
 from marketlens.options.chain import DEFAULT_LOT_SIZES
@@ -612,7 +613,7 @@ class _DayRun:
         elif s.m2m_target is not None and value >= s.m2m_target:
             reason = "M2M_TARGET"
         if reason:
-            note = f"strategy M2M Rs {value:,.2f} at {self.at(m + 1):%H:%M}"
+            note = f"strategy M2M Rs {indian(value, 2)} at {self.at(m + 1):%H:%M}"
             for leg in self.legs:
                 if leg.status == "open":
                     self.close(leg, leg.prices[3][m], self.at(m + 1), reason, note)
@@ -644,15 +645,15 @@ class _DayRun:
             up = s.breakout_side in ("high", "either") and closes[m] > hi
             down = s.breakout_side in ("low", "either") and closes[m] < lo
             if up or down:
-                note = (f"{s.underlying} closed {closes[m]:,.2f} at {self.at(m + 1):%H:%M}, "
+                note = (f"{s.underlying} closed {indian(closes[m], 2)} at {self.at(m + 1):%H:%M}, "
                         f"{'above the range high' if up else 'below the range low'} "
-                        f"({hi:,.2f} / {lo:,.2f})")
+                        f"({indian(hi, 2)} / {indian(lo, 2)})")
                 for leg in self.legs:
                     leg.entry_note = note
                 return m + 1
         if self.now is not None and self.now <= self.last:
             return None                                    # live: may still break later today
-        raise ValueError(f"No breakout of the {s.underlying} range {hi:,.2f}-{lo:,.2f} before the exit time")
+        raise ValueError(f"No breakout of the {s.underlying} range {indian(hi, 2)}-{indian(lo, 2)} before the exit time")
 
     # Run the day; returns (trades, MTM summary, spot at exit).
     def run(self, now: int | None = None):

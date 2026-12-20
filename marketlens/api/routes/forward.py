@@ -1,4 +1,4 @@
-"""Forward Test / Paper Trading (module 6), for the web app (the same as dashboards/forward_test.py).
+"""Forward Test / Paper Trading (module 6), for the web app.
 
     GET  /api/forward/options                   choices (rules, candle sizes, defaults), PAPER banner, key note
     GET  /api/forward/strategies                the strategies the forward tester can run (+ is the DEMO one there?)
@@ -59,7 +59,7 @@ def _db(read, what: str = DB_DOWN):
         raise ApiError(what, 503) from None
 
 
-# "Strategy name (kind, underlying)", as the Streamlit select shows it.
+# "Strategy name (kind, underlying)", as the page's list shows it.
 def _label(row: dict) -> str:
     return f"{row['name']} ({row['kind']}, {row['underlying'] or '-'})"
 

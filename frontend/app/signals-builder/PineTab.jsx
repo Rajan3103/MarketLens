@@ -79,8 +79,9 @@ function Template() {
 }
 
 export default function PineTab({ settledForm }) {
-  const pine = useRequest(["signals-pine", settledForm], () => apiPost("signals/pine", { form: JSON.parse(settledForm) }),
-    { repeat: false });
+  // "null" = the form is not loaded yet (the page was opened on this tab): wait for it
+  const pine = useRequest(["signals-pine", settledForm],
+    () => (settledForm !== "null" ? apiPost("signals/pine", { form: JSON.parse(settledForm) }) : null), { repeat: false });
   const p = pine.data;
   return (
     <div className="space-y-4">

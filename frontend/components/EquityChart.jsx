@@ -9,6 +9,7 @@ import { useTheme } from "next-themes";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { chartTimeLabel } from "@/components/PriceChart";
+import WhenVisible from "@/components/WhenVisible";
 import { Skeleton } from "@/components/ui/skeleton";
 import { chartTimeToDate, readChartTheme, toChartTime, withAlpha } from "@/lib/chartTheme";
 import { formatPct, formatRs } from "@/lib/format";
@@ -43,7 +44,7 @@ function themeOptions(t) {
   };
 }
 
-export default function EquityChart({ curves = [], drawdown = [], height = 420 }) {
+function Chart({ curves = [], drawdown = [], height = 420 }) {
   const box = useRef(null);
   const chart = useRef(null);
   const [ready, setReady] = useState(false);
@@ -156,4 +157,9 @@ function formatDateRange(data) {
   if (!data.length) return "";
   const label = (t) => chartTimeLabel(typeof t === "number" ? t : chartTimeToDate(t).toISOString().slice(0, 10));
   return `${label(data[0].time)} to ${label(data[data.length - 1].time)}`;
+}
+
+// The chart, made when you scroll to it (its legend and date line add about 75 px).
+export default function EquityChart(props) {
+  return <WhenVisible height={(props.height || 420) + 75}>{() => <Chart {...props} />}</WhenVisible>;
 }

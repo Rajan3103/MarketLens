@@ -1,5 +1,5 @@
 "use client";
-// Personal Analytics & Strategy Library (module 10), the web version of dashboards/analytics_library.py.
+// Personal Analytics & Strategy Library (module 10).
 // Tabs (?tab=): Strategy library, Holdings & P&L, Trade journal, Performance. All data and maths come from
 // /api/library/... (marketlens/api/routes/library.py). The trading-mode banner is always on top, and the
 // HistoricalNote is under every tab. Nothing here sends an order.

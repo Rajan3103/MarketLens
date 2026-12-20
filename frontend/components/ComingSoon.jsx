@@ -19,7 +19,7 @@ export default function ComingSoon({ href }) {
           <p className="text-sm text-muted-foreground">{mod.description}</p>
         </div>
       </div>
-      <Alert className="border-warning/40 bg-warning/10">
+      <Alert data-testid="coming-soon" className="border-warning/40 bg-warning/10">
         <Construction aria-hidden="true" className="text-warning" />
         <AlertTitle>Coming soon to the web app</AlertTitle>
         <AlertDescription>

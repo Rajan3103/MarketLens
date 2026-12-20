@@ -47,7 +47,7 @@ function JobProgress({ jobId, onDone }) {
   if (error && !job) return <ErrorBox error={error} />;
   if (!job) return <Bar value={0} label="Starting…" />;
   const tone = { done: "green", failed: "red", cancelled: "amber" }[job.status] || "blue";
-  const label = `${STATUS_TEXT[job.status] || job.status}${job.message ? `: ${job.message}` : ""}`;
+  const label = `${STATUS_TEXT[job.status] || job.status}${job.message && job.message !== STATUS_TEXT[job.status] ? `: ${job.message}` : ""}`;
   return (
     <div className="space-y-3 rounded-xl border bg-card p-4">
       <Bar value={job.progress} label={label} tone={tone} />

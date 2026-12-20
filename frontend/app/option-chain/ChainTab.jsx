@@ -13,6 +13,7 @@ import ErrorBox from "@/components/ErrorBox";
 import FormField from "@/components/FormField";
 import Loading from "@/components/Loading";
 import MetricCard from "@/components/MetricCard";
+import MetricGrid from "@/components/MetricGrid";
 import PlotlyChart from "@/components/PlotlyChart";
 import SelectField from "@/components/SelectField";
 import { Button } from "@/components/ui/button";
@@ -81,7 +82,7 @@ function Toolbar({ choices, choose, expiry, expiries, underlyings, chain, onRefr
 function SummaryTiles({ chain }) {
   const s = chain.summary;
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
+    <MetricGrid columns={6}>
       <MetricCard label="Spot" value={formatNumber(s.spot)} help="The underlying index, in index points" />
       <MetricCard label="ATM strike" value={formatNumber(s.atm, 0)} help="The strike nearest the spot (at the money)" />
       <MetricCard label="PCR" value={s.pcr === null ? "–" : formatNumber(s.pcr)} help="Total put OI / total call OI" />
@@ -91,7 +92,7 @@ function SummaryTiles({ chain }) {
       <MetricCard label="Expected move" value={s.expected_move ? `±${formatNumber(s.expected_move, 0)}` : "–"}
         changeText={s.expected_move_pct ? `±${formatPct(s.expected_move_pct)}` : undefined}
         change={s.expected_move_pct ? 0 : undefined} help={s.expected_move_help} />
-    </div>
+    </MetricGrid>
   );
 }
 

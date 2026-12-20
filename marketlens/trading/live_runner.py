@@ -34,6 +34,7 @@ from marketlens import config
 from marketlens.broker.base import OrderResult
 from marketlens.broker.candles import IST
 from marketlens.broker.paper import PaperBroker
+from marketlens.fmt import indian
 from marketlens.logger import get_logger, record_error
 from marketlens.trading import forward as fw
 from marketlens.trading.order_service import WAITING, OrderService, day_start, save_kill_switch
@@ -221,7 +222,7 @@ class RunnerService(OrderService):
 
     # Switch the kill switch on without squaring off (handle_kill_switch() does that for all strategies).
     def trip_kill_switch(self, day_pnl: float, mode: str, now: dt.datetime):
-        reason = f"daily loss Rs {-day_pnl:,.0f} reached MAX_DAILY_LOSS_RS Rs {config.MAX_DAILY_LOSS_RS:,.0f}"
+        reason = f"daily loss Rs {indian(-day_pnl)} reached MAX_DAILY_LOSS_RS Rs {indian(config.MAX_DAILY_LOSS_RS)}"
         self.kill(reason, square_off=False, mode=mode, now=now)
 
 

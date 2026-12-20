@@ -13,11 +13,12 @@ import DownloadButton from "@/components/DownloadButton";
 import ErrorBox from "@/components/ErrorBox";
 import Loading from "@/components/Loading";
 import MetricCard from "@/components/MetricCard";
+import MetricGrid from "@/components/MetricGrid";
 import SelectField from "@/components/SelectField";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiGet } from "@/lib/api";
-import { formatDate, formatNumber, formatTimeIST } from "@/lib/format";
+import { formatDate, formatInt, formatNumber, formatTimeIST } from "@/lib/format";
 import { useApi, useApiMutation } from "@/lib/queries";
 
 import { KeyNotSet, SliderField } from "./shared";
@@ -28,6 +29,7 @@ function columnsOf(chain) {
   return chain.columns.map(({ key, label }) => ({
     key, label: key.endsWith("_iv") ? `${label} %` : label, kind: kinds[key] || "number",
     colorSign: key.endsWith("oi_change"),
+    ...(key.endsWith("oi_change") && { render: (row) => (row[key] > 0 ? "+" : "") + formatInt(row[key]) }),
     ...(key.endsWith("delta") ? { render: (row) => <span className="num">{formatNumber(row[key], 3)}</span> } : {}),
     ...(key === "strike" ? { render: (row) => <span className="num font-semibold">{formatNumber(row.strike, 0)}</span> } : {}),
   }));
@@ -86,13 +88,13 @@ export default function ChainTab({ choices, choose, status }) {
       {!blocked && !data && !chain.isError && <Loading variant="table" text="Loading the option chain…" />}
       {data && (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <MetricGrid columns={4}>
             <MetricCard label="Spot" value={formatNumber(data.spot)} help="The underlying index, in index points" />
             <MetricCard label="ATM strike" value={formatNumber(data.atm, 0)} help="The strike nearest the spot" />
             <MetricCard label="PCR (put OI / call OI)" value={formatNumber(data.pcr)}
               help="Total put open interest divided by total call open interest, over the whole chain" />
             <MetricCard label="Days to expiry" value={String(data.days_left)} help={data.expiry_label} />
-          </div>
+          </MetricGrid>
           <DataTable columns={columnsOf(data)} rows={data.rows} rowKey={(r) => r.strike} pageSize={50}
             searchable={false} highlightRow={(r) => r.is_atm} downloadName={`${data.file_name}_shown`} />
           <p className="text-xs text-muted-foreground">

@@ -1,6 +1,6 @@
 "use client";
 // The option chain: calls on the left, the strike in the middle (bold, on a solid background, stays in view while
-// the table scrolls sideways on a phone), puts on the right; the same columns as the Streamlit page. In-the-money cells are shaded (calls below
+// the table scrolls sideways on a phone), puts on the right. In-the-money cells are shaded (calls below
 // spot, puts above), the ATM row is highlighted, OI has a thin bar scaled to the largest OI shown, numbers are mono.
 // Clicking an LTP opens a small popover (Buy / Sell, lots) that adds that option to the Strategy builder
 // (POST /api/options/legs/from-chain: the API takes the price and IV from the chain).
@@ -23,10 +23,11 @@ const CALLS = [["ce_oi", "Call OI"], ["ce_oi_change", "Call OI chg"], ["ce_iv", 
 const PUTS = [["pe_ltp", "Put LTP"], ["pe_delta", "Put delta"], ["pe_iv", "Put IV"], ["pe_oi_change", "Put OI chg"],
   ["pe_oi", "Put OI"]];
 
-// A number as the Streamlit page showed it: OI whole, IV and LTP 2 decimals, delta 3 decimals.
+// How each number is shown: OI whole, IV and LTP 2 decimals, delta 3 decimals.
 function show(key, value) {
   if (value === null || value === undefined) return "–";
-  if (key.endsWith("_oi") || key.endsWith("_oi_change")) return formatInt(value);
+  if (key.endsWith("_oi")) return formatInt(value);
+  if (key.endsWith("_oi_change")) return `${value > 0 ? "+" : ""}${formatInt(value)}`;
   if (key.endsWith("_delta")) return formatNumber(value, 3);
   return formatNumber(value, 2);
 }
@@ -89,7 +90,7 @@ function Cell({ chain, row, column, itm }) {
       )}
       {key.endsWith("_ltp")
         ? <LtpButton chain={chain} row={row} kind={call ? "CE" : "PE"} value={value} />
-        : <span className={key.endsWith("_oi_change") && value < 0 ? "text-loss" : ""}>{show(key, value)}</span>}
+        : <span className={key.endsWith("_oi_change") && value ? (value < 0 ? "text-loss" : "text-profit") : ""}>{show(key, value)}</span>}
     </TableCell>
   );
 }
@@ -101,7 +102,7 @@ export default function ChainTable({ chain }) {
           <TableHeader>
             <TableRow>
               <TableHead colSpan={5} className="text-center text-loss">Calls (CE)</TableHead>
-              <TableHead className="sticky left-0 right-0 z-10 bg-muted" />
+              <TableHead className="sticky left-0 right-0 z-10 bg-muted"><span className="sr-only">Strike</span></TableHead>
               <TableHead colSpan={5} className="text-center text-profit">Puts (PE)</TableHead>
             </TableRow>
             <TableRow>

@@ -13,6 +13,7 @@ import math
 
 import pandas as pd
 
+from marketlens.fmt import indian
 from marketlens.options.pricing import RISK_FREE_RATE, greeks
 
 LONG_COLUMNS = ["strike", "option_type", "price", "iv", "delta", "oi"]
@@ -50,7 +51,7 @@ def atm_offset_strike(strikes, spot: float, n: int) -> float:
     values = sorted(set(float(s) for s in strikes))
     pos = values.index(atm(values, spot)) + int(n)
     if not 0 <= pos < len(values):
-        raise ValueError(f"ATM{n:+d} is outside the strikes available ({values[0]:,.0f} to {values[-1]:,.0f})")
+        raise ValueError(f"ATM{n:+d} is outside the strikes available ({indian(values[0])} to {indian(values[-1])})")
     return values[pos]
 
 

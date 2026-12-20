@@ -55,7 +55,7 @@ function LegRow({ leg, index, updateLeg, removeLeg }) {
       </TableCell>
       <TableCell>
         <NumberInput value={leg.entry_price ?? ""} onChange={(v) => set({ entry_price: v })} min={0} step={0.05}
-          className="w-24" aria-label={label("entry price")} />
+          className="w-24" aria-label={label("entry price in Rs")} />
       </TableCell>
       <TableCell>
         <NumberInput value={leg.iv ?? ""} onChange={(v) => set({ iv: v })} min={0} step={0.1} className="w-20"
@@ -77,7 +77,7 @@ export default function LegsTable({ newRow }) {
       <div className="overflow-hidden rounded-xl border">
         <Table className="min-w-[50rem] [&_td]:px-1.5 [&_th]:px-1.5">
           <TableHeader>
-            <TableRow>{HEADS.map((h, i) => <TableHead key={h || i}>{h}</TableHead>)}</TableRow>
+            <TableRow>{HEADS.map((h, i) => <TableHead key={h || i}>{h || <span className="sr-only">Delete</span>}</TableHead>)}</TableRow>
           </TableHeader>
           <TableBody>
             {legs.map((leg, i) => <LegRow key={leg.id} leg={leg} index={i} updateLeg={updateLeg} removeLeg={removeLeg} />)}

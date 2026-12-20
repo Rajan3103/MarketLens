@@ -19,7 +19,7 @@ import useStoredState from "@/lib/useStoredState";
 
 const COLUMNS = [
   { key: "Lookbacks", label: "Lookbacks" }, { key: "Top K", label: "Top K", kind: "int" },
-  { key: "CAGR %", label: "CAGR", kind: "pct", colorSign: true }, { key: "Total return %", label: "Total return", kind: "pct" },
+  { key: "CAGR %", label: "CAGR", kind: "pct_signed", colorSign: true }, { key: "Total return %", label: "Total return", kind: "pct" },
   { key: "Max drawdown %", label: "Max drawdown", kind: "pct" }, { key: "Sharpe", label: "Sharpe", kind: "number" },
   { key: "Final value (Rs)", label: "Final value", kind: "rs", decimals: 0 },
 ];

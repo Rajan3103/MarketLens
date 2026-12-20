@@ -12,7 +12,7 @@
     POST /api/telegram/alerts/check            check every active alert now: a job to follow (it downloads prices)
     GET  /api/telegram/history?status=failed   the last 500 messages with filters (status, source, event, text)
 
-The work is done by marketlens/alerts/telegram.py and price_alerts.py (the same code as the Streamlit page 12).
+The work is done by marketlens/alerts/telegram.py and price_alerts.py.
 The bot token and the chat ID are never sent to the browser, only whether they are set.
 Historical analysis for learning, not a live trading recommendation.
 """

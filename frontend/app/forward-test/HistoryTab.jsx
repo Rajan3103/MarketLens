@@ -1,7 +1,7 @@
 "use client";
 // Tab "History vs backtest": pick a strategy (?hist=<id>); the API builds its day-by-day forward-test P&L next to the
 // backtest of the same days as a background job (the backtest can take a while), with a progress bar and Cancel.
-// Then a grouped bar chart (forward test vs backtest, Rs per day), the table with the same columns as Streamlit
+// Then a grouped bar chart (forward test vs backtest, Rs per day), the table
 // (P&L in whole rupees, slippage with 2 decimals; profit green, loss red) and why the two differ.
 // The job id of each strategy is kept in this browser, so leaving the tab and coming back shows the same result.
 // Data: POST /api/forward/history/{id} (job), GET /api/jobs/{job_id}.
@@ -71,7 +71,7 @@ export default function HistoryTab({ options, strategies, choices, choose }) {
       toast.error(err.message);
     }
   };
-  // The first time a strategy is shown, build its history (like the Streamlit page did when it was picked).
+  // The first time a strategy is shown, build its history.
   useEffect(() => {
     if (id && !jobId) build(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the strategy or its job changes

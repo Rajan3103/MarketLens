@@ -56,7 +56,7 @@ function MarketPill() {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <button type="button" aria-label={`NSE market ${data.label}. ${data.reason}. ${next}`}
+        <button type="button" aria-label={`NSE ${data.label} ${formatTimeIST(now ?? data.now)}. ${data.reason}. ${next}`}
           className="hidden items-center gap-2 rounded-full border px-3 py-1 text-xs outline-none
             focus-visible:ring-3 focus-visible:ring-ring/50 sm:flex">
           <span className={`size-2 rounded-full ${MARKET_DOT[data.state] || "bg-muted-foreground"}`} aria-hidden="true" />
@@ -92,7 +92,7 @@ function HealthBadges() {
       <Tooltip>
         <TooltipTrigger asChild>
           <button type="button" aria-label={words}
-            className="flex size-7 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+            className="flex size-7 items-center justify-center rounded-full outline-none max-md:min-w-10 focus-visible:ring-3 focus-visible:ring-ring/50">
             <span className={`size-2.5 rounded-full ${dot} ${reachable ? "" : "animate-pulse"}`} aria-hidden="true" />
           </button>
         </TooltipTrigger>
@@ -143,15 +143,15 @@ function UserMenu() {
 
 export default function TopBar({ onOpenMenu, onOpenSearch }) {
   return (
-    <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b bg-background/90 px-4 backdrop-blur md:px-6">
+    <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b bg-background/90 px-2 sm:gap-3 sm:px-4 backdrop-blur md:px-6">
       <Button variant="ghost" size="icon" className="md:hidden" onClick={onOpenMenu} aria-label="Open the menu">
         <Menu />
       </Button>
       <Breadcrumb />
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex items-center gap-1 sm:gap-2">
         <MarketPill />
         <HealthBadges />
-        <Button variant="outline" size="sm" onClick={onOpenSearch} aria-label="Search pages (Ctrl K)"
+        <Button variant="outline" size="sm" onClick={onOpenSearch} aria-label="Search Ctrl K: find a page"
           className="gap-2 text-muted-foreground">
           <Search aria-hidden="true" />
           <span className="hidden lg:inline">Search</span>

@@ -21,7 +21,7 @@ export default function FormField({ label, unit, hint, help, error, htmlFor, chi
         {help && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <button type="button" className="text-muted-foreground hover:text-foreground" aria-label={`About ${label}`}>
+              <button type="button" data-tap="small" className="rounded-sm text-muted-foreground hover:text-foreground" aria-label={`About ${label}`}>
                 <Info className="size-3.5" />
               </button>
             </TooltipTrigger>
@@ -38,8 +38,3 @@ export default function FormField({ label, unit, hint, help, error, htmlFor, chi
     </div>
   );
 }
-
-// The same look as the shadcn Input, for plain <input> and <select> boxes on older pages.
-export const INPUT_CLASS = "h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs " +
-  "outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 " +
-  "disabled:opacity-50";

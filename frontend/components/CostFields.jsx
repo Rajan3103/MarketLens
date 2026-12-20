@@ -1,7 +1,7 @@
 "use client";
 // The "Trading costs" boxes every backtest, simulator and paper-trading form shows. The list comes from the
-// backend (GET /api/settings/cost-fields = COST_FIELDS in marketlens/costs.py), so it always matches Streamlit's
-// and the checks in costs.cost_settings_from_dict. Send `value` to the API as "costs".
+// backend (GET /api/settings/cost-fields = COST_FIELDS in marketlens/costs.py), so it always matches
+// the checks in costs.cost_settings_from_dict. Send `value` to the API as "costs".
 //
 //   const [costs, setCosts] = useState({});
 //   <CostFields value={costs} onChange={setCosts} />            // {} = the defaults

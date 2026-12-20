@@ -18,6 +18,7 @@ import pandas as pd
 from sqlalchemy import delete, select
 
 from marketlens.broker.candles import IST, MARKET_CLOSE
+from marketlens.fmt import indian
 from marketlens.options.pricing import RISK_FREE_RATE, bs_price, greeks
 from marketlens.options.strike_select import atm_offset_strike, offset_of
 
@@ -271,7 +272,7 @@ def _steps(code: str, gap: int, wing: int) -> int:
 def _price(options: pd.DataFrame, strike: float, option_type: str) -> tuple[float, float | None]:
     row = options[(options["strike"] == strike) & (options["option_type"] == option_type)]
     if row.empty:
-        raise ValueError(f"{strike:,.0f} {option_type} is not in the chain")
+        raise ValueError(f"{indian(strike)} {option_type} is not in the chain")
     price, iv = row.iloc[0]["price"], row.iloc[0].get("iv")
     return (float(price) if pd.notna(price) else 0.0), (float(iv) if iv is not None and pd.notna(iv) else None)
 

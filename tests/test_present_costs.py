@@ -1,5 +1,5 @@
 """The shared backtest result shape (backtest/present.py), the cost boxes (costs.COST_FIELDS) and the price cache
-in marketlens/data.py. Numbers are worked out by hand in the comments. No internet, no database, no Streamlit.
+in marketlens/data.py. Numbers are worked out by hand in the comments. No internet, no database.
 """
 import datetime as dt
 import json
@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 from marketlens import data
-from marketlens.backtest.engine import IST, BacktestResult, Trade
+from marketlens.backtest.engine import IST, BacktestResult, Trade, sample_result
 from marketlens.backtest.present import METRICS, NOTE, result_to_json
 from marketlens.costs import BROKERAGE_CAP_PCT, COST_FIELDS, CostSettings, cost_settings_from_dict
 
@@ -48,6 +48,15 @@ def test_metrics_with_labels_and_units(known):
     assert cards["total_pnl"]["value"] == 500 and cards["total_pnl"]["unit"] == "Rs"
     assert cards["trades"]["value"] == 3 and cards["total_costs"]["value"] == 0
     assert cards["win_rate_pct"]["value"] == pytest.approx(200 / 3) and cards["win_rate_pct"]["unit"] == "%"
+
+
+# The made-up sample result: DEMO label, the well-known measures, the learning note and all three kinds of heatmap data.
+def test_sample_result():
+    r = result_to_json(sample_result())
+    assert r["is_demo"] is True and "not a live trading recommendation" in r["note"]
+    assert {"Total P&L", "CAGR", "Max drawdown", "Sharpe", "Sortino", "Calmar", "Win rate", "Profit factor",
+            "Expectancy", "Max winning streak", "Max losing streak"} <= {m["label"] for m in r["metrics"]}
+    assert r["month_heatmap"] and r["day_heatmap"] and r["weekday_returns"] and r["trades"]
 
 
 # Equity starts at the capital; the drawdown after the Feb loss is 1,000 below the 1,01,000 high = -0.99 %.
@@ -140,7 +149,7 @@ def test_cost_settings_refused(values, words):
         cost_settings_from_dict(values)
 
 
-# ---------------------------------------------------------------- price cache (no Streamlit)
+# ---------------------------------------------------------------- price cache
 
 # The second call within 60 s uses the remembered table, and changing the answer never changes the cache.
 def test_history_cache(monkeypatch):

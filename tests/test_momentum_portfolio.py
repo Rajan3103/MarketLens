@@ -281,5 +281,4 @@ def test_strategy_library(stored):
     with pytest.raises(ValueError, match="name"):
         pb.save_momentum_strategy(" ", s, url=stored)
     strategy = lib.get_strategy(sid, url=stored)
-    key, value, page = lib.handoff_for(strategy, "backtest")
-    assert page == lib.PAGES["momentum"] and value["to"] == "momentum" and value["strategy_id"] == sid
+    assert lib.actions_for(lib.source_of(strategy["params"]))["backtest"] == "momentum-engine"

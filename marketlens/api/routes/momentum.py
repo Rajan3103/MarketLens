@@ -28,7 +28,7 @@ from marketlens.api.schemas import df_to_records, fig_to_json, to_json_value
 from marketlens.backtest.charts import BENCHMARK_COLOR, STRATEGY_COLOR
 from marketlens.logger import get_logger
 from marketlens.momentum import portfolio_bt as pb
-from marketlens.momentum.ranking import METHODS
+from marketlens.momentum.ranking import METHODS, NoStoredPrices
 
 log = get_logger(__name__)
 router = APIRouter(prefix="/api/momentum", tags=["momentum"])
@@ -192,7 +192,11 @@ def ranks(request: Request, universe: str = Query("nifty200"), top_n: int = Quer
     else:
         settings = _settings({"universe": universe, "top_n": top_n,
                               "hold_rank": max(top_n, pb.StockMomentumSettings().hold_rank)})
-    table = pb.current_ranks(settings, date, url)
+    try:
+        table = pb.current_ranks(settings, date, url)
+    except NoStoredPrices:                         # a new installation: say what to do, it is not an error
+        return {"rows": [], "empty": "No daily prices of these stocks are stored yet. Press \"Download missing prices\" "
+                                     "on the Backtest tab, or use the Data Downloader page.", "note": RANKS_NOTE}
     a = table.attrs
     before_as_of = _add_rank_change(table, settings, a.get("as_of"), url)
     return {"universe": settings.universe, "top_n": settings.top_n, "as_of": to_json_value(a.get("as_of")),

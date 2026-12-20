@@ -1,5 +1,5 @@
 "use client";
-// Option Chain & Strategy Builder (module 2), the web version of dashboards/option_chain.py.
+// Option Chain & Strategy Builder (module 2).
 //   Tab "Option chain"      (ChainTab):   toolbar, six cards, the chain table, OI and change-in-OI charts
 //   Tab "Strategy builder"  (BuilderTab): templates, add leg by rule, the legs table, payoff, cards, Greeks, margin,
 //                                         Save / Backtest this / Paper trade

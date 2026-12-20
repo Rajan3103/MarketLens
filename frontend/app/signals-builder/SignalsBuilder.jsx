@@ -1,5 +1,5 @@
 "use client";
-// Signals & Indicator Strategy Builder (module 7), the web version of dashboards/signals_builder.py: build entry / exit
+// Signals & Indicator Strategy Builder (module 7): build entry / exit
 // rules from indicators (no code), backtest them, scan a watchlist for where they are true today, export them as
 // TradingView Pine Script v6, and see the webhook addresses and the latest alerts. The same rules drive every tab.
 //   Tabs: Build & backtest (BuildTab), Scanner (ScanTab), Pine Script export (PineTab), Webhook alerts (WebhookTab).
@@ -78,13 +78,7 @@ export default function SignalsBuilder() {
       {info.isError ? <ErrorBox error={info.error} title="The Signals builder is not available" onRetry={info.refresh} />
         : !ready ? <Loading variant="cards" /> : (
           <>
-            <DemoBanner demo={options.demo} />
-            {options.key_note && (
-              <Alert className="border-warning/50 bg-warning/10">
-                <AlertTitle>Dhan key not set</AlertTitle>
-                <AlertDescription className="text-foreground">{options.key_note}</AlertDescription>
-              </Alert>
-            )}
+            <DemoBanner demo={options.demo} note={options.key_note} />
             {opened.isError && <ErrorBox error={opened.error} title="Could not open that strategy"
               onRetry={() => choose({ strategy: 0 })} />}
             <Tabs tabs={[

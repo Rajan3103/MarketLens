@@ -61,6 +61,16 @@ def test_options(client):
     assert body["claim_defaults"]["claimed_pct"] == 670.0 and "not a live trading" in body["note"]
 
 
+# Nothing stored (or no database): made-up DEMO prices, clearly labelled, and the page still works.
+def test_demo_when_nothing_is_stored(monkeypatch):
+    def empty(*a, **k):
+        raise ValueError("No stored ETF prices")
+    monkeypatch.setattr(eb, "load_etf_data", empty)
+    monkeypatch.setattr(etf, "_cache", {})
+    data, problem = etf.get_data(None)
+    assert data.is_demo is True and problem == "No stored ETF prices" and not data.closes.empty
+
+
 # Problems come back as sentences (shown above the tabs), never as a crash.
 def test_validate(client):
     assert client.post("/api/etf/validate", json={"settings": QUICK}).json() == {"ok": True, "problems": []}
@@ -165,5 +175,11 @@ def test_save_and_open(db_client):
     opened = db_client.get(f"/api/etf/strategies/{sid}").json()
     assert opened["name"] == "Web ETF top 2" and opened["settings"]["top_k"] == 2 and opened["notes"] == "test"
     assert opened["settings"]["start"] == "2019-06-01"
+    weekly = {"symbols": ["GOLDBEES", "MON100", "NIFTYBEES"], "top_k": 3, "lookbacks": [126], "weights": [1],
+              "rebalance": "weekly", "safe_asset": "CASH", "start": "2021-06-01", "end": "2022-12-30"}
+    sid = db_client.post("/api/etf/strategies", json={"name": "Gold rotation", "settings": weekly}).json()["id"]
+    again = db_client.get(f"/api/etf/strategies/{sid}").json()["settings"]
+    assert {k: again[k] for k in weekly if k != "symbols"} == {k: v for k, v in weekly.items() if k != "symbols"}
+    assert set(weekly["symbols"]) <= set(again["symbols"])
     assert db_client.get("/api/etf/strategies/999999").status_code == 404
     assert db_client.post("/api/etf/strategies", json={"name": "x", "settings": {"top_k": 7}}).status_code == 400

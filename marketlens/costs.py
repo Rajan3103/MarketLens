@@ -114,7 +114,7 @@ class CostSettings:
             raise ValueError("Costs and slippage cannot be negative")
 
 
-# The "Trading costs" boxes every backtester, simulator and paper page shows (Streamlit and the web app).
+# The "Trading costs" boxes every backtester, simulator and paper page shows.
 # name = the key in the dict cost_settings_from_dict() reads; kind = number, yes/no or a choice.
 COST_FIELDS = [
     {"name": "brokerage_per_order", "label": "Brokerage per order", "unit": "Rs", "kind": "number",

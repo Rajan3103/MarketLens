@@ -111,7 +111,7 @@ class RateLimiter:
 
 
 class TtlCache:
-    """Remembers answers for a few seconds (like Streamlit's st.cache_data(ttl=...), for the web API).
+    """Remembers answers for a few seconds (for the web API).
 
         cache = TtlCache()
         prices = cache.get(("RELIANCE.NS", "2y"), 60, lambda: download_history("RELIANCE.NS", "2y"))

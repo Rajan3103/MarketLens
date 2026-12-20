@@ -11,6 +11,9 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));     // the frontend/ 
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // where the build goes; the browser tests build into .next-e2e, so they never replace your own build
+  distDir: process.env.NEXT_DIST_DIR || ".next",
+
   // Tailwind CSS through Turbopack (made by create-next-app)
   turbopack: {
     root: HERE,          // this folder is the project (not a stray package-lock.json higher up)

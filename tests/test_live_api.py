@@ -50,7 +50,7 @@ def test_status(client):
     assert cards["login"]["key_set"] in (True, False)
     assert cards["login"]["ok"] is False and "Daily Dhan login" in cards["login"]["renew_steps"]
     assert cards["runner"]["state"] == "never" and cards["runner"]["alive"] is False
-    assert "module 12" in cards["telegram"]["text"]
+    assert cards["telegram"]["text"] == "Never started" and cards["scheduler"]["state"] == "never"
     assert body["today"] == {"running": 0, "pnl": 0.0}                # for the Home tiles: nothing deployed yet
     lr.beat(lr.RUNNER, "paper mode", client.setup["url"])
     runner = client.get("/api/live/status").json()["cards"]["runner"]
@@ -159,7 +159,8 @@ def test_kill_switch_and_square_off(client):
     assert client.post("/api/live/kill", json={"confirm": "KILL"}).json()["on"] is True
     limits = client.get("/api/live/limits").json()
     assert limits["kill_switch"]["on"] is True and limits["daily"]["limit"] == 50_000
-    assert client.get("/api/live/status").json()["kill_switch"]["on"] is True
+    killed = client.get("/api/live/status").json()["kill_switch"]
+    assert killed["on"] is True and killed["reason"]                   # the banner says why
     assert client.post("/api/live/unkill").json()["on"] is False
     assert client.get("/api/live/limits").json()["kill_switch"]["on"] is False
 

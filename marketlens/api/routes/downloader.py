@@ -1,4 +1,4 @@
-"""Historical Data Downloader (page 3), for the web app (the same as dashboards/options_downloader.py).
+"""Historical Data Downloader (page 3), for the web app.
 
     GET  /api/downloader/status                       DEMO or real, keys set, choices (underlyings, intervals, ...)
   Latest option chain
@@ -24,7 +24,7 @@
     GET  /api/downloader/exports/{file}               a file a job prepared (only from data/exports)
     GET  /api/downloader/stored                       every data set and instrument: first, last, rows; total size
 
-The work is done by marketlens/ingest/ (shared with Streamlit). Slow work runs as a background job: follow it at
+The work is done by marketlens/ingest/. Slow work runs as a background job: follow it at
 GET /api/jobs/{job_id}. Without Dhan keys the option and intraday data is DEMO data and says so; with
 DEMO_MODE=false and no keys those routes answer 503 "Dhan key not set". Daily prices never need a key.
 """
@@ -44,6 +44,7 @@ from marketlens.api.jobs import start_job
 from marketlens.api.routes import options as oc
 from marketlens.api.schemas import df_to_records
 from marketlens.export import to_csv_bytes, to_excel_bytes
+from marketlens.fmt import indian
 from marketlens.logger import get_logger
 
 log = get_logger(__name__)
@@ -148,7 +149,7 @@ def status() -> dict:
 @router.get("/chain")
 def chain(underlying: str = Query("NIFTY"), expiry: str | None = Query(None),
           width: int = Query(10, ge=5, le=20), refresh: bool = Query(False)) -> dict:
-    """Cards: spot, ATM strike, PCR (put OI / call OI), days to expiry. Rows: the 11 Streamlit columns, ATM flagged."""
+    """Cards: spot, ATM strike, PCR (put OI / call OI), days to expiry. Rows: the 11 columns, ATM flagged."""
     underlying = oc._underlying(underlying)
     client = oc._client()
     days = oc._expiries(client, underlying)
@@ -246,7 +247,7 @@ def expired_info(request: Request, underlying: str = Query("NIFTY"), start: str 
     series = (2 * width + 1) * len(types)
     weekdays = len(pd.bdate_range(start, end))
     text = (f"{series} series (ATM-{width} .. ATM+{width} × {', '.join(types)}) × {weekdays} weekdays ≈ "
-            f"{series * weekdays * 375:,} minute bars. Days already stored are skipped; you can stop and start "
+            f"{indian(series * weekdays * 375)} minute bars. Days already stored are skipped; you can stop and start "
             "again safely.")
     try:
         days, db = stored_days(underlying, start, end, url=_url(request)), True
@@ -271,7 +272,7 @@ def expired_work(job, underlying, start, end, expiry_flag, width, option_types, 
                                      client=client or oc._client(), progress=progress, url=url)
     except DhanError as err:
         raise ValueError(str(err)) from None
-    return {**s, "text": f"{s['source']}: {s['rows']:,} minute bars saved in {s['pieces']} pieces; "
+    return {**s, "text": f"{s['source']}: {indian(s['rows'])} minute bars saved in {s['pieces']} pieces; "
                          f"{s['skipped_days']} series-days were already stored."}
 
 
@@ -323,10 +324,10 @@ def expired_day(request: Request, underlying: str = Query("NIFTY"), day: str = Q
         lines = []
         for opt in sorted(set(df["option_type"])):
             leg = df[(df["strike"] == atm) & (df["option_type"] == opt)]
-            lines.append({"name": f"{atm:,.0f} {opt}", "x": [t.isoformat() for t in leg["ts"]],
+            lines.append({"name": f"{indian(atm)} {opt}", "x": [t.isoformat() for t in leg["ts"]],
                           "y": [round(float(v), 2) for v in leg["close"]]})
         spot = df.drop_duplicates("ts")
-        chart = {"atm": atm, "title": f"Opening ATM strike {atm:,.0f}" + (" · DEMO" if demo else ""), "lines": lines,
+        chart = {"atm": atm, "title": f"Opening ATM strike {indian(atm)}" + (" · DEMO" if demo else ""), "lines": lines,
                  "spot": {"x": [t.isoformat() for t in spot["ts"]], "y": [oc._num(v) for v in spot["spot"]]}}
     prefix = f"{'DEMO_' if demo else ''}{underlying}_options_{interval}min"
     return {"underlying": underlying, "day": the_day.isoformat(), "interval": interval,
@@ -361,14 +362,14 @@ def export_work(job, underlying, start, end, interval, format, url=None):
                                                 dt.date.fromisoformat(end), url=url), interval)
     if df.empty:
         raise ValueError("Nothing stored for these dates yet.")
-    job.progress(70, f"Writing {len(df):,} rows")
+    job.progress(70, f"Writing {indian(len(df))} rows")
     demo = bool(df["is_demo"].any())
     name = f"{'DEMO_' if demo else ''}{underlying}_options_{interval}min_{start}_to_{end}"
     try:
         file = save_export(df, name, format)
     except ValueError as err:                            # too many rows for Excel
         raise ValueError(f"{err} Use CSV instead.") from None
-    return {"file": file, "rows": len(df), "text": f"{len(df):,} rows ready: {file}"}
+    return {"file": file, "rows": len(df), "text": f"{indian(len(df))} rows ready: {file}"}
 
 
 @router.post("/expired/export")
@@ -468,7 +469,7 @@ def prices(request: Request, symbols: str = Query(""), universe: str | None = Qu
             "title": "Close prices, starting at 100" + (" (first 10 shown)" if len(closes.columns) > CHART_SYMBOLS
                                                          else ""),
             "lines": lines, "rows": df_to_records(tail.reset_index()), "columns": ["date", *closes.columns],
-            "text": f"{len(closes):,} trading days × {len(closes.columns)} symbols (close prices).",
+            "text": f"{indian(len(closes))} trading days × {len(closes.columns)} symbols (close prices).",
             "file_name": f"close_prices_{first}_to_{last}"}
 
 
@@ -583,8 +584,8 @@ def candles_work(job, kind, name, index, start, end, timeframe, folder, to_db, u
             "symbol": sec.symbol, "timeframe": timeframe, "daily": daily,
             "title": f"{sec.symbol} · {timeframe}" + (" · DEMO" if demo else ""),
             "candles": candles, "shown": len(candles),
-            "text": f"Saved {len(df):,} candles to {path}",
-            "db_text": f"Saved {saved:,} candles to the database (price_bars)." if saved is not None else None}
+            "text": f"Saved {indian(len(df))} candles to {path}",
+            "db_text": f"Saved {indian(saved)} candles to the database (price_bars)." if saved is not None else None}
 
 
 @router.post("/dhan/candles")

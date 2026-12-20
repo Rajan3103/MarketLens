@@ -1,4 +1,4 @@
-"""The Settings & Status page, the scheduler and Home, for the web app (the same as the Streamlit pages).
+"""The Settings & Status page, the scheduler and Home, for the web app.
 
     GET  /api/settings/status              keys set or not (never their values), PAPER / LIVE, database, warnings
     GET  /api/settings/other               the non-secret settings (database addresses with the password hidden)
@@ -109,7 +109,7 @@ def run_job_work(job, name: str, url: str | None) -> dict:
     return {"job": name, "status": status, "result": result}
 
 
-# The "Run now" button: runs even on a holiday or outside market hours, like the Streamlit button.
+# The "Run now" button: runs even on a holiday or outside market hours.
 @router.post("/api/scheduler/jobs/{name}/run", response_model=JobStarted, tags=["scheduler"])
 def run_job_now(name: str, request: Request):
     """Start one job now in the background; follow it at GET /api/jobs/{job_id}."""
@@ -125,7 +125,7 @@ def run_job_now(name: str, request: Request):
     return JobStarted(job_id=job_id, job=name, name=sched.BY_ID[name].name)
 
 
-# The "Trading costs" boxes every backtester, simulator and paper page shows (same as Streamlit's).
+# The "Trading costs" boxes every backtester, simulator and paper page shows.
 @router.get("/api/settings/cost-fields", tags=["settings"])
 def cost_fields() -> dict:
     """Each box: name, label, unit, kind (number / bool / choice), default, min, step, choices and help. Send the

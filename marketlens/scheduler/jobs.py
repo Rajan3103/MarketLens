@@ -27,6 +27,7 @@ from pathlib import Path
 
 from marketlens import config
 from marketlens.broker.candles import IST
+from marketlens.fmt import indian
 from marketlens.logger import get_logger, record_error
 
 log = get_logger(__name__)
@@ -127,7 +128,7 @@ def sync_daily_prices(now: dt.datetime, url: str | None = None) -> str:
     parts = []
     for label, symbols, kind, names in steps:
         s = sync_prices(symbols, start, now.date(), instrument_type=kind, names=names, url=url)
-        parts.append(f"{label}: {s.rows_upserted:,} rows" + (f", {len(s.failed)} failed" if s.failed else ""))
+        parts.append(f"{label}: {indian(s.rows_upserted)} rows" + (f", {len(s.failed)} failed" if s.failed else ""))
     return "; ".join(parts)
 
 
@@ -164,7 +165,7 @@ def download_minute_data(now: dt.datetime, url: str | None = None) -> str:
         flag = "weekly" if expiries.has_weekly(index, day) else "monthly"
         try:
             result = download_expired_options(index, day, day, flag, strike_labels(10), url=url)
-            parts.append(f"{index} ({flag}): {result['rows']:,} rows")
+            parts.append(f"{index} ({flag}): {indian(result['rows'])} rows")
         except Exception as err:                      # one index failing should not stop the others
             problems.append(f"{index}: {err}")
     if problems and not parts:

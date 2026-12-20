@@ -14,6 +14,7 @@
 import { useTheme } from "next-themes";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import WhenVisible from "@/components/WhenVisible";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { chartTimeToDate, readChartTheme, toChartTime, withAlpha } from "@/lib/chartTheme";
@@ -51,7 +52,7 @@ function prepare(candles) {
     .sort((a, b) => (a.time > b.time ? 1 : -1));
 }
 
-export default function PriceChart({ candles = [], mode = "candles", overlays = [], markers = [], height = 420,
+function Chart({ candles = [], mode = "candles", overlays = [], markers = [], height = 420,
   showVolume = true, title, valueLabel = "Close" }) {
   const box = useRef(null);
   const chart = useRef(null);                       // { api, lib, series: [], markers }
@@ -209,4 +210,9 @@ export default function PriceChart({ candles = [], mode = "candles", overlays = 
       )}
     </div>
   );
+}
+
+// The chart, made when you scroll to it (its frame and range buttons add about 80 px).
+export default function PriceChart(props) {
+  return <WhenVisible height={(props.height || 420) + 80}>{() => <Chart {...props} />}</WhenVisible>;
 }

@@ -11,6 +11,7 @@ import DataTable from "@/components/DataTable";
 import EmptyState from "@/components/EmptyState";
 import FormField from "@/components/FormField";
 import MetricCard from "@/components/MetricCard";
+import MetricGrid from "@/components/MetricGrid";
 import NumberInput from "@/components/NumberInput";
 import PayoffChart from "@/components/PayoffChart";
 import PriceChart from "@/components/PriceChart";
@@ -136,13 +137,13 @@ function DayOver({ s }) {
       <Alert className="border-profit/40 bg-profit/10">
         <AlertTitle>{s.day_over}</AlertTitle>
       </Alert>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <MetricGrid columns={5}>
         <MetricCard label="Final P&L" value={formatRs(x.pnl, 0, true)} valueClassName={pnlClass(x.pnl)} />
         <MetricCard label="Trades" value={formatInt(x.trades)} />
         <MetricCard label="Win rate" value={x.win_rate_pct === null ? "–" : `${formatNumber(x.win_rate_pct, 0)} %`} />
         <MetricCard label="Costs" value={formatRs(x.costs, 0)} />
         <MetricCard label="Best / worst P&L" value={`${formatRs(x.best_pnl, 0)} / ${formatRs(x.worst_pnl, 0)}`} />
-      </div>
+      </MetricGrid>
     </div>
   );
 }

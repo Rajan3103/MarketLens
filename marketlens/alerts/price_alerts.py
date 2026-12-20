@@ -22,6 +22,7 @@ import time
 import pandas as pd
 
 from marketlens.broker.candles import IST
+from marketlens.fmt import indian
 from marketlens.logger import get_logger, record_error
 
 log = get_logger(__name__)
@@ -132,10 +133,10 @@ def describe(alert: dict) -> str:
         return f"{sym} {CONDITIONS[c]} {target:+g} %"
     if c.startswith("OI"):
         side = OI_SIDES[alert["params"].get("side", "total")]
-        return f"{sym} {side} {CONDITIONS[c]} {target:,.0f}"
+        return f"{sym} {side} {CONDITIONS[c]} {indian(target)}"
     if c.startswith("PCR"):
         return f"{sym} {CONDITIONS[c]} {target:g}"
-    return f"{sym} {CONDITIONS[c]} {target:,.2f}"
+    return f"{sym} {CONDITIONS[c]} {indian(target, 2)}"
 
 
 # Every alert (or only the active ones), newest first, with its description.
@@ -327,8 +328,8 @@ def check_alerts(url: str | None = None, now: dt.datetime | None = None, quotes=
 # The Telegram text of a triggered alert.
 def _trigger_text(alert: dict, value: float) -> str:
     c = alert["condition"]
-    shown = (f"{value:+.2f} %" if c in CHANGE else f"{value:,.0f}" if c.startswith("OI")
-             else f"{value:g}" if c.startswith("PCR") else f"{value:,.2f}")
+    shown = (f"{value:+.2f} %" if c in CHANGE else f"{indian(value)}" if c.startswith("OI")
+             else f"{value:g}" if c.startswith("PCR") else f"{indian(value, 2)}")
     what = "close" if c == "INDICATOR" else "now"
     note = alert.get("note")                      # an empty note arrives as NaN when another alert has one
     note = f"\nNote: {note}" if isinstance(note, str) and note else ""

@@ -215,12 +215,11 @@ def test_webhook_unaffected(locked, db_url, db_session, monkeypatch):
     assert wrong.status_code == 401 and "log in" not in str(wrong.json())
 
 
-# ---------------------------------------------------------------- no Streamlit in the backend
+# ---------------------------------------------------------------- the backend starts by itself
 
-# With Streamlit blocked, the API (every route) and the shared modules still import.
-def test_api_imports_without_streamlit():
-    code = ("import sys; sys.modules['streamlit'] = None\n"
-            "import marketlens.api.main, marketlens.data, marketlens.auth, marketlens.costs\n"
+# In a fresh Python, the API (every route) and the shared modules import.
+def test_api_imports():
+    code = ("import marketlens.api.main, marketlens.data, marketlens.auth, marketlens.costs\n"
             "import marketlens.backtest.present\n"
             "assert marketlens.api.main.find_routers()\n"
             "print('ok')")

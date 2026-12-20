@@ -34,6 +34,10 @@ CRORE = 1e7
 FILL_LIMIT = 5                    # a stock missing a few days keeps its last close (past prices only)
 
 
+class NoStoredPrices(ValueError):
+    """Nothing to rank yet: no daily prices of these stocks are stored."""
+
+
 # Settings of one ranking (also saved with a momentum strategy).
 @dataclass
 class MomentumSettings:
@@ -218,7 +222,7 @@ def load_ranker(symbols: list[str], date: dt.date, settings: MomentumSettings | 
     start = date - dt.timedelta(days=history_days(settings))
     close = load_prices(symbols, start, date, url=url)
     if close.empty:
-        raise ValueError("no stored prices for these symbols: sync them first (Data Downloader page)")
+        raise NoStoredPrices("no stored prices for these symbols: sync them first (Data Downloader page)")
     volume = load_prices(symbols, start, date, field_name="volume", url=url) \
         if settings.min_traded_value_cr > 0 else None
     index_close = None

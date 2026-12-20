@@ -26,7 +26,7 @@ Kill switch: when today's P&L reaches -MAX_DAILY_LOSS_RS it switches on, blocks 
 of the day and, with SQUARE_OFF_ON_KILL=true, closes all open positions. kill() / unkill() switch it by hand.
 A new trading day starts with it off.
 
-Command line (until the Telegram bot of module 12 answers the buttons itself):
+Command line (when the Telegram bot is not running to answer the buttons):
     python -m marketlens.trading.order_service status
     python -m marketlens.trading.order_service confirm 12      # 12 = the signal number in the message
     python -m marketlens.trading.order_service reject 12
@@ -45,6 +45,7 @@ from marketlens import config
 from marketlens.broker.base import OrderResult, check_order
 from marketlens.broker.candles import IST, MARKET_CLOSE, MARKET_OPEN
 from marketlens.broker.paper import segment_for
+from marketlens.fmt import indian
 from marketlens.logger import get_logger, record_error
 from marketlens.utils import RateLimiter
 
@@ -124,8 +125,8 @@ def check_capital(leg: Leg, price: float | None, limit: float) -> str:
         return f"{leg.symbol}: no price, so the capital per trade cannot be checked (give the price)"
     value = leg.qty * price
     if value > limit:
-        return (f"{leg.symbol}: {leg.qty} x Rs {price:,.2f} = Rs {value:,.0f} is above "
-                f"MAX_CAPITAL_PER_TRADE_RS (Rs {limit:,.0f})")
+        return (f"{leg.symbol}: {leg.qty} x Rs {indian(price, 2)} = Rs {indian(value)} is above "
+                f"MAX_CAPITAL_PER_TRADE_RS (Rs {indian(limit)})")
     return ""
 
 
@@ -146,7 +147,7 @@ def daily_loss_hit(day_pnl: float, limit: float) -> bool:
 # Rule: today's total P&L must be above -MAX_DAILY_LOSS_RS.
 def check_daily_loss(day_pnl: float, limit: float) -> str:
     if daily_loss_hit(day_pnl, limit):
-        return (f"Daily loss limit hit: today's P&L Rs {day_pnl:,.0f} (limit Rs {limit:,.0f}). "
+        return (f"Daily loss limit hit: today's P&L Rs {indian(day_pnl)} (limit Rs {indian(limit)}). "
                 "Kill switch ON: no new orders today")
     return ""
 
@@ -154,7 +155,7 @@ def check_daily_loss(day_pnl: float, limit: float) -> str:
 # Rule: one strategy may lose at most `limit` rupees today (limit 0 = no limit).
 def check_strategy_loss(pnl: float, limit: float, name: str) -> str:
     if limit and pnl <= -abs(limit):
-        return f"Strategy '{name}' lost Rs {-pnl:,.0f} today (its limit is Rs {limit:,.0f}): no new orders for it"
+        return f"Strategy '{name}' lost Rs {indian(-pnl)} today (its limit is Rs {indian(limit)}): no new orders for it"
     return ""
 
 
@@ -485,7 +486,7 @@ class OrderService:
                reason: str = "") -> SignalResult:
         bad = [r for r in results if r.status == "REJECTED"]
         lines = "\n".join(f"- {l.side} {l.qty} {l.symbol}: {r.status}"
-                          + (f" @ {r.avg_price:,.2f}" if r.avg_price else "") + (f" ({r.message})" if r.message else "")
+                          + (f" @ {indian(r.avg_price, 2)}" if r.avg_price else "") + (f" ({r.message})" if r.message else "")
                           for l, r in zip(legs, results))
         event = order_event(results, reason)
         heading = {"sl_hit": f"🛑 SL hit, {mode.upper()} exit", "order_rejected": f"⚠️ {mode.upper()} order rejected",
@@ -564,7 +565,7 @@ class OrderService:
 
     # The daily loss limit was hit: switch the kill switch on, tell you and close everything if you chose so.
     def trip_kill_switch(self, day_pnl: float, mode: str, now: dt.datetime):
-        reason = f"daily loss Rs {-day_pnl:,.0f} reached MAX_DAILY_LOSS_RS Rs {config.MAX_DAILY_LOSS_RS:,.0f}"
+        reason = f"daily loss Rs {indian(-day_pnl)} reached MAX_DAILY_LOSS_RS Rs {indian(config.MAX_DAILY_LOSS_RS)}"
         self.kill(reason, square_off=config.SQUARE_OFF_ON_KILL, mode=mode, now=now)
 
     # Switch the kill switch on by hand (or from the loss limit); square_off=True closes every open position.
@@ -813,7 +814,7 @@ def main(argv: list[str] | None = None) -> int:
         print("Kill switch OFF")
     active, why = kill_switch_status(config.TRADING_MODE, service.now())
     print(f"Mode {config.TRADING_MODE}, AUTO_TRADE={config.AUTO_TRADE}, kill switch "
-          f"{'ON (' + why + ')' if active else 'off'}, daily loss limit Rs {config.MAX_DAILY_LOSS_RS:,.0f}")
+          f"{'ON (' + why + ')' if active else 'off'}, daily loss limit Rs {indian(config.MAX_DAILY_LOSS_RS)}")
     return 0
 
 

@@ -62,7 +62,7 @@ export function JobBlock({ jobId, onDone, onDismiss, children }) {
 
 // "Dhan key not set": shown on the Dhan parts. blocked = DEMO_MODE is off, so they cannot run at all.
 export function KeyNotSet({ note, blocked }) {
-  if (!note) return null;
+  if (!note || !blocked) return null;                     // in DEMO mode the banner at the top says it
   return (
     <Alert className="border-warning/50 bg-warning/10">
       <KeyRound aria-hidden="true" />

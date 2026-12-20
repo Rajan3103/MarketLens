@@ -59,11 +59,11 @@ export default function ConditionGroup({ group, title, hint, options, form, edit
   return (
     <section className="space-y-3" aria-label={title}>
       <div className="flex flex-wrap items-center gap-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 sm:flex-1">
           <h3 className="font-semibold">{title}</h3>
           <p className="text-sm text-muted-foreground">{hint}</p>
         </div>
-        <ToggleGroup type="single" variant="outline" size="sm" value={form[joinKey]} aria-label={`${title}: join with`}
+        <ToggleGroup type="single" variant="outline" size="sm" className="flex-wrap" value={form[joinKey]} aria-label={`${title}: join with`}
           onValueChange={(v) => v && edit.patch({ [joinKey]: v })}>
           {options.joins.map((j) => <ToggleGroupItem key={j.id} value={j.id}>{j.label}</ToggleGroupItem>)}
         </ToggleGroup>

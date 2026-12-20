@@ -1,5 +1,5 @@
 "use client";
-// Option Simulator (module 5), the web version of dashboards/option_simulator.py: replay a stored day minute by
+// Option Simulator (module 5): replay a stored day minute by
 // minute and practise trading it with virtual money.
 //   1. Choose a day (DayCard): underlying, a calendar of stored days, expiry, start time, capital, lot size, costs.
 //      A strategy sent from the Options Backtester (?day=...&strategy=<id>) shows that day's backtest trades.
@@ -81,13 +81,7 @@ export default function OptionSimulator() {
         <ErrorBox error={info.error} title="The simulator is not available" onRetry={info.refresh} />
       ) : (
         <>
-          <DemoBanner demo={options.demo} />
-          {options.key_note && (
-            <Alert className="border-warning/50 bg-warning/10">
-              <AlertTitle>Dhan key not set</AlertTitle>
-              <AlertDescription className="text-foreground">{options.key_note}</AlertDescription>
-            </Alert>
-          )}
+          <DemoBanner demo={options.demo} note={options.key_note} />
           {sim.lost && <ErrorBox title="The session ended" message={sim.lost} />}
           {choices.strategy > 0 && <Handoff handoff={handoff} />}
           <DayCard options={options} choices={choices} choose={choose} setup={{ ...SETUP, ...setup }}

@@ -1,4 +1,4 @@
-"""Tests for marketlens/alerts/bot.py (the Telegram bot) and dashboards/telegram_panel.py (page 12).
+"""Tests for marketlens/alerts/bot.py (the Telegram bot).
 
 No network: Telegram is never called (the python-telegram-bot parts get fake Update objects) and market data
 is faked. Everything is stored in TEST_DATABASE_URL.
@@ -6,11 +6,9 @@ is faked. Everything is stored in TEST_DATABASE_URL.
 import asyncio
 import datetime as dt
 import time
-from pathlib import Path
 
 import pandas as pd
 import pytest
-from streamlit.testing.v1 import AppTest
 
 from marketlens import config
 from marketlens.alerts import bot
@@ -23,7 +21,6 @@ from marketlens.trading import monitor as mon
 from tests.test_live_runner import FWD_DAY, FakeLive, setup  # noqa: F401  (setup is a fixture)
 
 CHAT = "987654"
-PAGE = str(Path(__file__).resolve().parent.parent / "dashboards" / "telegram_panel.py")
 MARKET_TIME = dt.datetime.combine(FWD_DAY, dt.time(10, 0), IST)
 
 
@@ -250,48 +247,3 @@ def test_main_without_keys(monkeypatch, capsys):
     assert bot.main() == 1 and "TELEGRAM_BOT_TOKEN is not set" in capsys.readouterr().out
     monkeypatch.setattr(config, "TELEGRAM_BOT_TOKEN", "123:abc")
     assert bot.main() == 1 and "TELEGRAM_CHAT_ID is not set" in capsys.readouterr().out
-
-
-# ---------------------------------------------------------------- page 12
-
-@pytest.fixture
-def page_db(db_url, db_session, monkeypatch):
-    monkeypatch.setattr(config, "DATABASE_URL", db_url)       # the page uses the default database
-    return db_url
-
-
-# Bot status, test message (skipped without keys), notification switches, alerts and history.
-def test_panel(page_db, monkeypatch):
-    at = AppTest.from_file(PAGE, default_timeout=60).run()
-    assert not at.exception
-    assert any("Not started" in m.value for m in at.markdown)
-    at.button(key="tg_test").click().run()
-    assert "Not sent (skipped)" in at.error[0].value
-
-    at.checkbox(key="tg_on_errors").uncheck()                  # a form: the change counts when Save is pressed
-    at.button(key="FormSubmitter:tg_settings-💾 Save").click().run()
-    assert telegram.notification_settings(page_db)["errors"] is False
-
-    at.text_input(key="pa_symbol").input("RELIANCE").run()
-    at.selectbox(key="pa_condition").select("BELOW").run()
-    at.number_input(key="pa_target").set_value(1500.0).run()
-    at.button(key="pa_add").click().run()
-    assert at.success[-1].value.startswith("Alert #")
-    assert pa.list_alerts(url=page_db)["description"].tolist() == ["RELIANCE price below 1,500.00"]
-
-    monkeypatch.setattr(pa, "latest_quotes", lambda symbols: {"RELIANCE": (1_480.0, 1_510.0)})
-    at.button(key="pa_check").click().run()
-    assert "1 alert(s) triggered" in at.success[-1].value
-    assert not pa.list_alerts(url=page_db)["is_active"].iloc[0]
-
-    at.button(key="pa_delete").click().run()
-    assert pa.list_alerts(url=page_db).empty
-    history = at.dataframe[-1].value
-    assert {"test", "price_alert"} <= set(history["event"])
-
-
-# The page explains itself when the database is down.
-def test_panel_without_database(monkeypatch):
-    monkeypatch.setattr("marketlens.db.connection_status", lambda url=None: (False, "not running"))
-    at = AppTest.from_file(PAGE, default_timeout=60).run()
-    assert not at.exception and "database is not connected" in at.error[0].value

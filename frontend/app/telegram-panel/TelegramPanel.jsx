@@ -1,5 +1,5 @@
 "use client";
-// Telegram Bot Control Panel (module 12), the web version of dashboards/telegram_panel.py: four tabs
+// Telegram Bot Control Panel (module 12): four tabs
 // (?tab=status|notifications|alerts|history). Data: /api/telegram/... The bot token and chat ID never reach the
 // browser; the API only says whether they are set.
 import { Bell, Bot, ChartLine, KeyRound, MessageCircle, ScrollText } from "lucide-react";

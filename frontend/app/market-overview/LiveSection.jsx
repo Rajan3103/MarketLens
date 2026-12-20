@@ -8,14 +8,16 @@ import { useCallback } from "react";
 
 import DataTable from "@/components/DataTable";
 import ErrorBox from "@/components/ErrorBox";
-import Loading from "@/components/Loading";
 import MetricCard from "@/components/MetricCard";
+import MetricGrid from "@/components/MetricGrid";
 import ProgressBar from "@/components/ProgressBar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber, formatPct, isEmpty } from "@/lib/format";
 import { useApi } from "@/lib/queries";
 
+const INDEX_NAMES = ["NIFTY 50", "BANK NIFTY", "FIN NIFTY", "SENSEX", "INDIA VIX"];
 const MOVER_COLUMNS = [
   { key: "symbol", label: "Stock", kind: "text", render: (r) => <span title={r.name}>{r.symbol}</span> },
   { key: "last", label: "Price", kind: "number" },
@@ -91,6 +93,22 @@ function MoversCard({ title, icon: Icon, tone, rows, emptyText }) {
   );
 }
 
+// Grey shapes as tall as the real tiles, breadth card and tables, so the page below does not jump when prices arrive.
+export function LivePlaceholder() {
+  return (
+    <section className="space-y-4" role="status" aria-label="Fetching prices…">
+      <MetricGrid columns={5}>
+        {INDEX_NAMES.map((name) => <Skeleton key={name} className="h-[5.6rem] rounded-xl sm:h-26" />)}
+      </MetricGrid>
+      <Skeleton className="h-8 w-full sm:h-4" />
+      <Skeleton className="h-[15.1rem] rounded-xl sm:h-[10.4rem]" />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <Skeleton className="h-[23rem] rounded-xl max-sm:h-[24.5rem]" /><Skeleton className="h-[23rem] rounded-xl max-sm:h-[24.5rem]" />
+      </div>
+    </section>
+  );
+}
+
 export default function LiveSection({ open }) {
   const { data, isError, error, refresh, loading } = useApi("market/snapshot", { refreshSeconds: open ? 60 : 0 });
   const snap = data?.snapshot;
@@ -101,7 +119,7 @@ export default function LiveSection({ open }) {
   }, [refresh]);
 
   if (isError && !data) return <ErrorBox error={error} onRetry={refresh} title="Prices not available" />;
-  if (!data) return <Loading variant="cards" text="Fetching prices…" />;
+  if (!data) return <LivePlaceholder />;
 
   return (
     <section className="space-y-4" aria-label="Indices, breadth and movers">
@@ -115,11 +133,12 @@ export default function LiveSection({ open }) {
       )}
       {!snap && !data.job_id && <ErrorBox message="No snapshot yet." onRetry={refresh} />}
 
+      {!snap && data.job_id && <LivePlaceholder />}
       {snap && (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-5">
+          <MetricGrid columns={5}>
             {snap.indices.map((card) => <IndexTile key={card.symbol} card={card} />)}
-          </div>
+          </MetricGrid>
           <p className="text-xs text-muted-foreground">
             Source: {snap.source} · fetched {snap.as_of_text}.{snap.key_note ? ` ${snap.key_note}` : ""}
           </p>

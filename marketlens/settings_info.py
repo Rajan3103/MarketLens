@@ -1,4 +1,4 @@
-"""What the Settings & Status page shows, worked out once for Streamlit and the web API (no Streamlit here).
+"""What the Settings & Status page shows, for the web API.
 
     page_messages()        warnings: no password, AUTO_TRADE on, a short webhook secret, keys missing
     trading_mode_message() the PAPER / LIVE banner text
@@ -16,6 +16,7 @@ from pathlib import Path
 
 from marketlens import config
 from marketlens.broker.candles import IST
+from marketlens.fmt import indian
 
 INTRO = ("Keys are read from the .env file on this computer. .env is listed in .gitignore, so it is never uploaded "
          "to GitHub. Copy .env.example to .env to start, and restart the app after editing it.")
@@ -91,9 +92,9 @@ def page_messages() -> list[dict]:
 def other_settings() -> list[dict]:
     values = {
         "TRADING_MODE": config.TRADING_MODE,
-        "PAPER_CAPITAL": f"Rs {config.PAPER_CAPITAL:,.0f}",
+        "PAPER_CAPITAL": f"Rs {indian(config.PAPER_CAPITAL)}",
         "AUTO_TRADE": config.AUTO_TRADE,
-        "MAX_DAILY_LOSS_RS": f"Rs {config.MAX_DAILY_LOSS_RS:,.0f}",
+        "MAX_DAILY_LOSS_RS": f"Rs {indian(config.MAX_DAILY_LOSS_RS)}",
         "MAX_ORDERS_PER_SECOND": config.MAX_ORDERS_PER_SECOND,
         "MAX_OPEN_POSITIONS": config.MAX_OPEN_POSITIONS,
         "DEMO_MODE": config.DEMO_MODE,

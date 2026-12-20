@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 export default function ErrorBox({ error, message, onRetry, title = "Something went wrong" }) {
   const text = message || error?.message || String(error || "Something went wrong.");
   return (
-    <Alert variant="destructive">
+    <Alert variant="destructive" data-testid="error-box">
       <TriangleAlert aria-hidden="true" />
       <AlertTitle>{title}</AlertTitle>
       <AlertDescription>

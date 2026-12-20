@@ -56,7 +56,7 @@ function Tiles() {
     liveFailed && `Strategies and today's P&L are not shown: ${liveFailed}`].filter(Boolean);
   return (
     <section aria-label="Today at a glance" className="space-y-2">
-      <MetricGrid columns={6}>
+      <MetricGrid columns={5}>
         {!index.failed && INDEX_TILES.map(([symbol, name]) => {
           const card = index.cards.find((c) => c.symbol === symbol);
           if (index.loading) return <MetricCard key={symbol} label={name} loading />;

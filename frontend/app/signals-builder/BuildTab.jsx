@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import BacktestResults from "@/components/BacktestResults";
 import CostFields from "@/components/CostFields";
 import DateRangeField from "@/components/DateRangeField";
+import DownloadButton from "@/components/DownloadButton";
 import EmptyState from "@/components/EmptyState";
 import ErrorBox from "@/components/ErrorBox";
 import FormField from "@/components/FormField";
@@ -212,9 +213,12 @@ export default function BuildTab({ options, edit, check }) {
       {jobId && <ProgressBar jobId={jobId} />}
       {result ? (
         <div className="min-w-0 space-y-4">
-          <p className="text-sm text-muted-foreground">
-            Data: {result.source || "?"} · {formatInt(result.candle_count)} candles · rules: {result.rules}
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="min-w-0 flex-1 text-sm text-muted-foreground">
+              Data: {result.source || "?"} · {formatInt(result.candle_count)} candles · rules: {result.rules}
+            </p>
+            {result.report_file && <DownloadButton path={`signals/reports/${result.report_file}`} formats={["xlsx"]} />}
+          </div>
           <SignalChart r={result} />
           <p className="text-xs text-muted-foreground">▲ below the candle = buy, ▼ above = sell; “In” opens the trade, “Out” closes it (and why); the
             lines are the indicators the rules use.</p>

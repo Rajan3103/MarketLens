@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 
 from marketlens import config
 from marketlens.broker.candles import IST
+from marketlens.fmt import indian
 from marketlens.logger import get_logger, record_error
 
 log = get_logger(__name__)
@@ -59,7 +60,7 @@ class Reply:
 def rs(value) -> str:
     if value is None:
         return "-"
-    return f"{'-' if value < 0 else ''}Rs {abs(float(value)):,.0f}"
+    return f"{'-' if value < 0 else ''}Rs {indian(abs(float(value)))}"
 
 
 class BotCore:
@@ -160,7 +161,7 @@ class BotCore:
         table, note = mon.open_positions(url=self.url)
         if table.empty:
             return Reply(f"No open positions. ({note})")
-        lines = [f"{r.symbol} {int(r.qty):+d} @ {r.avg_price:,.2f} · open {rs(r.unrealized_pnl)} ({r.strategy})"
+        lines = [f"{r.symbol} {int(r.qty):+d} @ {indian(r.avg_price, 2)} · open {rs(r.unrealized_pnl)} ({r.strategy})"
                  for r in table.head(MAX_LINES).itertuples()]
         return Reply(f"📂 Open positions ({len(table)}):\n" + "\n".join(lines) + f"\n{note}")
 
@@ -236,7 +237,7 @@ class BotCore:
         table = list_alerts(active_only=True, url=self.url)
         if table.empty:
             return Reply("No active price alerts. Add one: /addalert NIFTY above 25500")
-        lines = [f"#{a.id} {a.description}" + (f" (last {a.last_value:,.2f})" if a.last_value == a.last_value
+        lines = [f"#{a.id} {a.description}" + (f" (last {indian(a.last_value, 2)})" if a.last_value == a.last_value
                                                  and a.last_value is not None else "") for a in table.itertuples()]
         return Reply("🔔 Active price alerts:\n" + "\n".join(lines) + "\n\n/delalert ID to delete")
 

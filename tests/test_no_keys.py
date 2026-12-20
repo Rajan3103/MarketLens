@@ -1,24 +1,20 @@
-"""Everything must work with NO keys (rule 1): every Streamlit page and every API route, with DEMO_MODE=true,
-no Dhan / Telegram / webhook keys and no dashboard password. Pages may show DEMO data or a 'key not set'
-message, but never crash; API routes may answer 4xx with a readable message, but never 500.
+"""Everything must work with NO keys (rule 1): every API route, with DEMO_MODE=true, no Dhan / Telegram /
+webhook keys and no dashboard password. A route may answer 4xx with a readable message, but never 500. The web
+pages are opened without keys by the browser tests (frontend/tests/smoke.spec.js).
 
 Runs on TEST_DATABASE_URL (skipped without it); yfinance is replaced by made-up prices, so there is no internet.
 """
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 import yfinance
 from fastapi.testclient import TestClient
-from streamlit.testing.v1 import AppTest
 
 from marketlens import config
 from marketlens.api import jobs as api_jobs
 from marketlens.api import main as api_main
 from tests.test_api import fake_prices
 
-ROOT = Path(__file__).resolve().parent.parent
-PAGES = sorted(p.name for p in (ROOT / "dashboards").glob("*.py"))
 NO_KEYS = {"DHAN_CLIENT_ID": "", "DHAN_ACCESS_TOKEN": "", "DHAN_API_KEY": "", "DHAN_API_SECRET": "",
            "TELEGRAM_BOT_TOKEN": "", "TELEGRAM_CHAT_ID": "", "WEBHOOK_SECRET": "", "DASHBOARD_PASSWORD": "",
            "DEMO_MODE": True, "TRADING_MODE": "paper"}
@@ -47,13 +43,6 @@ class RunNow:
         self.target(*self.args)
 
 
-# Every Streamlit page opens without an error.
-@pytest.mark.parametrize("page", PAGES)
-def test_streamlit_page_without_keys(no_keys, page):
-    at = AppTest.from_file(str(ROOT / "dashboards" / page), default_timeout=120).run()
-    assert not at.exception, f"{page}: {[e.value for e in at.exception]}"
-
-
 # Every GET route answers without a server error (4xx with a message is fine, e.g. 'not found').
 GET_ROUTES = [
     "/api/health", "/health", "/api/settings/status", "/api/settings/other", "/api/settings/backups",
@@ -69,6 +58,7 @@ GET_ROUTES = [
     "/api/simulator/handoff?strategy=9999", "/api/simulator/live/no-such-session", "/api/simulator/past",
     "/api/simulator/past/9999/orders",
     "/api/signals/options", "/api/signals/strategies", "/api/signals/strategies/9999", "/api/signals/webhook",
+    "/api/signals/reports/no-such-report.xlsx",
     "/api/forward/options", "/api/forward/strategies", "/api/forward/opened/9999", "/api/forward/status/9999",
     "/api/downloader/status", "/api/downloader/chain", "/api/downloader/chain/download?expiry=2020-01-01",
     "/api/downloader/expired/info?start=2026-01-01&end=2026-01-05",

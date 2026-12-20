@@ -26,7 +26,7 @@ def summary_table(result: BacktestResult) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["Metric", "Value"])
 
 
-# All four sheets in one Excel file (bytes, ready for st.download_button).
+# All four sheets in one Excel file (bytes, ready to save or send).
 def export_excel(result: BacktestResult) -> bytes:
     return to_excel_bytes({"Summary": summary_table(result), "Trades": result.trades_frame(),
                            "Daily P&L": result.daily_frame(), "Monthly P&L": monthly_table(result)})

@@ -104,6 +104,7 @@ def test_home_rows():
     rows = home.module_rows()
     assert [r["number"] for r in rows] == list(range(1, 13))
     assert rows[1]["group"] == "Market & data" and rows[11]["group"] == "Control centre"
+    assert {r["status"] for r in rows} == {"Ready"}                  # nothing is still being built
 
 
 # ---------------------------------------------------------------- routes, database down, no keys
@@ -119,7 +120,7 @@ def test_status_no_keys(client):
     assert body["messages"][0]["text"].startswith("DASHBOARD_PASSWORD is empty")
 
 
-# Other settings: the same names as the Streamlit page, the database password hidden.
+# Other settings: their .env names, the database password hidden.
 def test_other_settings(client, monkeypatch):
     monkeypatch.setattr(config, "DATABASE_URL", f"postgresql+psycopg://marketlens:{DB_PASSWORD}@db.local:5432/ml")
     answer = client.get("/api/settings/other")
@@ -191,6 +192,18 @@ def test_scheduler_jobs_with_runs(db_client):
     assert next(j for j in body["jobs"] if j["id"] == "backup")["status"] == "never run"
 
 
+# A new database: all 10 jobs say "never run" and the scheduler was never started; a job run with "Run now" shows ok.
+def test_scheduler_never_started(db_client, monkeypatch):
+    from marketlens.alerts import price_alerts
+    monkeypatch.setattr(price_alerts, "check_alerts", lambda url, now: [])
+    monkeypatch.setattr(settings_routes, "start_job", partial(start_job, wait=True))
+    body = db_client.get("/api/scheduler/jobs").json()
+    assert len(body["jobs"]) == 10 and {j["status"] for j in body["jobs"]} == {"never run"}
+    assert body["scheduler"]["state"] == "never"
+    job_id = db_client.post("/api/scheduler/jobs/price_alerts/run").json()["job_id"]
+    assert db_client.get(f"/api/jobs/{job_id}").json()["result"]["result"].startswith("no active alerts")
+
+
 # Run now: a background job (followed at /api/jobs/{id}) that runs the job and records the run.
 def test_run_job_now(db_client, monkeypatch):
     monkeypatch.setattr(sched.BY_ID["eod_report"], "func", lambda now, url: "report sent")
@@ -242,7 +255,7 @@ def test_no_secret_in_any_answer(monkeypatch):
             "POST /api/scheduler/jobs/eod_report/run"} <= set(walked)
 
 
-# The cost boxes: the same list as costs.COST_FIELDS, so the web form matches Streamlit's.
+# The cost boxes: the same list as costs.COST_FIELDS, so every page shows the same boxes.
 def test_cost_fields_route(client):
     from marketlens.costs import COST_FIELDS
     fields = client.get("/api/settings/cost-fields").json()["fields"]

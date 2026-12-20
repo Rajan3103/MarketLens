@@ -1,7 +1,7 @@
 """TestClient tests for marketlens/api/routes/forward.py (Forward Test / Paper Trading, module 6).
 
-No process is ever started and no database is needed: the forward-test functions are replaced (as in
-test_forward_page.py) and background jobs run at once. The engine itself is tested in test_forward.py.
+No process is ever started and no database is needed: the forward-test functions are replaced
+and background jobs run at once. The engine itself is tested in test_forward.py.
 """
 import datetime as dt
 
@@ -85,6 +85,10 @@ def test_strategies(client, monkeypatch):
     assert body["db"] and body["has_demo"] is False
     assert body["rows"][0]["label"] == "920 straddle (options, NIFTY)"
 
+    monkeypatch.setattr(fw, "list_strategies", lambda url=None: STRATEGIES.iloc[0:0])
+    empty = client.get("/api/forward/strategies").json()                  # no strategies yet: an empty list, no error
+    assert empty["db"] is True and empty["rows"] == []
+
     def down(url=None):
         raise OSError("connection refused")
     monkeypatch.setattr(fw, "list_strategies", down)
@@ -162,6 +166,9 @@ def test_save_indicator(client):
     assert body["id"] == 12 and body["text"] == "Saved 'RSI SBIN' (id 12). Pick it in the Run tab."
     name, s = client.seen["saved"][0]
     assert (name, s.symbol, s.rule, s.timeframe, s.rsi_buy, s.rsi_sell) == ("RSI SBIN", "SBIN", "rsi", 15, 25, 75)
+    client.post("/api/forward/indicator", json={"name": "EMA", "symbol": "reliance"})   # the rest = the form's defaults
+    s = client.seen["saved"][1][1]
+    assert (s.symbol, s.rule, s.qty) == ("RELIANCE", "ema_cross", 10)
     bad = client.post("/api/forward/indicator", json={"name": "x", "symbol": "SBIN", "fast": 20, "slow": 10})
     assert bad.status_code == 400 and "slow EMA" in bad.json()["error"]
     assert client.post("/api/forward/indicator", json={"name": "x", "symbol": "SBIN", "timeframe": 7}).status_code == 400

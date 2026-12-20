@@ -40,6 +40,7 @@ from marketlens.backtest import options_bt as ob
 from marketlens.broker.candles import IST
 from marketlens.broker.paper import PaperBroker
 from marketlens.costs import CostSettings, to_paise
+from marketlens.fmt import indian
 from marketlens.logger import get_logger, record_error
 from marketlens.signals.indicators import ema, rsi
 
@@ -416,7 +417,7 @@ class ForwardRunner:
         from marketlens.trading.order_service import order_event
         event = order_event([result], reason)
         icon = {"sl_hit": "🛑 SL hit", "order_rejected": "⚠️ Rejected", "order_filled": "📝 Filled"}.get(event, "📝 Placed")
-        price = f" @ {result.avg_price:,.2f}" if getattr(result, "avg_price", None) else ""
+        price = f" @ {indian(result.avg_price, 2)}" if getattr(result, "avg_price", None) else ""
         why = f" - {reason}" if reason and "|" not in reason else ""
         notify(f"{icon} (forward test, paper) {self.name}: {side} {qty} {symbol}{price}{why}"
                + (f" ({result.message})" if result.status == "REJECTED" and result.message else ""),
@@ -596,7 +597,7 @@ class ForwardRunner:
                 order("SELL", s.qty, "SIGNAL")
             held = self.broker.positions.get((s.symbol, s.product))
             state = "in_trade" if held and held.is_open else "waiting"
-            message = f"Last candle {last_ts}: {signal or 'no signal'}; price {price:,.2f}."
+            message = f"Last candle {last_ts}: {signal or 'no signal'}; price {indian(price, 2)}."
         held = self.broker.positions.get((s.symbol, s.product))
         legs = ([{"symbol": s.symbol, "qty": held.qty, "avg_price": held.avg_price, "ltp": held.ltp,
                   "pnl": held.unrealized}] if held and held.is_open else [])

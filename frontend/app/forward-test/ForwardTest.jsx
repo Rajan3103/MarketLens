@@ -1,5 +1,5 @@
 "use client";
-// Forward Test / Paper Trading (module 6), the web version of dashboards/forward_test.py: run a saved strategy on
+// Forward Test / Paper Trading (module 6): run a saved strategy on
 // today's market every minute with virtual money, as a background process that keeps going when the browser closes.
 //   PAPER banner (always virtual money), DEMO banner and "Dhan key not set" card,
 //   a card for a strategy sent here with ?strategy=<id> (from the Options Backtester or the Strategy Library),
@@ -69,13 +69,7 @@ export default function ForwardTest() {
             <AlertTitle className="text-paper">PAPER: virtual money only</AlertTitle>
             <AlertDescription className="text-foreground">{options.paper}</AlertDescription>
           </Alert>
-          <DemoBanner demo={options.demo} />
-          {options.key_note && (
-            <Alert className="border-warning/50 bg-warning/10">
-              <AlertTitle>Dhan key not set</AlertTitle>
-              <AlertDescription className="text-foreground">{options.key_note}</AlertDescription>
-            </Alert>
-          )}
+          <DemoBanner demo={options.demo} note={options.key_note} />
           {choices.strategy > 0 && <Opened id={choices.strategy} />}
           <Tabs tabs={[
             { id: "run", label: "Run", icon: Play, content: (

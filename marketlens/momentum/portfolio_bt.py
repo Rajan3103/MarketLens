@@ -28,6 +28,7 @@ import pandas as pd
 from marketlens.backtest.engine import BacktestResult, rebase
 from marketlens.backtest.metrics import compute_metrics
 from marketlens.costs import CostSettings, to_paise
+from marketlens.fmt import indian
 from marketlens.logger import get_logger
 from marketlens.momentum.portfolio import (Portfolio, TaxSettings, curve_metrics, liquidation_value,
                                            rebalance_days, rebalance_to, yearly_returns)
@@ -257,7 +258,7 @@ def repair_data(data: StockData) -> StockData:
         scaled, _, scale_fixes = repair_scale_errors(series.to_frame(name))
         smooth, spike_fixes = remove_spikes(scaled[name])
         data.fixes += [{**f, "kind": "x10 / x100 error"} for f in scale_fixes]
-        data.fixes += [{"symbol": name, "date": f["date"], "factor": None, "kind": f"bad print {f['bad']:,.2f}"}
+        data.fixes += [{"symbol": name, "date": f["date"], "factor": None, "kind": f"bad print {indian(f['bad'], 2)}"}
                        for f in spike_fixes]
         return smooth
 

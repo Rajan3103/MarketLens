@@ -39,11 +39,10 @@ export const GROUPS = [
         num: 3, title: "Historical Data Downloader", href: "/options-downloader", icon: "Download", web: "ready",
         description: "Download option-chain snapshots, expired options and price history into PostgreSQL.",
         keywords: ["download", "history", "candles", "expired", "dhan", "data"],
-        tabs: [{ id: "snapshots", label: "Chain snapshots", keywords: ["option chain"] },
+        tabs: [{ id: "chain", label: "Latest option chain", keywords: ["option chain", "snapshot"] },
           { id: "expired", label: "Expired options", keywords: ["1 minute", "atm"] },
-          { id: "prices", label: "Daily prices", keywords: ["stocks", "etf", "yfinance"] },
-          { id: "intraday", label: "Intraday candles", keywords: ["dhan", "minute"] },
-          { id: "stored", label: "What is stored", keywords: ["database", "coverage"] }],
+          { id: "prices", label: "Stocks, ETFs & indices", keywords: ["daily prices", "yfinance"] },
+          { id: "intraday", label: "Intraday candles", keywords: ["dhan", "minute"] }],
         planned: ["Expired options, 1-minute, ATM ± 10 strikes", "Stocks, ETFs and indices daily prices",
           "Dhan intraday candles", "What is stored, with resume for long downloads"],
       },
@@ -56,8 +55,7 @@ export const GROUPS = [
         num: 4, title: "Options Backtester", href: "/options-backtester", icon: "FlaskConical", web: "ready",
         description: "Backtest multi-leg option strategies minute by minute on stored data.",
         keywords: ["backtest", "straddle", "legs", "sl", "target", "trailing", "re-entry"],
-        tabs: [{ id: "build", label: "Strategy and rules", keywords: ["legs", "sl", "target"] },
-          { id: "results", label: "Results", keywords: ["equity", "drawdown", "trades"] }],
+        tabs: [],
         planned: ["Strikes by ATM ± N, premium or delta; SL, target, trailing, re-entry per leg",
           "Range breakout entry and overall M2M rules", "Equity curve, drawdown, day / month heatmaps",
           "Trade list with exit reasons, Excel report"],
@@ -74,7 +72,9 @@ export const GROUPS = [
         num: 6, title: "Forward Test / Paper Trading", href: "/forward-test", icon: "NotebookPen", web: "ready",
         description: "Run a saved strategy on today's market with virtual money.",
         keywords: ["paper", "forward", "virtual"],
-        tabs: [],
+        tabs: [{ id: "run", label: "Run", keywords: ["start", "stop"] },
+          { id: "history", label: "History vs backtest", keywords: ["days"] },
+          { id: "quick", label: "Quick indicator strategy", keywords: ["ema", "rsi"] }],
         planned: ["Start / stop the background forward test", "Status, open legs and today's trades",
           "Day-by-day results next to the backtest"],
       },
@@ -87,8 +87,7 @@ export const GROUPS = [
         num: 7, title: "Signals & Indicator Strategy Builder", href: "/signals-builder", icon: "Ruler", web: "ready",
         description: "Indicator rules without code, backtest, scanner, Pine Script export and webhook alerts.",
         keywords: ["rsi", "macd", "ema", "sma", "supertrend", "indicator", "signals"],
-        tabs: [{ id: "rules", label: "Rules", keywords: ["conditions", "and", "or"] },
-          { id: "backtest", label: "Backtest", keywords: ["markers"] },
+        tabs: [{ id: "build", label: "Build & backtest", keywords: ["rules", "conditions", "indicator"] },
           { id: "scanner", label: "Scanner", keywords: ["scan", "watchlist"] },
           { id: "pine", label: "Pine Script", keywords: ["tradingview", "export"] },
           { id: "webhook", label: "Webhook alerts", keywords: ["chartink", "tradingview", "url"] }],
@@ -111,7 +110,7 @@ export const GROUPS = [
         description: "Top-K ETF rotation after costs and capital gains tax, against Nifty 50.",
         keywords: ["etf", "rotation", "niftybees", "goldbees"],
         tabs: [{ id: "backtest", label: "Backtest", keywords: ["run"] },
-          { id: "check", label: "Check a claimed return", keywords: ["claim", "verify"] },
+          { id: "claim", label: "Check a claim", keywords: ["claim", "verify"] },
           { id: "sweep", label: "Parameter sweep", keywords: ["sweep", "optimise", "grid"] },
           { id: "signal", label: "Current signal", keywords: ["month end", "buy"] }],
         planned: ["Pick ETFs, top K, lookbacks and rebalance frequency", "Costs and Indian capital gains tax",
@@ -188,4 +187,20 @@ export function paletteEntries() {
       title: `${p.title} › ${t.label}`, group: p.group, icon: p.icon, keywords: [...(t.keywords || []), t.id, ...(p.keywords || [])],
       soon: p.web === "soon" })),
   ]);
+}
+
+// How well an entry fits what was typed, 0 (hidden) to 1: every typed word must be in its title or search words.
+// A word that starts a word of the title counts most, so "etf sweep" finds the ETF page's sweep tab first.
+export function paletteScore(title, search, keywords = []) {
+  const name = title.toLowerCase();
+  const extra = keywords.join(" ").toLowerCase();
+  const typed = search.toLowerCase().split(/\s+/).filter(Boolean);
+  let points = 0;
+  for (const word of typed) {
+    if (name.split(/[^a-z0-9&]+/).some((part) => part.startsWith(word))) points += 1;
+    else if (extra.split(" ").some((part) => part.startsWith(word))) points += 0.7;
+    else if (`${name} ${extra}`.includes(word)) points += 0.4;
+    else return 0;
+  }
+  return typed.length ? points / typed.length : 1;
 }

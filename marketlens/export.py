@@ -7,6 +7,8 @@ import io
 
 import pandas as pd
 
+from marketlens.fmt import indian
+
 EXCEL_MAX_ROWS = 1_048_575   # one row is the header
 
 
@@ -34,8 +36,8 @@ def to_excel_bytes(tables, index: bool = False) -> bytes:
     # Check sizes first: stopping half-way through writing would leave a broken file
     for name, df in tables.items():
         if len(df) > EXCEL_MAX_ROWS:
-            raise ValueError(f"'{name}' has {len(df):,} rows; Excel holds at most "
-                             f"{EXCEL_MAX_ROWS:,}. Use the CSV download instead.")
+            raise ValueError(f"'{name}' has {indian(len(df))} rows; Excel holds at most "
+                             f"{indian(EXCEL_MAX_ROWS)}. Use the CSV download instead.")
     buffer = io.BytesIO()
     with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
         for name, df in tables.items():

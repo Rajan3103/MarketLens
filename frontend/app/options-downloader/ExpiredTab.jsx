@@ -22,6 +22,7 @@ import FormField from "@/components/FormField";
 import HistoricalNote from "@/components/HistoricalNote";
 import Loading from "@/components/Loading";
 import MetricCard from "@/components/MetricCard";
+import MetricGrid from "@/components/MetricGrid";
 import PlotlyChart from "@/components/PlotlyChart";
 import SelectField from "@/components/SelectField";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -198,11 +199,11 @@ function PreviewCard({ choices, choose, range, info, jobs }) {
                     <AlertDescription className="text-foreground">These stored bars are DEMO data.</AlertDescription>
                   </Alert>
                 )}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <MetricGrid columns={3}>
                   <MetricCard label="Expiry" value={p.expiry ? formatDate(p.expiry) : "–"} />
                   <MetricCard label="Strikes" value={String(p.strikes)} />
                   <MetricCard label={`${p.interval}-min bars`} value={formatInt(p.bars)} />
-                </div>
+                </MetricGrid>
                 {p.chart && <DayChart chart={p.chart} />}
                 <DataTable rows={p.rows} pageSize={50} downloadName={`${p.file_name}_first_${p.shown}`}
                   title={`First ${formatInt(p.shown)} of ${formatInt(p.bars)} rows`} columns={[

@@ -17,6 +17,7 @@ import EquityChart from "@/components/EquityChart";
 import FormField from "@/components/FormField";
 import HistoricalNote from "@/components/HistoricalNote";
 import MetricCard from "@/components/MetricCard";
+import MetricGrid from "@/components/MetricGrid";
 import PlotlyChart from "@/components/PlotlyChart";
 import ProgressBar from "@/components/ProgressBar";
 import Tabs from "@/components/Tabs";
@@ -25,7 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { apiPost } from "@/lib/api";
-import { formatNumber, formatPct, formatRs, isEmpty } from "@/lib/format";
+import { formatDate, formatNumber, formatPct, formatRs, isEmpty } from "@/lib/format";
 import { useApiMutation, useJob } from "@/lib/queries";
 import useStoredState from "@/lib/useStoredState";
 
@@ -33,9 +34,10 @@ import useStoredState from "@/lib/useStoredState";
 function autoColumns(rows, order) {
   if (!rows?.length) return [];
   return (order?.length ? order : Object.keys(rows[0])).map((key, i) => {
-    if (i === 0) return { key, label: key };              // the row name (Measure, Year, ETF, …) as plain text
+    if (i === 0) return { key, label: key, kind: /^\d{4}-\d{2}-\d{2}$/.test(rows[0][key]) ? "date" : "text" };              // the row name (Measure, Year, ETF, …) as plain text
     const sample = rows.find((r) => r[key] !== null && r[key] !== undefined)?.[key];
-    return { key, label: key, kind: typeof sample === "number" ? "number" : "text" };
+    const kind = typeof sample === "number" ? "number" : /^\d{4}-\d{2}-\d{2}$/.test(sample) ? "date" : "text";
+    return { key, label: key, kind };
   });
 }
 
@@ -49,7 +51,7 @@ function pointsText(value) {
 function Tiles({ s }) {
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+      <MetricGrid columns={5}>
         <MetricCard label="Final value" value={formatRs(s.final_value, 0)} change={s.total_return_pct} />
         <MetricCard label="CAGR" value={formatPct(s.cagr_pct)} change={s.cagr_vs_benchmark ?? undefined}
           changeText={pointsText(s.cagr_vs_benchmark)} />
@@ -58,16 +60,16 @@ function Tiles({ s }) {
         <MetricCard label="Sharpe" value={isEmpty(s.sharpe) ? "–" : formatNumber(s.sharpe, 2)} />
         <MetricCard label="If all sold at the end" value={formatRs(s.liquidation_value, 0)}
           help="After the exit costs and the capital gains tax on selling everything on the last day" />
-      </div>
+      </MetricGrid>
       {!isEmpty(s.benchmark_max_drawdown_pct) && (
         <p className="num text-xs text-muted-foreground">Nifty 50 max drawdown over the same days: {formatPct(s.benchmark_max_drawdown_pct)}</p>
       )}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <MetricGrid columns={4}>
         <MetricCard label="Brokerage, taxes and DP" value={formatRs(s.charges, 0)} />
         <MetricCard label="Slippage" value={formatRs(s.slippage, 0)} />
         <MetricCard label="Capital gains tax paid" value={formatRs(s.tax_paid, 0)} />
         <MetricCard label="Tax still due if sold" value={formatRs(s.exit_tax, 0)} />
-      </div>
+      </MetricGrid>
     </div>
   );
 }
@@ -146,7 +148,7 @@ function Result({ r, settings, sameSettings, ranKnown, openedName }) {
       <Tabs param="view" tabs={[
         { id: "holdings", label: "Holdings now and rebalances", icon: Briefcase, content: (
           <div className="space-y-4">
-            <DataTable title={`Holdings on ${r.end}`} columns={autoColumns(r.holdings, r.columns?.holdings)} rows={r.holdings}
+            <DataTable title={`Holdings on ${formatDate(r.end)}`} columns={autoColumns(r.holdings, r.columns?.holdings)} rows={r.holdings}
               searchable={false} downloadName="etf-holdings" rowKey={(row) => row.ETF} />
             <DataTable title="Every rebalance (signal = ranking day, trade = next day's close)" columns={autoColumns(r.rebalances, r.columns?.rebalances)}
               rows={[...r.rebalances].reverse()} downloadName="etf-rebalances" rowKey={(row, i) => i}

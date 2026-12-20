@@ -12,6 +12,7 @@ import ErrorBox from "@/components/ErrorBox";
 import FormField from "@/components/FormField";
 import Loading from "@/components/Loading";
 import MetricCard from "@/components/MetricCard";
+import MetricGrid from "@/components/MetricGrid";
 import NumberInput, { numberProblem } from "@/components/NumberInput";
 import PlotlyChart from "@/components/PlotlyChart";
 import { formatDate, formatInt, formatNumber, formatPct, formatRs, pnlClass } from "@/lib/format";
@@ -69,9 +70,9 @@ function Result({ data }) {
       <p className="num text-sm text-muted-foreground">
         {formatDate(data.start)} to {formatDate(data.end)} · capital {formatRs(data.capital, 0)}
       </p>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <MetricGrid columns={4}>
         {tiles.map(({ tone, ...t }) => <MetricCard key={t.label} {...t} valueClassName={tone === undefined ? "" : pnlClass(tone)} />)}
-      </div>
+      </MetricGrid>
       {data.benchmark_note && <p className="text-sm text-muted-foreground">{data.benchmark_note}</p>}
       <EquityChart curves={[{ name: "Your trades", points: data.equity }, ...data.benchmarks]} drawdown={data.drawdown} />
       <PlotlyChart figure={phone ? phoneFigure(data.month_heatmap) : data.month_heatmap} />

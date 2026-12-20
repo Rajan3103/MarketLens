@@ -6,7 +6,7 @@
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 
-import DateRangeField from "@/components/DateRangeField";
+import DateRangeField, { toText } from "@/components/DateRangeField";
 import FormField from "@/components/FormField";
 import NumberInput from "@/components/NumberInput";
 import SelectField from "@/components/SelectField";
@@ -14,6 +14,7 @@ import SwitchField from "@/components/SwitchField";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { formatDate } from "@/lib/format";
 
 const LOOKBACKS = [[21, "1 month"], [63, "3 months"], [126, "6 months"], [252, "12 months"]];
 const METHOD_TEXT = { return: "% return", vol_adjusted: "Return ÷ volatility", sharpe: "Sharpe-style" };
@@ -62,14 +63,14 @@ export default function SettingsForm({ value, onChange, options }) {
         <CardDescription>Lookbacks and averages are in trading days (63 ≈ 3 months); money in Rs.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        <Section title="Universe and filters" summary={`${universeLabel} · ${v.start} to ${v.end || "last stored day"}`}>
+        <Section title="Universe and filters" summary={`${universeLabel} · ${formatDate(v.start)} to ${v.end ? formatDate(v.end) : "the last stored day"}`}>
           <SelectField id="me-universe" label="Stocks to rank" value={v.universe} onChange={(u) => set("universe", u)}
             options={(options?.universes || []).map((u) => ({ value: u.id, label: u.label }))} />
           <div className="space-y-2">
             <DateRangeField id="me-dates" label="Backtest period" value={{ from: v.start, to: v.end || "" }}
               onChange={(r) => onChange({ ...v, start: r.from || v.start, end: r.to || v.end })} />
             <SwitchField id="me-to-last" label="Up to the last stored day" checked={v.end === null}
-              onChange={(on) => set("end", on ? null : new Date().toISOString().slice(0, 10))} />
+              onChange={(on) => set("end", on ? null : toText(new Date()))} />
           </div>
           <FormField label="Momentum over" hint="Each ticked period counts the same">
             <div className="flex flex-wrap gap-x-4 gap-y-2 py-2">

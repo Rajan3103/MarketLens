@@ -15,6 +15,7 @@ import EmptyState from "@/components/EmptyState";
 import EquityChart from "@/components/EquityChart";
 import ErrorBox from "@/components/ErrorBox";
 import FormField from "@/components/FormField";
+import MetricGrid from "@/components/MetricGrid";
 import PlotlyChart from "@/components/PlotlyChart";
 import ProgressBar from "@/components/ProgressBar";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -62,9 +63,9 @@ function StatTile({ tile, benchmarkName }) {
   const tone = tile.better === null ? "text-muted-foreground" : tile.better ? "text-profit" : "text-loss";
   const mark = tile.better === null ? "" : tile.better ? "▲ better" : "▼ worse";
   return (
-    <Card className="gap-1 px-4 py-3">
-      <p className="text-sm text-muted-foreground">{tile.label}</p>
-      <p className="num text-xl font-semibold sm:text-2xl">{valueText(tile.strategy, tile.unit)}</p>
+    <Card className="gap-1 p-3 sm:p-4">
+      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{tile.label}</p>
+      <p className="num text-lg font-semibold leading-tight sm:text-2xl">{valueText(tile.strategy, tile.unit)}</p>
       <p className="num text-xs text-muted-foreground" title={benchmarkName}>Nifty 50: {valueText(tile.benchmark, tile.unit)}</p>
       <p className={`num text-xs font-medium ${tone}`}>{differenceText(tile.difference, tile.unit)} {mark}</p>
     </Card>
@@ -76,9 +77,9 @@ function Headline({ result }) {
   const curves = [{ name: "Portfolio", points: result.equity }, ...(result.benchmarks || [])];
   return (
     <div className="min-w-0 space-y-4">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+      <MetricGrid columns={5}>
         {(result.headline || []).map((t) => <StatTile key={t.key} tile={t} benchmarkName={result.benchmark_name} />)}
-      </div>
+      </MetricGrid>
       <p className="text-xs text-muted-foreground">
         Nifty 50 = {result.benchmark_name || "no benchmark stored for this period"}; difference = portfolio minus Nifty 50.
       </p>

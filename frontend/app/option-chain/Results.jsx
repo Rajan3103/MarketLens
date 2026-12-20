@@ -12,6 +12,7 @@ import FormField from "@/components/FormField";
 import HistoricalNote from "@/components/HistoricalNote";
 import Loading from "@/components/Loading";
 import MetricCard from "@/components/MetricCard";
+import MetricGrid from "@/components/MetricGrid";
 import PayoffChart from "@/components/PayoffChart";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -37,7 +38,7 @@ function Tiles({ r }) {
   const credit = r.net_premium_kind === "received";
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 2xl:grid-cols-6">
+      <MetricGrid columns={6}>
         <MetricCard label="Max profit" value={r.max_profit === null ? "Unlimited" : formatRs(r.max_profit, 0)} />
         <MetricCard label="Max loss" value={r.max_loss === null ? "Unlimited" : formatRs(r.max_loss, 0)}
           valueClassName={r.max_loss === null ? "text-loss" : ""} />
@@ -49,8 +50,8 @@ function Tiles({ r }) {
           changeText={credit ? "received (credit)" : "paid (debit)"} />
         <MetricCard label="Breakevens" value={r.breakevens.length ? r.breakevens.map((b) => formatNumber(b, 0)).join(", ") : "none"}
           help="Underlying prices where the P&L at expiry is zero" />
-      </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      </MetricGrid>
+      <MetricGrid columns={4}>
         <MetricCard label="Net delta" value={`${g.delta > 0 ? "+" : ""}${formatNumber(g.delta, 1)}`}
           help="Like holding this many units of the underlying" />
         <MetricCard label="Net gamma" value={`${g.gamma > 0 ? "+" : ""}${formatNumber(g.gamma, 3)}`}
@@ -59,7 +60,7 @@ function Tiles({ r }) {
           help="Profit (+) or loss (-) from one day passing" />
         <MetricCard label="Net vega" value={`${formatRs(g.vega, 0, true)}`}
           help="Profit / loss if IV rises by 1 percentage point" />
-      </div>
+      </MetricGrid>
     </div>
   );
 }

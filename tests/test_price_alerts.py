@@ -60,7 +60,7 @@ def test_add_list_delete(db_url, db_session):
     assert table.loc[a, "description"] == "NIFTY price above 25,500.00" and table.loc[a, "note"] == "breakout"
     assert table.loc[b, "description"] == "RELIANCE % change today below -2 %"
     assert table.loc[c, "description"] == "TCS: RSI(14) < 30" and pd.isna(table.loc[c, "target"])
-    assert table.loc[d, "description"] == "BANKNIFTY put open interest above 5,000,000"
+    assert table.loc[d, "description"] == "BANKNIFTY put open interest above 50,00,000"
     assert table.loc[e, "description"] == "NIFTY put-call ratio below 0.8"
     assert pa.delete_alert(a, url=db_url) is True and pa.delete_alert(a, url=db_url) is False
     assert a not in set(pa.list_alerts(url=db_url)["id"])

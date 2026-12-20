@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 
 import FormField from "@/components/FormField";
 import MetricCard from "@/components/MetricCard";
+import MetricGrid from "@/components/MetricGrid";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -49,7 +50,7 @@ function TimeSlider({ s, onCommit, disabled }) {
   return (
     <div className="space-y-1">
       <Slider min={s.first_minute} max={s.last_minute} step={1} value={[shown]} disabled={disabled}
-        aria-label="Replay time" aria-valuetext={minuteText(shown)}
+        aria-label="Replay time (IST)" aria-valuetext={minuteText(shown)}
         onValueChange={(v) => setDragging(v[0])}
         onValueCommit={(v) => { setDragging(null); onCommit(v[0]); }} className="py-2" />
       <div className="num flex justify-between text-xs text-muted-foreground">
@@ -109,13 +110,13 @@ export default function Player({ sim, speeds }) {
           </p>
         </CardContent>
       </Card>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <MetricGrid columns={4}>
         <MetricCard label={`${s.underlying} spot`} value={formatNumber(s.spot, 2)} help="Index points, at the last finished minute" />
         <MetricCard label="P&L (after costs)" value={formatRs(s.pnl, 0, true)} valueClassName={pnlClass(s.pnl)}
           help="Closed positions after costs plus open positions at this minute's price (after their entry costs)" />
         <MetricCard label="Open positions" value={formatInt(s.open_count)} />
         <MetricCard label="Orders" value={formatInt(s.orders)} help="Opening orders plus closing orders" />
-      </div>
+      </MetricGrid>
     </div>
   );
 }

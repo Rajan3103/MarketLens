@@ -31,6 +31,7 @@ from marketlens.api.jobs import start_job
 from marketlens.api.routes import downloader as files
 from marketlens.api.schemas import df_to_records, fig_to_json, to_json_value
 from marketlens.backtest.charts import BENCHMARK_COLOR, STRATEGY_COLOR
+from marketlens.fmt import indian
 from marketlens.logger import get_logger
 from marketlens.momentum import etf_bt as eb
 from marketlens.momentum.ranking import METHODS
@@ -146,7 +147,7 @@ def late_start_note(start: dt.date, first_etf_day: dt.date | None) -> str | None
 
 # Rupees with commas, as the explanation text needs them.
 def _rs(value) -> str:
-    return "-" if value is None or pd.isna(value) else f"Rs {value:,.0f}"
+    return "-" if value is None or pd.isna(value) else f"Rs {indian(value)}"
 
 
 # ---------------------------------------------------------------- the form

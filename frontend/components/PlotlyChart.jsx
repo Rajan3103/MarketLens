@@ -11,8 +11,10 @@ import dynamic from "next/dynamic";
 import { useTheme } from "next-themes";
 import { useMemo } from "react";
 
-import Loading from "@/components/Loading";
+import { Skeleton } from "@/components/ui/skeleton";
+import WhenVisible from "@/components/WhenVisible";
 import { readChartTheme } from "@/lib/chartTheme";
+import useMediaQuery from "@/lib/useMediaQuery";
 
 const Plot = dynamic(async () => {
   const [{ default: Plotly }, { default: createPlotlyComponent }] = await Promise.all([
@@ -20,13 +22,33 @@ const Plot = dynamic(async () => {
     import("react-plotly.js/factory"),
   ]);
   return createPlotlyComponent(Plotly);
-}, { ssr: false, loading: () => <Loading text="Loading the chart…" variant="chart" /> });
+}, { ssr: false, loading: () => <Skeleton role="status" aria-label="Loading the chart" className="absolute inset-0 rounded-lg" /> });
 
 const SCALED = new Set(["heatmap", "treemap"]);
 
+// Numbers on axes and in hover boxes the Indian way: 1,50,000 instead of Plotly's 150k.
+const LOCALE = { locale: "en-IN", locales: { "en-IN": { format: { grouping: [3, 2, 2, 2, 2, 2], thousands: ",", decimal: "." } } } };
+// Dates on axes: 05-Dec when zoomed in, Dec 2026 when zoomed out.
+const DATE_TICKS = [
+  { dtickrange: [null, 86400000], value: "%H:%M" }, { dtickrange: [86400000, "M1"], value: "%d-%b" },
+  { dtickrange: ["M1", "M12"], value: "%b %Y" }, { dtickrange: ["M12", null], value: "%Y" },
+];
+const DAY = /^\d{4}-\d{2}-\d{2}/;
+
+// What an axis shows ("date", "big" numbers or neither), from the values of its traces.
+function axisKind(data, key) {
+  const letter = key[0];
+  const name = key.replace("axis", "");
+  const values = data.filter((d) => (d[`${letter}axis`] || letter) === name).flatMap((d) => (Array.isArray(d[letter]) ? d[letter] : []));
+  if (values.some((v) => typeof v === "string")) return values.every((v) => v === null || DAY.test(v)) ? "date" : "";
+  return values.some((v) => Math.abs(v) >= (letter === "x" ? 10_000 : 1000)) ? "big" : "";      // years stay 2026
+}
+
 // The theme's look for one axis (keeps whatever the figure set itself, e.g. tick format or range).
-function themedAxis(axis = {}, t) {
-  return { gridcolor: t.border, zerolinecolor: t.border, linecolor: t.border, ...axis,
+function themedAxis(axis = {}, t, kind = "") {
+  const ticks = kind === "date" && axis.type !== "category" ? { tickformatstops: DATE_TICKS, hoverformat: "%d-%b-%Y" }
+    : kind === "big" ? { tickformat: "," } : {};
+  return { ...ticks, gridcolor: t.border, zerolinecolor: t.border, linecolor: t.border, ...axis,
     tickfont: { color: t.mutedForeground, ...(axis.tickfont || {}) },
     title: typeof axis.title === "string" ? { text: axis.title, font: { color: t.mutedForeground } }
       : { ...(axis.title || {}), font: { color: t.mutedForeground, ...(axis.title?.font || {}) } } };
@@ -70,8 +92,11 @@ function themedTrace(trace, t, zero) {
       root: { color: "rgba(0,0,0,0)", ...(trace.root || {}) },
       textfont: { color: t.foreground, ...(trace.textfont || {}) }, insidetextfont: { color: t.foreground } };
   }
-  return { ...trace, colorscale: scale, zmid: trace.zmid ?? 0, textfont: { color: t.foreground, ...(trace.textfont || {}) },
-    colorbar: { ...(trace.colorbar || {}), tickfont: { color: t.mutedForeground },
+  // a heatmap with numbers in its cells gets softer colours, so the numbers read on every cell in both themes
+  const strength = isDark(t) ? 0.6 : 0.45;
+  const cells = trace.texttemplate ? [[0, mix(t.loss, t.card, strength)], [0.5, zero], [1, mix(t.profit, t.card, strength)]] : scale;
+  return { ...trace, colorscale: cells, zmid: trace.zmid ?? 0, textfont: { color: t.foreground, ...(trace.textfont || {}) },
+    colorbar: { tickformat: ",", ...(trace.colorbar || {}), tickfont: { color: t.mutedForeground },
       title: { ...(trace.colorbar?.title || {}), font: { color: t.mutedForeground } } } };
 }
 
@@ -79,9 +104,9 @@ function themedTrace(trace, t, zero) {
 export function themeFigure(figure, t) {
   const zero = t.input;
   const layout = { ...figure.layout };
-  Object.keys(layout).filter((k) => /^[xy]axis\d*$/.test(k)).forEach((k) => { layout[k] = themedAxis(layout[k], t); });
-  if (!layout.xaxis) layout.xaxis = themedAxis({}, t);
-  if (!layout.yaxis) layout.yaxis = themedAxis({}, t);
+  Object.keys(layout).filter((k) => /^[xy]axis\d*$/.test(k)).forEach((k) => { layout[k] = themedAxis(layout[k], t, axisKind(figure.data || [], k)); });
+  if (!layout.xaxis) layout.xaxis = themedAxis({}, t, axisKind(figure.data || [], "xaxis"));
+  if (!layout.yaxis) layout.yaxis = themedAxis({}, t, axisKind(figure.data || [], "yaxis"));
   const title = typeof layout.title === "string" ? { text: layout.title } : layout.title;
   return {
     data: (figure.data || []).map((trace) => themedTrace(trace, t, zero)),
@@ -97,23 +122,38 @@ export function themeFigure(figure, t) {
   };
 }
 
+// On a phone a heatmap gives its room to the cells: no colour bar or side title (the numbers are in the cells or the
+// tap box), and "3 months + 6 months" becomes "3m + 6m".
+function forPhone({ data, layout }) {
+  if (!data.some((d) => d.type === "heatmap")) return { data, layout };
+  const short = (v) => (typeof v === "string" ? v.replace(/ months?/g, "m") : v);
+  return { data: data.map((d) => ({ ...d, showscale: false, y: Array.isArray(d.y) ? d.y.map(short) : d.y })),
+    layout: { ...layout, yaxis: { ...layout.yaxis, title: undefined }, margin: { ...(layout.margin || {}), l: 10, r: 10 } } };
+}
+
 export default function PlotlyChart({ figure, height, className = "" }) {
   const { resolvedTheme } = useTheme();
   // read the theme again whenever it changes (the colours live in CSS variables)
-  const themed = useMemo(() => (figure?.data ? themeFigure(figure, readChartTheme()) : null),
+  const phone = useMediaQuery("(max-width: 639px)");
+  const themed = useMemo(() => {
+    if (!figure?.data) return null;
+    const full = themeFigure(figure, readChartTheme());
+    return phone ? forPhone(full) : full;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- resolvedTheme is the signal to read the colours again
-    [figure, resolvedTheme]);
+  }, [figure, resolvedTheme, phone]);
   if (!themed) return null;
   const layout = { ...themed.layout, autosize: true, ...(height ? { height } : {}) };
+  const shownHeight = layout.height || 450;
   return (
     <div className={`w-full overflow-hidden rounded-xl border bg-card p-2 ${className}`}>
-      <Plot
+      <WhenVisible height={shownHeight}>{() => (
+      <div className="relative" style={{ height: shownHeight }}><Plot
         data={themed.data}
         layout={layout}
-        config={{ responsive: true, displaylogo: false, displayModeBar: false }}
+        config={{ ...LOCALE, responsive: true, displaylogo: false, displayModeBar: false }}
         useResizeHandler
-        style={{ width: "100%", height: layout.height || 450 }}
-      />
+        style={{ width: "100%", height: shownHeight }}
+      /></div>)}</WhenVisible>
     </div>
   );
 }

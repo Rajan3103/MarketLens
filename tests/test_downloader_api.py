@@ -83,7 +83,7 @@ def test_status_lists_every_choice(client):
     assert "20-Nov-2024" in body["weekly_help"] and "90-day pieces" in body["intraday_note"]
 
 
-# Cards and the 11 Streamlit columns; PCR is over the whole chain, not only the rows shown.
+# Cards and the 11 columns; PCR is over the whole chain, not only the rows shown.
 def test_chain_preview(client):
     body = client.get("/api/downloader/chain", params={"width": 5}).json()
     day = dt.date.fromisoformat(body["expiry"])
@@ -130,7 +130,7 @@ def test_expired_info_estimate_and_stored_days(client, monkeypatch):
     assert wrong.status_code == 400 and "CE, PE" in wrong.json()["error"]
 
 
-# Download and store: a job; progress shows "done of total · the piece"; the summary is the Streamlit line.
+# Download and store: a job; progress shows "done of total · the piece"; the summary is one line.
 def test_expired_download_job(client, monkeypatch):
     asked = {}
 

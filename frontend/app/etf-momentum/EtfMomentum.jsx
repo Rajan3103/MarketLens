@@ -1,5 +1,5 @@
 "use client";
-// ETF Momentum Portfolio (module 9), the web version of dashboards/etf_momentum.py: hold the top K NSE ETFs by
+// ETF Momentum Portfolio (module 9): hold the top K NSE ETFs by
 // momentum, rebalanced monthly or weekly, after costs and Indian capital gains tax, against Nifty 50 (NIFTYBEES).
 //   Settings card (SettingsCard), then problems from POST /api/etf/validate above the tabs, then the tabs (?tab=):
 //   Backtest, Check a claim (?claim, ?cfrom, ?cto), Parameter sweep (30 backtests), Current signal.

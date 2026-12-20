@@ -1,5 +1,5 @@
 "use client";
-// Options Backtester (module 4), the web version of dashboards/options_backtester.py.
+// Options Backtester (module 4).
 //   Left (on wide screens): ready templates, the "Use these legs" card for a Strategy-builder strategy, cards
 //   1. Underlying, dates and timing (TimingCard), 2. Legs (LegsCard), 3. Strategy settings (SettingsCard), the
 //   strategy in words (POST /api/backtest/describe) and a Run button that stays at the bottom of the screen.
@@ -183,13 +183,7 @@ export default function OptionsBacktester() {
         <ErrorBox error={info.error} title="The backtester is not available" onRetry={info.refresh} />
       ) : (
         <>
-          <DemoBanner demo={options.demo} />
-          {options.key_note && (
-            <Alert className="border-warning/50 bg-warning/10">
-              <AlertTitle>Dhan key not set</AlertTitle>
-              <AlertDescription className="text-foreground">{options.key_note}</AlertDescription>
-            </Alert>
-          )}
+          <DemoBanner demo={options.demo} note={options.key_note} />
           {!options.db && (
             <ErrorBox title="Could not read the database"
               message="The backtester runs on option minutes stored in PostgreSQL. Start it, then reload this page." />

@@ -145,6 +145,12 @@ def db_client(stored, monkeypatch):
     return TestClient(api_main.create_app(url=stored))
 
 
+# Nothing stored yet: the ranks say what to download instead of failing.
+def test_ranks_without_prices(db_url, db_session):
+    answer = TestClient(api_main.create_app(url=db_url)).get("/api/momentum/ranks")
+    assert answer.status_code == 200 and answer.json()["rows"] == [] and "Download missing prices" in answer.json()["empty"]
+
+
 # Missing prices are listed (and nothing is missing for the stored period).
 def test_data_check(db_client):
     ok = db_client.post("/api/momentum/data-check", json={"settings": {**QUICK, "top_n": 2, "hold_rank": 3}}).json()

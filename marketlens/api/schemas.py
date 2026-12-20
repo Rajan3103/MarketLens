@@ -20,7 +20,7 @@ from pydantic import BaseModel
 
 
 class MetricCard(BaseModel):
-    """One number on a card, like Streamlit's st.metric: 'Nifty 50 · 25,120 · +0.4%'."""
+    """One number on a card: 'Nifty 50 · 25,120 · +0.4%'."""
     label: str
     value: str | float | int | None
     delta: str | float | None = None
@@ -243,7 +243,8 @@ def df_to_records(df: pd.DataFrame) -> list[dict]:
     if df is None or df.empty:
         return []
     if not isinstance(df.index, pd.RangeIndex):
-        df = df.reset_index()
+        # a table that already has a "date" column does not need its plain row numbers
+        df = df.reset_index(drop=df.index.name is None and "date" in df.columns)
         if "index" in df.columns:
             df = df.rename(columns={"index": "date"})
     return [{str(k): to_json_value(v) for k, v in row.items()} for row in df.to_dict("records")]

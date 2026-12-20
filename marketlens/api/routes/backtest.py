@@ -1,4 +1,4 @@
-"""Options Backtester (module 4), for the web app (the same as dashboards/options_backtester.py).
+"""Options Backtester (module 4), for the web app.
 
     GET  /api/backtest/options                     choices for the form, the starting form (9:20 straddle), key note
     GET  /api/backtest/stored?underlying=          how many option days are stored (first and last day)
@@ -31,6 +31,7 @@ from marketlens.api.jobs import start_job
 from marketlens.api.routes import downloader as files
 from marketlens.api.schemas import df_to_records, to_json_value
 from marketlens.backtest import options_bt as ob
+from marketlens.fmt import indian
 from marketlens.logger import get_logger
 
 log = get_logger(__name__)
@@ -259,14 +260,14 @@ def describe(body: FormBody) -> dict:
     when = (f"Enters at {s.entry_time:%H:%M}" if s.entry_mode == "time" else
             f"Enters when {'the index' if s.range_source == 'underlying' else 'each leg'} breaks its "
             f"{s.range_start:%H:%M}-{s.range_end:%H:%M} {s.breakout_side if s.breakout_side != 'either' else 'high or low'}")
-    m2m = [f"{label} Rs {v:,.0f}" for label, v in (("M2M stop loss", s.m2m_sl), ("M2M target", s.m2m_target),
+    m2m = [f"{label} Rs {indian(v)}" for label, v in (("M2M stop loss", s.m2m_sl), ("M2M target", s.m2m_target),
                                                    ("lock at", s.m2m_lock_at), ("keep", s.m2m_lock_to),
                                                    ("trail every", s.m2m_trail_x), ("raise by", s.m2m_trail_y)) if v]
     lines = [f"{s.underlying}, {s.start:%d-%b-%Y} to {s.end:%d-%b-%Y}, {s.expiry_which} {s.expiry_type} expiry.",
              f"{when}, exits by {s.exit_time:%H:%M} IST, on {days}{' (not on expiry day)' if s.skip_expiry_day else ''}.",
              "Overall: " + (", ".join(m2m) if m2m else f"no M2M rules ({off})") + "."
              + (" After any leg's SL, the other legs' SL moves to cost." if s.move_sl_to_cost else ""),
-             f"Lot size {s.lot_size} units · capital Rs {s.capital:,.0f} · P&L after costs."]
+             f"Lot size {s.lot_size} units · capital Rs {indian(s.capital)} · P&L after costs."]
     legs = []
     for leg in s.legs:
         extra = []
@@ -322,7 +323,7 @@ def open_strategy(strategy_id: int, request: Request, start: str | None = Query(
                 "leg_count": len(strategy["legs"]), "legs": [leg_form(leg) for leg in legs], "quick_kind": kind,
                 **quick_values,
                 "text": (f"Received from the Strategy builder: {strategy['name']} ({handoff['underlying']}, "
-                         f"{len(strategy['legs'])} legs, built at spot {float(handoff['spot'] or 0):,.0f}).")}
+                         f"{len(strategy['legs'])} legs, built at spot {indian(float(handoff['spot'] or 0))}).")}
     raise ApiError(f"'{strategy['name']}' was not made by the Options Backtester or the Strategy builder, so it "
                    "cannot be opened here.")
 

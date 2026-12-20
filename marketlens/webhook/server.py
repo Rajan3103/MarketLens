@@ -29,6 +29,7 @@ from fastapi.responses import JSONResponse
 
 from marketlens import config
 from marketlens.broker.candles import IST
+from marketlens.fmt import indian
 from marketlens.logger import get_logger
 from marketlens.webhook import payload as wh
 
@@ -120,7 +121,7 @@ class Receiver:
             session.add(row)
             session.commit()
             signal_id = row.id
-        price = f" at {signal['price']:,.2f}" if signal.get("price") else ""
+        price = f" at {indian(signal['price'], 2)}" if signal.get("price") else ""
         text = (f"🔔 {signal['source'].title()} alert: {signal['action']} {signal['qty']} {signal['symbol']}{price}"
                 f"{' · ' + signal['strategy'] if signal['strategy'] else ''}"
                 f"{' · ' + signal['note'] if signal.get('note') else ''}")

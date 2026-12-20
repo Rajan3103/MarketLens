@@ -1,5 +1,5 @@
 "use client";
-// Live Market Overview (module 1), the web version of dashboards/market_overview.py:
+// Live Market Overview (module 1):
 //   1. index tiles, Nifty 50 breadth and top 5 gainers / losers          (LiveSection, /api/market/snapshot)
 //   2. sector heatmap over 1 day / 1 week / 1 month                      (SectorHeatmap, /api/market/sectors)
 //   3. price chart with averages, crossovers, MA200, Bollinger, RSI      (ChartSection, /api/market/history)
@@ -8,7 +8,6 @@
 import { ChartCandlestick, Clock } from "lucide-react";
 
 import DemoBanner from "@/components/DemoBanner";
-import Loading from "@/components/Loading";
 import PageHeader from "@/components/PageHeader";
 import StatusDot from "@/components/StatusDot";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -18,7 +17,7 @@ import useHydrated from "@/lib/useHydrated";
 import useUrlChoices from "@/lib/useUrlChoices";
 
 import ChartSection from "./ChartSection";
-import LiveSection from "./LiveSection";
+import LiveSection, { LivePlaceholder } from "./LiveSection";
 import SectorHeatmap from "./SectorHeatmap";
 
 const DEFAULTS = { symbol: "RELIANCE.NS", period: "1y", fast: 20, slow: 50, ma200: false, bb: false, window: "1d" };
@@ -63,6 +62,7 @@ function UpdatedLine({ market, open }) {
 export default function MarketOverview() {
   const [choices, choose] = useUrlChoices(DEFAULTS);
   const market = useApi("market/status", { refreshSeconds: 60 });
+  const health = useApi("health");                        // shared with the top bar: decides the DEMO banner
   const open = market.data?.state === "open";
   const hydrated = useHydrated();
 
@@ -70,8 +70,9 @@ export default function MarketOverview() {
     <div className="min-w-0 space-y-6">
       <PageHeader icon={ChartCandlestick} number={1} title="Live Market Overview" help={HELP}
         description="Indices, Nifty 50 breadth and movers, sectors, and a daily price chart with crossovers." />
-      {/* the data sections start after the first paint, so cached answers never clash with the server's HTML */}
-      {hydrated ? (
+      {/* the data sections start after the first paint (cached answers never clash with the server's HTML), once the
+          banner and the market line above them are known, so nothing is pushed down afterwards */}
+      {hydrated && health.isFetched && market.isFetched ? (
         <>
           <DemoBanner />
           <UpdatedLine market={market.data} open={open} />
@@ -79,7 +80,7 @@ export default function MarketOverview() {
           <SectorHeatmap open={open} windowId={choices.window} onWindow={(w) => choose({ window: w })} />
           <ChartSection open={open} choices={choices} choose={choose} />
         </>
-      ) : <Loading variant="cards" />}
+      ) : <LivePlaceholder />}
     </div>
   );
 }

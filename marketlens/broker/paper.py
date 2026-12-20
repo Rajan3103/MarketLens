@@ -30,6 +30,7 @@ from marketlens import config
 from marketlens.broker.base import OPEN_STATUSES, Broker, OrderResult, check_order
 from marketlens.broker.candles import IST
 from marketlens.costs import CostSettings, apply_slippage, to_paise, trade_costs
+from marketlens.fmt import indian
 from marketlens.logger import get_logger
 
 log = get_logger(__name__)
@@ -219,7 +220,7 @@ class PaperBroker(Broker):
         needed = order.qty * price
         available = self.get_funds()["available"]
         if needed > available:
-            return f"Not enough virtual funds: needs Rs {needed:,.0f}, available Rs {available:,.0f}"
+            return f"Not enough virtual funds: needs Rs {indian(needed)}, available Rs {indian(available)}"
         return ""
 
     # Fill the order if the price allows; returns True when it filled.

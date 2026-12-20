@@ -35,9 +35,10 @@ KINDS = {"options": "Options", "indicator": "Indicator", "momentum": "Momentum",
 SOURCES = {"options_backtester": "Options Backtester (4)", "strategy_builder": "Strategy builder (2)",
            "forward_indicator": "Forward test quick rule (6)", "signals_builder": "Signals builder (7)",
            "momentum_engine": "Momentum Engine (8)", "etf_momentum": "ETF Momentum (9)"}
-PAGES = {"options": "dashboards/options_backtester.py", "signals": "dashboards/signals_builder.py",
-         "etf": "dashboards/etf_momentum.py", "momentum": "dashboards/momentum_engine.py", "simulator": "dashboards/option_simulator.py",
-         "forward": "dashboards/forward_test.py", "live": "dashboards/live_trading.py"}
+# The web page that backtests a strategy from each source.
+BACKTEST_PAGES = {"options_backtester": "options-backtester", "strategy_builder": "options-backtester",
+                  "signals_builder": "signals-builder", "momentum_engine": "momentum-engine",
+                  "etf_momentum": "etf-momentum"}
 EXPORT_FORMAT = "marketlens-strategies"
 SCREENSHOT_TYPES = (".png", ".jpg", ".jpeg", ".webp", ".gif")
 MAX_SCREENSHOT_MB = 10
@@ -70,9 +71,7 @@ def source_of(params: dict) -> str | None:
 # What can be done with a strategy from this source: the backtester page, simulator, forward test.
 def actions_for(source: str | None) -> dict:
     """Returns {"backtest": page or None, "simulator": bool, "forward": bool, "live": True, "why": {...}}."""
-    backtest = {"options_backtester": PAGES["options"], "strategy_builder": PAGES["options"],
-                "signals_builder": PAGES["signals"], "etf_momentum": PAGES["etf"],
-                "momentum_engine": PAGES["momentum"]}.get(source)
+    backtest = BACKTEST_PAGES.get(source)
     options = source in ("options_backtester", "strategy_builder")
     forward = source in ("options_backtester", "forward_indicator")
     why = {}
@@ -319,47 +318,6 @@ def import_strategies(text: str | bytes, url: str | None = None) -> list[tuple[i
             added.append((new_id, session.get(Strategy, new_id).name))
         session.commit()
     return added
-
-
-# The web app's page for a strategy, e.g. http://localhost:3000/live-trading?strategy=7.
-def web_address(page: str, strategy_id: int) -> str:
-    from marketlens import config
-    return f"{config.FRONTEND_URL}/{page}?strategy={strategy_id}"
-
-
-# What another page needs to open a strategy: (session_state key, value, page file).
-def handoff_for(strategy: dict, action: str) -> tuple[str, object, str]:
-    """action: backtest, simulator, forward or live. Raises ValueError when not possible."""
-    source = source_of(strategy["params"])
-    can = actions_for(source)
-    if action == "backtest":
-        if not can["backtest"]:
-            raise ValueError(can["why"]["backtest"])
-        if source == "strategy_builder":
-            params = strategy["params"]
-            legs = [{"side": leg["action"], "option_type": leg["instrument_kind"], "lots": leg["lots"],
-                     "strike": leg["params"].get("strike")} for leg in strategy["legs"]]
-            return "handoff", {"to": "backtest", "name": strategy["name"], "underlying": params.get("underlying", "NIFTY"),
-                               "spot": params.get("spot_at_save"), "legs": legs}, can["backtest"]
-        to = {"options_backtester": "backtest_saved", "signals_builder": "signals", "etf_momentum": "etf",
-              "momentum_engine": "momentum"}[source]
-        return "handoff", {"to": to, "strategy_id": strategy["id"], "name": strategy["name"],
-                           "params": strategy["params"]}, can["backtest"]
-    if action == "simulator":
-        if not can["simulator"]:
-            raise ValueError(can["why"]["simulator"])
-        return "sim_handoff", {"underlying": strategy["params"].get("underlying", "NIFTY"), "day": None,
-                               "expiry": None, "name": strategy["name"], "settings": strategy["params"],
-                               "trades": pd.DataFrame()}, PAGES["simulator"]
-    if action == "forward":
-        if not can["forward"]:
-            raise ValueError(can["why"]["forward"])
-        return "f_pick", strategy["id"], PAGES["forward"]
-    if action == "live":
-        return "handoff", {"to": "live", "strategy_id": strategy["id"], "name": strategy["name"],
-                           "kind": strategy["kind"], "source": source,
-                           "web": web_address("live-trading", strategy["id"])}, PAGES["live"]
-    raise ValueError(f"Unknown action {action!r}")
 
 
 # ================================================================ 3. trades (journal and performance)

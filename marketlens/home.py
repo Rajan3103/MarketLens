@@ -1,4 +1,4 @@
-"""What the Home page shows (title, help note, the twelve modules), shared by Streamlit and the web API."""
+"""What the Home page shows (title, help note, the twelve modules), for the web API."""
 
 TITLE = "MarketLens"
 SUBTITLE = "Market Analytics System with Algorithmic Trading Framework"

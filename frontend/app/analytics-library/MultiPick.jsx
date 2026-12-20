@@ -64,9 +64,9 @@ export default function MultiPick({ id, label, options, value, onChange, placeho
           {value.map((v) => {
             const name = all.find((o) => o.id === v)?.label || v;
             return (
-              <Badge key={v} variant="secondary" className="max-w-full">
+              <Badge key={v} variant="secondary" className="max-w-full max-md:my-1 max-md:mr-2 max-md:overflow-visible">
                 <span className="truncate">{name}</span>
-                <button type="button" onClick={() => toggle(v)} aria-label={`Remove ${name}`}><X className="size-3" /></button>
+                <button type="button" data-tap="small" className="rounded-sm" onClick={() => toggle(v)} aria-label={`Remove ${name}`}><X className="size-3" /></button>
               </Badge>
             );
           })}

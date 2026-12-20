@@ -18,13 +18,12 @@
 <div align="center">
 
 [![Python](https://img.shields.io/badge/🐍_Core-Python_3.13-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/📊_Dashboard-Streamlit_1.66-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![FastAPI](https://img.shields.io/badge/⚡_Backend-FastAPI_0.162-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Next.js](https://img.shields.io/badge/⚛_Frontend-Next.js_16_React_19-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![PostgreSQL](https://img.shields.io/badge/🐘_Database-PostgreSQL_18-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Dhan](https://img.shields.io/badge/🏦_Broker-Dhan_API_v2-6C3FC5?style=for-the-badge)](https://dhanhq.co/docs/v2/)
 [![Telegram](https://img.shields.io/badge/🔔_Alerts-Telegram_Bot-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://core.telegram.org/bots)
-[![Tests](https://img.shields.io/badge/🧪_Tests-948_passed-2EA44F?style=for-the-badge&logo=pytest&logoColor=white)](#-test_suite--quality-gates)
+[![Tests](https://img.shields.io/badge/🧪_Tests-1300_passed-2EA44F?style=for-the-badge&logo=pytest&logoColor=white)](#-test_suite--quality-gates)
 [![Mode](https://img.shields.io/badge/🛡_Mode-PAPER_by_default-1565C0?style=for-the-badge)](#-safety_protocols--risk-controls)
 
 </div>
@@ -36,12 +35,12 @@
 ```console
 $ python -m marketlens.scheduler --list && python -m pytest -q
 [BOOT]        MarketLens v0.11.0  ·  Python 3.13  ·  PostgreSQL 18  ·  Asia/Kolkata
-[MODULES]     12 / 12 READY      (Streamlit app: all 12 · Web app: modules 1, 8, 11)
+[MODULES]     12 / 12 READY      (web app: http://localhost:3000)
 [DATABASE]    31 tables  ·  Alembic migrations 0001 → 0016
 [BROKER]      Dhan API v2        → live orders behind risk checks  (PAPER unless TRADING_MODE=live)
 [MARKET_DATA] Dhan quotes / option chains · yfinance daily prices (DEMO data when keys are missing)
 [SERVICES]    API · live runner · scheduler (10 jobs) · Telegram bot · price-alert watcher
-[TESTS]       948 passed · 28 skipped · network and real database never touched
+[TESTS]       1300 passed · 28 skipped · network and real database never touched
 [STATUS]      ✅ OPERATIONAL — historical analysis for learning, not a live trading recommendation
 ```
 
@@ -95,12 +94,12 @@ $ python -m marketlens.scheduler --list && python -m pytest -q
 ### 🧩 `ARCHITECTURE // HOW IT FITS`
 
 ```console
-                ┌──────────────────────┐        ┌─────────────────────────┐
-   you ───────▶ │ Streamlit  :8501     │        │ Next.js web app  :3000  │ ◀─────── you
-                │ app.py · 12 pages    │        │ frontend/ (React 19)    │
-                └──────────┬───────────┘        └────────────┬────────────┘
-                           │ Python                          │ /api/* /webhook/* (proxy)
-                           ▼                                 ▼
+                ┌───────────────────────────────────────────────────────────┐
+   you ───────▶ │ Next.js web app  :3000                                    │
+                │ frontend/ (React 19) · login · Home, Settings, 12 modules │
+                └─────────────────────────────┬─────────────────────────────┘
+                                              │ /api/*  /webhook/*  (forwarded)
+                                              ▼
                 ┌───────────────────────────────────────────────────────────┐
                 │ marketlens/  (engines, risk, costs, tax, data cleaning)   │
                 │  ├─ FastAPI  :8000  routes · background jobs · webhooks   │
@@ -128,7 +127,7 @@ $ python -m marketlens.scheduler --list && python -m pytest -q
 [GUARD-05] 🛑 Kill switch at MAX_DAILY_LOSS_RS (optional automatic square-off) · manual kill / square off
            need a tick box AND a second click
 [GUARD-06] 🚦 Live deploy only with a saved backtest + 10 forward-test days
-[GUARD-07] 🔒 DASHBOARD_PASSWORD for Streamlit and the API (signed httpOnly cookie, 5 tries/min per IP)
+[GUARD-07] 🔒 DASHBOARD_PASSWORD for the web app and the API (signed httpOnly cookie, 5 tries/min per IP)
 [GUARD-08] 🧪 No look-ahead in every backtest (tested) · costs, slippage and Indian tax included
 [GUARD-09] 🏷 DEMO data is always labelled, and never mixed with real prices
 ```
@@ -139,8 +138,6 @@ $ python -m marketlens.scheduler --list && python -m pytest -q
 
 ```console
 MarketLens/
-├── 📄 app.py                    # Streamlit entry: password gate + sidebar menu
-├── 📁 dashboards/               # Home, Settings & Status, modules 1–12 (one page each)
 ├── 📁 marketlens/               # all shared Python code
 │   ├── 📄 config.py             # reads .env (keys, mode, limits)
 │   ├── 📄 models.py · db.py     # 31 PostgreSQL tables · connection
@@ -156,10 +153,14 @@ MarketLens/
 │   ├── 📁 api/                  # FastAPI app, routes/, background jobs
 │   ├── 📁 webhook/              # TradingView / Chartink receiver
 │   └── 📁 scheduler/            # jobs.py (10 jobs) · python -m marketlens.scheduler
-├── 📁 frontend/                 # Next.js 16 web app (app/, components/, lib/)
+├── 📁 frontend/                 # Next.js 16 web app
+│   ├── 📁 app/                  # Home, Settings & Status, modules 1–12, login (one folder per page)
+│   ├── 📁 components/           # the UI kit every page uses (see it at /ui-kit)
+│   ├── 📁 lib/                  # modules.js (the menu), API helpers, number formats
+│   └── 📁 tests/                # browser tests (Playwright)
 ├── 📁 migrations/               # Alembic 0001 … 0016
 ├── 📁 scripts/                  # init_db, sync_prices, update_universe, download_options, test_report
-├── 📁 tests/                    # pytest suite (948 tests)
+├── 📁 tests/                    # pytest suite (1328 tests)
 ├── 📁 data/                     # universe lists, nse_holidays.csv (downloads & backups git-ignored)
 ├── 📁 docs/GUIDE.md             # the full step-by-step guide
 ├── 📄 requirements.txt          # every package with a comment
@@ -192,21 +193,20 @@ $ python scripts/sync_prices.py --universe etfs --years 10
 # [OUTPUT]: Done: 200 symbols: 523,037 rows saved, ...  (about 2 minutes the first time)
 ```
 
-#### 3️⃣ Launch the Dashboard (Streamlit)
+#### 3️⃣ Launch MarketLens: Two Terminals (Node 20.9+)
 
 ```bash
-$ streamlit run app.py
-# [OUTPUT]: Local URL: http://localhost:8501   → Home, Settings & Status, modules 1–12
+# terminal 1: the Python API (virtual environment on)
+$ python -m marketlens.api                  # http://127.0.0.1:8000/docs lists every endpoint
+
+# terminal 2: the web app
+$ cd frontend
+$ npm install                               # once, and when package.json changes
+$ npm run dev                               # open http://localhost:3000
+# [OUTPUT]: Home, Settings & Status and modules 1–12 · a login page first when DASHBOARD_PASSWORD is set
 ```
 
-#### 4️⃣ Launch the API + Web App (Node 18+)
-
-```bash
-$ python -m marketlens.api                  # terminal 1 → http://127.0.0.1:8000/docs
-$ cd frontend && npm install && npm run dev # terminal 2 → http://localhost:3000
-```
-
-#### 5️⃣ Background Services (leave running)
+#### 4️⃣ Background Services (leave running)
 
 ```bash
 $ python -m marketlens.scheduler                    # 10 daily jobs: prices, login check, reports, backup
@@ -237,10 +237,9 @@ DHAN_ACCESS_TOKEN=
 TELEGRAM_BOT_TOKEN=           # @BotFather (see docs/GUIDE.md step 16)
 TELEGRAM_CHAT_ID=
 WEBHOOK_SECRET=               # TradingView / Chartink alerts (24+ characters)
-DASHBOARD_PASSWORD=           # password box before the Streamlit menu and the web app
+DASHBOARD_PASSWORD=           # the web app asks for it on its login page (empty = no login)
 SESSION_SECRET=               # 32+ random characters; signs the login cookie
 API_PORT=8000
-FRONTEND_URL=http://localhost:3000
 PG_DUMP_PATH=                 # only if pg_dump is not found by itself
 ```
 
@@ -341,10 +340,14 @@ POST   /webhook/chartink                    --> Chartink scan alert
 ### 🧪 `TEST_SUITE // QUALITY GATES`
 
 ```bash
-$ python -m pytest                       # 948 passed, 28 skipped
+$ python -m pytest                       # 1300 passed, 28 skipped
 $ python -m pytest tests/test_momentum_portfolio.py -v
 $ python scripts/test_report.py          # results as CSV + XML in reports/tests/ (for the research paper)
-$ cd frontend && npm run lint && npm run build
+$ cd frontend
+$ npm run lint && npm test && npm run build
+$ npx playwright install chromium         # once: the browser for the next line
+$ npm run test:e2e                       # opens every page, desktop and phone width, without keys
+$ npm run screenshots                    # a picture of every page (made-up data) in frontend/tests/screenshots/
 # [OUTPUT]: tests never use the internet or the real database (TEST_DATABASE_URL only)
 ```
 
@@ -353,8 +356,6 @@ $ cd frontend && npm run lint && npm run build
 ### 🗺 `ROADMAP // PENDING`
 
 ```console
-[ ] Web app versions of modules 2, 3, 4, 5, 6, 7, 9, 10, 12 (all ready in Streamlit)
-[ ] Login for the web app and a key check on the API (the Streamlit app already has a password)
 [ ] Point-in-time Nifty 200 membership for the momentum engine (removes survivorship bias)
 [ ] Paper-trade the monthly momentum / ETF picks automatically
 [ ] Server deployment (Ubuntu 24.04 ARM64): services, HTTPS for webhooks, static IP for Dhan orders
@@ -379,5 +380,5 @@ afford to lose.
 
 ```console
 No open-source license has been chosen yet, so all rights are reserved by the author.
-MarketLens © 2026 Karthig Rajan S. Built with Python, Streamlit, FastAPI, Next.js, PostgreSQL, Dhan API & Telegram.
+MarketLens © 2026 Karthig Rajan S. Built with Python, FastAPI, Next.js, PostgreSQL, Dhan API & Telegram.
 ```

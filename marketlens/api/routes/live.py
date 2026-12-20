@@ -15,8 +15,8 @@
     POST /api/live/login/check                    check today's Dhan login now
     GET  /api/live/errors?days=1&level=ERROR      the error log with filters
 
-The work is done by marketlens/trading/live_runner.py, monitor.py and order_service.py (the same code as
-the Streamlit page 11). Paper or live follows TRADING_MODE in .env; the page cannot change it.
+The work is done by marketlens/trading/live_runner.py, monitor.py and order_service.py.
+Paper or live follows TRADING_MODE in .env; the page cannot change it.
 """
 import datetime as dt
 
@@ -73,10 +73,10 @@ def _ist(value) -> str | None:
 
 
 # A heartbeat card: {state: alive / stale / never, ok, text}.
-def _beat_card(beat: dict | None, never: str = "Never started") -> dict:
+def _beat_card(beat: dict | None) -> dict:
     state, text = mon.heartbeat_state(beat)
     return {"state": state, "ok": None if state == "never" else state == "alive",
-            "text": never if state == "never" else text, "at": _ist(beat["beat_at"]) if beat else None}
+            "text": "Never started" if state == "never" else text, "at": _ist(beat["beat_at"]) if beat else None}
 
 
 # The banner and the six status cards.
@@ -105,9 +105,9 @@ def status(request: Request) -> dict:
             "login": login_card,
             "runner": runner,
             "api": {"ok": True, "text": f"Answering (version {_version()})"},     # this answer proves it
-            "telegram": _beat_card(beats.get("telegram_bot"), "Not built yet (module 12)") |
-            {"configured": bool(config.TELEGRAM_BOT_TOKEN and config.TELEGRAM_CHAT_ID)},
-            "scheduler": _beat_card(beats.get("scheduler"), "Not built yet"),
+            "telegram": _beat_card(beats.get("telegram_bot")) |
+             {"configured": bool(config.TELEGRAM_BOT_TOKEN and config.TELEGRAM_CHAT_ID)},
+            "scheduler": _beat_card(beats.get("scheduler")),
             "database": {"ok": db_ok, "text": "Connected" if db_ok else db_text},
         },
         "confirm_timeout_min": config.CONFIRM_TIMEOUT_MIN, "min_forward_days": lr.MIN_FORWARD_DAYS,

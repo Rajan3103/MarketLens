@@ -18,6 +18,7 @@ import yfinance as yf
 from sqlalchemy import func, select
 
 from marketlens.db import get_session, upsert
+from marketlens.fmt import indian
 from marketlens.logger import get_logger
 from marketlens.models import DailyPrice, Instrument
 from marketlens.utils import retry
@@ -45,7 +46,7 @@ class SyncSummary:
 
     # One line that sums everything up.
     def __str__(self) -> str:
-        return (f"{self.symbols} symbols: {self.rows_upserted:,} rows saved, "
+        return (f"{self.symbols} symbols: {indian(self.rows_upserted)} rows saved, "
                 f"{self.new_instruments} new instruments, {len(self.up_to_date)} already up to date, "
                 f"{len(self.refreshed)} re-downloaded after adjustment, {len(self.backfilled)} older history added, "
                 f"{len(self.failed)} failed"

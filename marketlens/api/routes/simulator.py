@@ -1,4 +1,4 @@
-"""Option Simulator (module 5), for the web app (the same as dashboards/option_simulator.py).
+"""Option Simulator (module 5), for the web app.
 
     GET  /api/simulator/options                    choices (underlyings, speeds, times), key note, DEMO flag
     GET  /api/simulator/days?underlying=           the stored days (the calendar greys out every other day)
@@ -39,7 +39,7 @@ log = get_logger(__name__)
 router = APIRouter(prefix="/api/simulator", tags=["simulator"])
 NOTE = "Historical analysis for learning, not a live trading recommendation."
 UNDERLYINGS = ["NIFTY", "BANKNIFTY", "FINNIFTY", "SENSEX"]
-NEAR_ATM = 21                 # rows of the chain shown around ATM (the same as the Streamlit page)
+NEAR_ATM = 21                 # rows of the chain shown around ATM
 MAX_LIVE = 20                 # sessions kept in memory; the oldest unused one is dropped after that
 KEY_NOTE = ("Dhan key not set (DHAN_CLIENT_ID, DHAN_ACCESS_TOKEN): the simulator replays option minutes stored in "
             "the database; the Historical Data Downloader stores clearly labelled DEMO days until you add the keys.")
@@ -121,7 +121,7 @@ def _change(token: str, action) -> dict:
 
 # ---------------------------------------------------------------- the state the page draws
 
-# The chain near ATM at this minute (same columns as the Streamlit page) and the ATM strike.
+# The chain near ATM at this minute and the ATM strike.
 def _chain(sim: rp.SimSession, spot: float) -> tuple[list[dict], float | None, list[dict]]:
     chain = sim.chain()
     if chain.empty:

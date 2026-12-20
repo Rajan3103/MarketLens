@@ -22,9 +22,15 @@ function tagLegs(form) {
   return form ? { ...form, legs: (form.legs || []).map((leg) => (leg.uid ? leg : withUid(leg))) } : form;
 }
 
+// The same for the form being shown, with ids that stay the same on every draw (leg-0, leg-1): a random id here would
+// make the untouched form look changed each time, and the page would ask the API about it again and again.
+function tagStart(form) {
+  return form ? { ...form, legs: (form.legs || []).map((leg, i) => (leg.uid ? leg : { ...leg, uid: `leg-${i}` })) } : form;
+}
+
 export default function useBacktestForm(start) {
   const [stored, setStored] = useStoredState(KEY, null);
-  const form = tagLegs(stored || start);
+  const form = tagStart(stored || start);
 
   // Replace the whole form (a template, a saved strategy).
   const setForm = useCallback((next) => setStored(tagLegs(next)), [setStored]);

@@ -33,7 +33,7 @@ def download_history(ticker: str, period: str = "1y", interval: str = "1d") -> p
     return df.dropna()
 
 
-# Remembered downloads (no Streamlit needed, so the API can import this file too). Tests clear it.
+# Remembered downloads. Tests clear it.
 CACHE = TtlCache()
 SHORT_SECONDS = 60          # recent prices: kept for a minute
 LONG_SECONDS = 3600         # a fixed date range: kept for an hour

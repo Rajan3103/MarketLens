@@ -1,5 +1,5 @@
 "use client";
-// Live Algo Trading & Bot Monitor (module 11), the web version of dashboards/live_trading.py: mode banner, health
+// Live Algo Trading & Bot Monitor (module 11): mode banner, health
 // strip, a warning when the live runner is not running, and four tabs (?tab=deploy|monitor|limits|errors).
 // Everything refreshes every 10 seconds while the page is visible. ?strategy=<id> (Strategy Library -> Deploy live)
 // picks that strategy on the Deploy tab. Paper or live follows TRADING_MODE in .env; this page cannot change it.

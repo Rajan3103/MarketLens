@@ -11,6 +11,7 @@ import ErrorBox from "@/components/ErrorBox";
 import FormField from "@/components/FormField";
 import Loading from "@/components/Loading";
 import MetricCard from "@/components/MetricCard";
+import MetricGrid from "@/components/MetricGrid";
 import PlotlyChart from "@/components/PlotlyChart";
 import SelectField from "@/components/SelectField";
 import Tabs from "@/components/Tabs";
@@ -139,12 +140,12 @@ export default function JournalTab({ options }) {
     <div className="min-w-0 space-y-6">
       <Filters choices={choices} choose={choose} data={data} options={options} />
       {journal.isError && <ErrorBox error={journal.error} title="Could not apply the filters" onRetry={journal.refresh} />}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Trades (closed)" value={`${formatInt(t.trades)} (${formatInt(t.closed)})`} />
+      <MetricGrid columns={4}>
+        <MetricCard label="Trades" value={formatInt(t.trades)} help={`${formatInt(t.closed)} of them are closed`} />
         <MetricCard label="Net P&L (closed)" value={formatRs(t.net_pnl, 0, true)} valueClassName={pnlClass(t.net_pnl)} />
         <MetricCard label="Win rate" value={formatPct(t.win_rate_pct, 1)} />
         <MetricCard label="Costs" value={formatRs(t.costs, 0)} />
-      </div>
+      </MetricGrid>
       <div className="min-w-0 space-y-2">
         <DataTable columns={COLUMNS} rows={data.rows} rowKey={(r) => r.key} downloadName="trade-journal"
           initialSort={{ key: "date", dir: "desc" }} emptyText="No trades match these filters."

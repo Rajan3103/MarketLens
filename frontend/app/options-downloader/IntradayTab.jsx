@@ -15,6 +15,7 @@ import FormField from "@/components/FormField";
 import HistoricalNote from "@/components/HistoricalNote";
 import Loading from "@/components/Loading";
 import MetricCard from "@/components/MetricCard";
+import MetricGrid from "@/components/MetricGrid";
 import PriceChart from "@/components/PriceChart";
 import SelectField from "@/components/SelectField";
 import SwitchField from "@/components/SwitchField";
@@ -32,11 +33,11 @@ import { JobBlock, KeyNotSet, dayText, useDownloadJobs, useJobRunning } from "./
 function SecurityCards({ sec }) {
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <MetricGrid columns={3}>
         <MetricCard label="Security ID" value={sec.security_id} help={sec.name || sec.symbol} />
         <MetricCard label="Segment" value={sec.segment} />
         <MetricCard label="Instrument" value={sec.instrument} />
-      </div>
+      </MetricGrid>
       {sec.note && <p className="text-xs text-muted-foreground">{sec.note}</p>}
     </div>
   );

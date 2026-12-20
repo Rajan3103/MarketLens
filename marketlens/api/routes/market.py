@@ -8,10 +8,10 @@
     GET /api/market/status                        Open / Pre-open / Closed / Holiday, IST time, next open
     GET /api/market/symbols?q=relia               type-ahead: stocks, ETFs and indices (at most 20)
 
-The maths lives in marketlens/overview.py, shared with the Streamlit page. Fetching the Nifty 50 snapshot
+The maths lives in marketlens/overview.py. Fetching the Nifty 50 snapshot
 takes about 8 seconds, so it runs as a background job: /snapshot answers at once with the last snapshot
-(if any) and a job_id to follow while a new one is fetched. Answers are kept for a short time like the
-Streamlit page did: snapshot 55 s, sectors 5 minutes, price history 60 s.
+(if any) and a job_id to follow while a new one is fetched. Answers are kept for a short time:
+snapshot 55 s, sectors 5 minutes, price history 60 s.
 Historical analysis for learning, not a live trading recommendation.
 """
 import threading

@@ -13,8 +13,11 @@ momentum portfolio after costs and capital gains tax, and keeps every strategy, 
 note in one Strategy Library. It has a live **Dhan** broker behind an order service that checks
 risk rules before every order (daily loss kill switch, lot sizes, capital, open positions, Dhan login)
 and asks for your Telegram confirmation for live orders; page 11 deploys strategies and monitors them.
-Next: a Telegram bot and
-your own server (Ubuntu 24.04 ARM64).
+A Telegram bot
+answers commands and sends every alert. Next: your own server (Ubuntu 24.04 ARM64).
+
+You use it in your browser: a web app (Next.js, `frontend/`) that gets everything from a Python API
+(`marketlens/api/`). You start the two in two terminals (step 8).
 
 > Everything in this app is historical analysis for learning.
 > It is **not** investment advice or a live trading recommendation.
@@ -41,10 +44,10 @@ The menu has **Home**, **Settings & Status** and 12 modules in 4 groups.
 | | 5 | Option Simulator | Replay a stored day minute by minute and trade it with virtual money | ✅ |
 | | 6 | Forward Test / Paper Trading | Run a saved strategy every minute on live Dhan (or DEMO) prices through the paper broker, as a background process; history vs backtest | ✅ (paper only) |
 | **Indicator & portfolio** | 7 | Signals & Indicator Strategy Builder | Indicator rules without code (AND / OR); backtest with entry / exit markers; scanner; Pine Script v6 export with webhook alerts; webhook receiver (FastAPI) that saves alerts, sends Telegram messages and places paper orders for "auto" strategies | ✅ |
-| | 8 | Momentum Engine Backtest | Top-N Nifty 50 / 200 momentum portfolio vs Nifty 50 after costs and tax, buffer, inverse-volatility weights, current ranks, rebalance history (**web app**, `/momentum-engine`) | ✅ |
+| | 8 | Momentum Engine Backtest | Top-N Nifty 50 / 200 momentum portfolio vs Nifty 50 after costs and tax, buffer, inverse-volatility weights, current ranks, rebalance history | ✅ |
 | | 9 | ETF Momentum Portfolio | Top-K ETF rotation backtest after costs and capital gains tax, vs Nifty 50; check a claimed return; parameter sweep; current signal | ✅ |
 | **Control centre** | 10 | Personal Analytics & Strategy Library | Strategy library (open anywhere, duplicate, rename, delete, JSON export / import), holdings & P&L, trade journal, combined performance vs Nifty 50 | ✅ |
-| | 11 | Live Algo Trading & Bot Monitor | Dhan live broker (orders, super orders, books, exit-all) behind safety checks; daily login check and 08:45 Telegram reminder; order service with risk checks, kill switch and Telegram confirmations; live runner and Bot Monitor page, in Streamlit and the **web app** (`/live-trading`: deploy, Start / Pause / Stop, status cards, orders, positions, Confirm / Reject, loss limits, kill switch, error log) | ✅ |
+| | 11 | Live Algo Trading & Bot Monitor | Dhan live broker (orders, super orders, books, exit-all) behind safety checks; daily login check and 08:45 Telegram reminder; order service with risk checks, kill switch and Telegram confirmations; live runner and Bot Monitor page (deploy, Start / Pause / Stop, status cards, orders, positions, Confirm / Reject, loss limits, kill switch, error log) | ✅ |
 | | 12 | Telegram Bot Control Panel | Bot with commands (`/status`, `/positions`, `/orders`, `/pnl`, `/pause`, `/stop`, `/squareoff`, `/addalert` ...) and Confirm / Reject buttons, answering only your chat; every message saved (sent / failed / skipped); notification switches; price alerts (price, % change, indicator, OI / PCR); page 12 with test message, alerts and message history | ✅ |
 
 ### Highlights of the ready modules
@@ -67,7 +70,7 @@ The menu has **Home**, **Settings & Status** and 12 modules in 4 groups.
   iron condor, breakout option buying.
 - Buttons: Save to Strategy Library, Open a day in the Simulator, Start forward test.
 
-**8. Momentum Engine Backtest** (web app, http://localhost:3000/momentum-engine)
+**8. Momentum Engine Backtest**
 - Nifty 50 or Nifty 200, from / to dates, **top N**, **"keep while in the top M"** buffer (cuts trading),
   monthly or weekly rebalance, **equal or inverse-volatility weights**, capital, and the ranking filters
   (3 / 6 / 12-month momentum skipping the last month, 200-day average, traded value, big one-day moves,
@@ -163,7 +166,7 @@ The menu has **Home**, **Settings & Status** and 12 modules in 4 groups.
 - **Performance:** combined realised P&L curve vs Nifty 50, drawdown, monthly and daily heatmaps, win rate,
   best / worst days, profit factor and costs (simulator trades optional, as they are replayed past days).
 
-**11. Live Algo Trading (partly ready)**
+**11. Live Algo Trading**
 - **Dhan live broker:** MARKET / LIMIT / SL / SL-M orders, modify, cancel, super orders (entry + target +
   stop loss), order book, trade book, positions, holdings, funds, exit-all. Every call first checks the
   Dhan keys and `TRADING_MODE=live`; F&O quantities are rounded down to whole lots; tokens never reach the logs.
@@ -183,7 +186,7 @@ The menu has **Home**, **Settings & Status** and 12 modules in 4 groups.
 - **Bot Monitor:** a big PAPER (blue) / LIVE (red) banner with AUTO_TRADE and the kill switch; status cards
   (Dhan login, live runner, webhook server, Telegram bot, scheduler, database); running strategies with
   today's P&L, open positions, today's orders, orders waiting for Confirm / Reject; loss-limit progress bars;
-  "Kill switch" and "Square off everything" buttons (each with a confirm tick); the error log with filters.
+  "Kill switch" and "Square off everything" buttons (each asks you to confirm first); the error log with filters.
   Refreshes every 10 s in market hours.
 
 ---
@@ -237,7 +240,7 @@ what it is for.
 
 Copy `.env.example` to a new file called `.env` and fill in what you have. Each line in
 `.env.example` has a comment saying what it is for. The `.env` file stays on your computer
-and is never uploaded. Restart the app after changing it.
+and is never uploaded. Restart the API (terminal 1) after changing it.
 
 | Setting | What it is for | Without it |
 | --- | --- | --- |
@@ -249,10 +252,9 @@ and is never uploaded. Restart the app after changing it.
 | `MAX_DAILY_LOSS_RS`, `MAX_OPEN_POSITIONS`, `MAX_ORDERS_PER_SECOND`, `MAX_CAPITAL_PER_TRADE_RS`, `MAX_STRATEGY_LOSS_RS`, `SQUARE_OFF_ON_KILL`, `CONFIRM_TIMEOUT_MIN` | Risk limits (order service) | Safe defaults |
 | `WEBHOOK_SECRET` | Checks TradingView / Chartink alerts sent to the webhook receiver (module 7) | The receiver refuses every alert |
 | `API_PORT` | Port of the backend API, which also receives the webhook alerts (default 8000; the old name `WEBHOOK_PORT` still works) | 8000 |
-| `FRONTEND_URL` | Address of the web app; Streamlit pages link to it (page 8 opens library strategies there) | http://localhost:3000 |
-| `DASHBOARD_PASSWORD` | A password box before the Streamlit app's menu, and the web app's login (`/api/auth/login`). Checked with `hmac.compare_digest`; Logout in the sidebar; at most 5 wrong tries per minute per IP. Set it before running on a server | No password; Settings & Status warns |
+| `DASHBOARD_PASSWORD` | The password of the web app: every page first shows the login page (step 8). Checked with `hmac.compare_digest`; **Log out** is at the top right; at most 5 wrong tries per minute per IP. Set it before running on a server | No login; Settings & Status warns |
 | `SESSION_SECRET` | Signs the web app's login cookie (12 hours, httpOnly). At least 32 random characters: `python -c "import secrets; print(secrets.token_urlsafe(48))"`. Needed when `DASHBOARD_PASSWORD` is set | With a password, the API refuses to start |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Webhook alerts (module 7), the 08:45 login reminder, order and kill-switch messages, Confirm / Reject buttons for live orders; the bot later (module 12) | No messages are sent (they are still saved in `notifications`); confirm live orders on the command line |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Webhook alerts (module 7), the 08:45 login reminder, order and kill-switch messages, Confirm / Reject buttons for live orders, and the bot's commands (step 16) | No messages are sent (they are still saved in `notifications`); confirm live orders on the command line |
 
 **Settings & Status** shows which keys are still missing.
 
@@ -360,14 +362,32 @@ python scripts/download_options.py snapshot --underlying NIFTY
 finished days are skipped. Without Dhan keys the same commands store clearly marked DEMO data;
 the first real Dhan download deletes it. The same downloads are on page **3** with progress bars.
 
-### 8. Run the app
+### 8. Run the app (two terminals)
 
-```bash
-streamlit run app.py
+MarketLens is two programs: the **Python API** does the work, the **web app** shows the pages. The first time, install
+Node.js and the web app's packages (see [Frontend](#frontend-web-app-nextjs) below). Then, every time:
+
+| Terminal 1: the Python API | Terminal 2: the web app |
+| --- | --- |
+| `cd MarketLens` | `cd MarketLens/frontend` |
+| `.venv\Scripts\Activate.ps1` (Ubuntu: `source .venv/bin/activate`) | |
+| `python -m marketlens.api` | `npm run dev` |
+| keeps running; reloads when you save a `.py` file | keeps running; reloads when you save a `.jsx` file |
+
+Open **http://localhost:3000** and use the menu on the left. Press `Ctrl + C` in each terminal to stop.
+When a page says the API is not running, look at terminal 1.
+
+**The login:** with an empty `DASHBOARD_PASSWORD` in `.env` the app opens at once. To protect it (always do this on a
+server), set both lines in `.env` and restart terminal 1:
+
+```
+DASHBOARD_PASSWORD=<your password>
+SESSION_SECRET=<what python -c "import secrets; print(secrets.token_urlsafe(48))" printed>
 ```
 
-Your browser opens at http://localhost:8501. Use the menu on the left to switch pages.
-Press `Ctrl + C` in the terminal to stop the app.
+Every page then opens the login page first and takes you back to the page you wanted. You stay logged in for 12 hours
+in that browser, or until you press **Log out** (the account button at the top right). After 5 wrong passwords in a minute you must wait a
+little. The password is checked by the API, so `/api` addresses answer 401 without the login too.
 
 ### 9. Run a forward test in the background (module 6)
 
@@ -510,7 +530,7 @@ Orders that only reduce or close a position skip the money rules, so you can alw
 daily loss limit is hit, the kill switch blocks every new order for the rest of the day (and closes all
 positions if `SQUARE_OFF_ON_KILL=true`). In **live** mode with `AUTO_TRADE=false` the order waits as
 `WAITING_CONFIRMATION` and Telegram asks you to Confirm / Reject (cancelled after `CONFIRM_TIMEOUT_MIN`).
-Until the Telegram bot (module 12) answers the buttons, use the command line:
+When the Telegram bot (step 16) is not running, use the command line:
 
 ```bash
 python -m marketlens.trading.order_service status
@@ -588,7 +608,7 @@ Errors always come back as `{"error": "<plain-English message>"}` (400 when the 
 something broke); the Python details go to `logs/marketlens.log` and `error_log`, never to the browser.
 A new group of endpoints is a new file in `marketlens/api/routes/` with a `router`: it is added
 automatically. `marketlens/api/schemas.py` turns pandas tables (`df_to_records`) and Plotly charts
-(`fig_to_json`) into JSON, so a frontend can show the same tables and charts as the Streamlit pages.
+(`fig_to_json`) into JSON, so the web app can show them.
 
 **Slow work** (downloads, backtests, sweeps) runs as a background job (`marketlens/api/jobs.py`): an endpoint
 calls `start_job(kind, work, params)` and answers at once with a `job_id`; the work reports
@@ -687,15 +707,12 @@ python -m marketlens.scheduler --run sync_prices    # run one job now (add --for
 
 ## Frontend (web app, Next.js)
 
-A second way to use MarketLens: a web app in `frontend/` (Next.js + Tailwind CSS). It is being built page
-by page; today it has the menu, the Home cards, **Settings & Status** and **1. Live Market Overview**
-(ticker and period, candlestick chart with the 20 / 50-day averages and buy / sell crossover markers, the
-last 10 signals, CSV / Excel download; refreshes every 60 s in market hours), and every other page shows
-what it will do. The Streamlit app (`streamlit run app.py`) keeps working as before.
+Every page of MarketLens is in `frontend/` (Next.js, React and Tailwind CSS): Home, Settings & Status and the 12
+modules. `Ctrl + K` opens a search box that jumps to any page or tab.
 
 **How the pieces talk:** your browser opens http://localhost:3000 (the web app). When a page needs data
 it asks `/api/...`; the web app forwards that to the Python backend API on http://127.0.0.1:8000, which
-reads the database and answers in JSON. The browser never talks to Python directly.
+reads the database and answers in JSON. The browser never talks to Python directly, and never sees a key.
 
 ### 1. Install Node.js (once)
 
@@ -720,43 +737,59 @@ npm install
 This fills `frontend/node_modules/` (large, never uploaded). To point the app at another backend address,
 copy `frontend/.env.local.example` to `frontend/.env.local` and change `BACKEND_URL`.
 
-### 3. The two-terminal routine (every time)
+### 3. Every day
 
-| Terminal 1: the Python API | Terminal 2: the web app |
-| --- | --- |
-| `cd MarketLens` | `cd MarketLens/frontend` |
-| `.venv\Scripts\Activate.ps1` (Ubuntu: `source .venv/bin/activate`) | |
-| `python -m marketlens.api` | `npm run dev` |
-| keeps running; reloads when you save a `.py` file | keeps running; reloads when you save a `.jsx` file |
-
-Then open **http://localhost:3000**. The top bar shows **PAPER** (blue) or **LIVE** (red) and **DEMO DATA**
-from `/api/health`; it shows **API NOT RUNNING** when terminal 1 is not running. Stop either with `Ctrl + C`.
+Start the two terminals of step 8. The top bar shows **PAPER** (blue) or **LIVE** (red) and **DEMO DATA** from
+`/api/health`; it shows **API NOT RUNNING** when terminal 1 is not running.
 
 | Command (in `frontend/`) | What it does |
 | --- | --- |
 | `npm run dev` | the web app for development, http://localhost:3000 |
 | `npm run lint` | checks the code for mistakes (ESLint) |
-| `npm run build` | a production build (checks every page can be built) |
+| `npm run build`, then `npm run start` | a production build (checks every page can be built) and running it, faster than `dev` |
+| `npm run test:e2e` | opens every page in a test browser (see *Running tests*) |
+| `npm run screenshots` | saves a picture of every page in `frontend/tests/screenshots/` (see *Running tests*) |
 
-Where things are: `frontend/app/` (one folder per page), `frontend/lib/modules.js` (the menu and Home cards),
-`frontend/lib/api.js` (`apiGet` / `apiPost`), `frontend/next.config.mjs` (forwards `/api` and `/webhook` to the
-backend), and the building blocks every page uses, so they all look and behave the same:
+### 4. The UI kit (the building blocks of every page)
 
-| `frontend/components/` | What it is |
+Every page uses the same pieces from `frontend/components/`, so they look and behave the same. Open
+**http://localhost:3000/ui-kit** (with `npm run dev`) to see each one working, in light and dark.
+
+| Piece | What it is |
 | --- | --- |
-| `MetricCard` | a label, a value and a change in green / red |
-| `DataTable` | sorting, pages, numbers in Rs and % (Indian grouping), optional row buttons |
-| `PlotlyChart` | draws a chart the Python code made (figure JSON from the API); Plotly loads only on pages with a chart |
+| `PageHeader`, `HelpNote` | the page's title and number, and "What this page does / How to read it" |
+| `MetricGrid`, `MetricCard` | number cards: a label, a value and a change in green / red |
+| `DataTable` | sorting, pages, numbers in Rs and % (Indian grouping), CSV download, optional row buttons |
+| `PriceChart`, `EquityChart`, `PayoffChart`, `PlotlyChart` | candles; account value and drawdown; option payoff; any chart the Python code made |
+| `WhenVisible` | draws a chart only when you scroll near it, so pages open fast (the chart pieces above use it) |
+| `BacktestResults` | a whole backtest: cards, equity and drawdown, heatmaps, by weekday, the trade list |
 | `Tabs` | the open tab is kept in the address (`?tab=chain`), so reloads and shared links open it |
-| `FormField` | a label with its unit above an input |
+| `FormField`, `NumberInput`, `SelectField`, `SwitchField`, `DateRangeField`, `TickerSearch`, `CostFields` | form inputs, each with its label and unit |
 | `ProgressBar` | a plain bar, or `jobId=...` to follow a background job every second (with Cancel) |
 | `DownloadButton` | saves a CSV / Excel file made by an API endpoint |
-| `DangerButton` | for things that cannot be undone: tick box, click, then click again within 8 s |
-| `BacktestResults` | cards, strategy vs Nifty table, value and drawdown charts, yearly returns, holdings, rebalances, trades |
-| `DemoBanner`, `HistoricalNote`, `HelpNote`, `Loading`, `ErrorBox` | the DEMO warning, the fixed learning note, a "what does this mean?" box, waiting and problem messages |
+| `DangerButton` | for things that send real orders, stop strategies or cannot be undone: always asks you to confirm |
+| `DemoBanner`, `HistoricalNote`, `Loading`, `EmptyState`, `ErrorBox` | the DEMO warning, the fixed learning note, waiting, nothing to show yet, and problems |
 
-`frontend/lib/usePolling.js` repeats a request every N seconds only while the page is open and visible
-(60 s market refresh, 10 s live monitor); `frontend/lib/format.js` formats Rs, %, numbers and dates.
+| `frontend/lib/` | What it is |
+| --- | --- |
+| `modules.js` | the list behind the menu, the Home cards and the search box |
+| `queries.js` | `useApi` (read), `useApiMutation` (send), `useJob` (follow a background job) |
+| `api.js` | `apiGet` / `apiPost` with readable error messages |
+| `format.js` | Rs, %, numbers and dates in the Indian style |
+| `useUrlChoices.js`, `useStoredState.js` | choices kept in the address; choices kept in this browser |
+
+Colours come from `frontend/app/globals.css` (names such as `profit`, `loss`, `paper`, `warning`); use those names
+instead of new colours, so light and dark both work. `npm run check-contrast` checks that they are readable.
+
+Design rules every page follows:
+
+- Dates look like 16-Nov-2026, times are IST, amounts are grouped the Indian way (Rs 5,00,000). Texts made in Python use
+  `indian()` from `marketlens/fmt.py`.
+- A profit or loss has a sign or an arrow, never only a colour.
+- On a phone (375 px) the page never scrolls sideways (only a table inside its card) and buttons are at least 40 px
+  tall; the rules are in `globals.css`.
+- Everything works with Tab and Enter, the place you are at has a visible outline, Escape closes dialogs and Ctrl+K
+  opens the search everywhere.
 
 ---
 
@@ -806,13 +839,41 @@ With the virtual environment turned on, run this from the MarketLens folder:
 python -m pytest -rs
 ```
 
-Today: **948 passed, 28 skipped** (the skipped ones are option-pricing cases at the price
+Today: **1300 passed, 28 skipped** (the skipped ones are option-pricing cases at the price
 limit, where implied volatility cannot be measured). Add `-v` to see each test by name.
 
 - Database tests use **`TEST_DATABASE_URL`**, a separate database that the tests empty and
   refill. They never touch `DATABASE_URL`. If it is empty or unreachable those tests are skipped.
-- Page tests run each Streamlit page headless (no browser) with `streamlit.testing`.
+- Every API route is tested with FastAPI's TestClient, also with no keys at all (`tests/test_no_keys.py`).
+- `tests/test_web_pages.py` reads the web pages' code: every module page has its help note and every number box says
+  its unit.
 - Test files live in `tests/` and their names start with `test_`.
+
+**The web app's checks** (in `frontend/`):
+
+```bash
+npm run lint                        # mistakes in the code (ESLint)
+npm test                            # small functions: number formats, the login redirect, the search
+npm run build                       # every page can be built
+npx playwright install chromium     # once: downloads the test browser (on Ubuntu add --with-deps)
+npm run test:e2e                    # opens every page in that browser
+```
+
+`npm run test:e2e` (`frontend/tests/smoke.spec.js`) opens every page of the menu and each of its tabs, 1440 px wide
+and 375 px wide (a phone). It fails when a page shows an error box or a "Coming soon" card, or when the browser
+reports an error. It starts everything it needs by itself and stops it afterwards: the API in DEMO mode on port 8100
+(`scripts/demo_api.py`: no keys, paper mode, made-up prices, `TEST_DATABASE_URL`) and a production build of the web app
+on port 3100. Your own API and web app can keep running. Do not run it at the same time as pytest, because both use the
+test database. When a test fails it runs once more with a recording (a *trace*) in `frontend/test-results/`; the
+output shows the command that opens it.
+
+It also runs `design.spec.js`: the keyboard works on every page, phone pages do not scroll sideways, buttons are big
+enough, and no page asks the API for the same thing again and again.
+
+**Pictures of every page** (e.g. for a report): `npm run screenshots` takes about 3 minutes and saves every page and tab,
+dark and light, at desktop and phone width, in `frontend/tests/screenshots/` (not in Git). It **empties the test
+database** and fills it with made-up sample data, so the prices and results in the pictures are not real. Do not run it at
+the same time as pytest or `npm run test:e2e`.
 
 **Save the results as CSV** (for reports or a research paper):
 
@@ -831,23 +892,23 @@ seconds, message), `test_summary_<when>.csv` (totals per test file and an ALL ro
 
 ```
 MarketLens/
-├── app.py                  # main file: builds the sidebar menu
-├── dashboards/             # one file per page (home, settings, modules 1-12)
-├── marketlens/             # shared code
+├── marketlens/             # all the Python code
 │   ├── config.py           # reads keys and settings from .env
 │   ├── db.py, models.py    # PostgreSQL connection and all tables
 │   ├── costs.py            # brokerage, STT, exchange, SEBI, stamp duty, GST, DP charge, slippage (shares, F&O, ETFs)
 │   ├── export.py           # CSV / Excel downloads
 │   ├── overview.py         # module 1: cards, movers, breadth, sector heatmap
-│   ├── utils.py, logger.py, ui.py   # @retry / RateLimiter, logging, shared page pieces
+│   ├── home.py, settings_info.py, auth.py   # what Home and Settings show; the login
+│   ├── utils.py, logger.py # @retry / RateLimiter, logging
+│   ├── fmt.py              # indian(): 5,00,000
 │   ├── broker/             # data clients (Dhan or DEMO), instruments, base.py (Broker interface),
 │   │                       # paper.py (PaperBroker), dhan_broker.py (live Dhan orders), factory.py
 │   │                       # (paper unless TRADING_MODE=live), session.py (daily login, 08:45 reminder)
 │   ├── ingest/             # downloads into PostgreSQL: prices, candles, option data;
 │   │                       # clean.py (repairs 10x / 100x price errors in Yahoo data)
 │   ├── options/            # pricing (Black-Scholes, IV, Greeks), expiries, chain, strategies, strike_select
-│   ├── backtest/           # metrics, engine (Trade, BacktestResult), store, charts, report, ui,
-│   │                       # options_bt.py (the options backtester and its rules)
+│   ├── backtest/           # metrics, engine (Trade, BacktestResult), store, charts, report,
+│   │                       # present.py (a result as JSON for the web app), options_bt.py (the options backtester and its rules)
 │   ├── simulator/          # replay.py (replay clock and virtual trading)
 │   ├── trading/            # forward.py (forward-test runner), orders.py (webhook signal -> paper order),
 │   │                       # order_service.py (risk checks, kill switch, confirmations),
@@ -855,7 +916,8 @@ MarketLens/
 │   ├── signals/            # indicators, rules.py (conditions), backtest.py (backtest, chart, scanner),
 │   │                       # pine.py (Pine Script v6 export + validator)
 │   ├── api/                # backend API (FastAPI): main.py (create_app, errors, /api/health), schemas.py
-│   │                       # (answer shapes, df_to_records, fig_to_json), routes/ (settings, market, webhook)
+│   │                       # (answer shapes, df_to_records, fig_to_json), jobs.py (background jobs),
+│   │                       # routes/ (one file per page: market, options, backtest, live, library, ...)
 │   ├── webhook/            # payload.py (webhook format, checks, addresses, events), server.py (webhook router)
 │   ├── alerts/             # telegram.py (send + save every message), price_alerts.py (price / indicator / OI alerts)
 │   ├── momentum/           # ranking.py (scores, filters), portfolio.py (cash, lots, costs, tax, shared),
@@ -863,8 +925,14 @@ MarketLens/
 │   ├── library.py          # module 10: strategy library, trades as round trips, journal, holdings, performance
 │   └── scheduler/          # jobs.py (every scheduled job, NSE holidays, run records); python -m marketlens.scheduler
 ├── migrations/             # Alembic migrations 0001 .. 0016
-├── frontend/               # web app (Next.js): app/ pages, components/, lib/ (see Frontend above)
-├── scripts/                # init_db.py, sync_prices.py, update_universe.py, download_options.py
+├── frontend/               # the web app (Next.js, see Frontend above)
+│   ├── app/                # one folder per page: market-overview/ ... telegram-panel/, settings/, login/, ui-kit/
+│   ├── components/         # the UI kit (PageHeader, DataTable, ...); ui/ = small parts (button, card, ...)
+│   ├── lib/                # modules.js (menu), api.js, queries.js (useApi, useJob), format.js, ...
+│   ├── tests/              # smoke.spec.js, design.spec.js (browser tests), screenshots.*.js
+│   └── package.json        # packages and commands (npm run dev, lint, build, test:e2e)
+├── scripts/                # init_db.py, sync_prices.py, update_universe.py, download_options.py,
+│                           # test_report.py, demo_api.py (the API for the browser tests)
 ├── tests/                  # automatic tests (python -m pytest)
 ├── data/universe/          # nifty50.csv, nifty200.csv, etfs.csv
 ├── data/                   # local downloads, forward-test minutes, journal screenshots (not uploaded)
@@ -934,11 +1002,9 @@ default, DEMO data without keys, tests for every calculation).
   ```
 - ✅ Done: the bot (`python -m marketlens.alerts.bot`, step 16) and page 12 (bot status, test message, which
   messages are on, price alerts with Check now, message history).
-- Next: the web version of page 12, and starting the bot and the alert watcher with the scheduler.
+- Next: starting the bot and the alert watcher with the scheduler.
 
 ### Platform
-- **Web frontend** (`frontend/`, started): each module page in turn, with the API endpoints it needs (option chain, backtests, strategies, orders).
-- **Scheduler:** daily price sync, option-data downloads after market close, morning checks.
 - **Server deployment** (Ubuntu 24.04 ARM64, static IP for Dhan orders) with the app and background
   processes running all day.
 - Index futures in the backtester; changing lot sizes over history.
@@ -967,8 +1033,61 @@ default, DEMO data without keys, tests for every calculation).
 
 ## Adding a new page
 
-1. Create a file in `dashboards/`, for example `dashboards/my_page.py`, starting with
-   `import streamlit as st`.
-2. Add one line for it in the `pages` list in `app.py`:
-   `st.Page("dashboards/my_page.py", title="My Page", icon="✨")`
-3. Save. The app reloads and the page appears in the menu.
+Example: a page "My Page" at http://localhost:3000/my-page.
+
+1. **The calculation, in Python:** a file in `marketlens/`, with a test in `tests/`. Pages never calculate.
+2. **The API route:** `marketlens/api/routes/my_page.py` with a `router`. It is found and added automatically:
+
+   ```python
+   """My Page, for the web app."""
+   from fastapi import APIRouter
+
+   router = APIRouter(prefix="/api/my-page", tags=["my-page"])
+
+
+   # What the page shows.
+   @router.get("/numbers")
+   def numbers() -> dict:
+       return {"rows": [{"symbol": "TCS", "close": 3450.5}]}
+   ```
+
+   Test it with the TestClient in `tests/test_my_page_api.py` (copy a short one, e.g. `tests/test_market_api.py`) and
+   add its address to the list in `tests/test_no_keys.py`. Work slower than 2 seconds belongs in a background job
+   (`start_job`, see step 15).
+3. **The page:** `frontend/app/my-page/page.jsx` (the title) and `MyPage.jsx` (what you see). Copy the smallest one,
+   `frontend/app/telegram-panel/`, and keep its shape:
+
+   ```jsx
+   "use client";
+   // My Page: the closing prices. Data: GET /api/my-page/numbers.
+   import { LineChart } from "lucide-react";
+
+   import DataTable from "@/components/DataTable";
+   import ErrorBox from "@/components/ErrorBox";
+   import HistoricalNote from "@/components/HistoricalNote";
+   import Loading from "@/components/Loading";
+   import PageHeader from "@/components/PageHeader";
+   import { useApi } from "@/lib/queries";
+
+   const HELP = { what: "Shows the last closing price of each stock.", how: "One row per stock, prices in Rs." };
+   const COLUMNS = [{ key: "symbol", label: "Symbol" }, { key: "close", label: "Close", kind: "rs" }];
+
+   // The whole page.
+   export default function MyPage() {
+     const numbers = useApi("my-page/numbers");
+     return (
+       <div className="space-y-6">
+         <PageHeader icon={LineChart} number={13} title="My Page" help={HELP} />
+         {numbers.isError ? <ErrorBox error={numbers.error} onRetry={numbers.refresh} />
+           : !numbers.data ? <Loading variant="table" />
+             : <DataTable columns={COLUMNS} rows={numbers.data.rows} rowKey={(r) => r.symbol} />}
+         <HistoricalNote />
+       </div>
+     );
+   }
+   ```
+4. **The menu:** add it to a group in `frontend/lib/modules.js` (number, title, address, icon, description,
+   `web: "ready"`) and to `MODULES` in `marketlens/home.py`. An icon is the name of a [Lucide](https://lucide.dev/icons)
+   icon, also added to `frontend/components/ModuleIcon.jsx`. The tests that count 12 modules then need 13.
+5. **Check it:** `python -m pytest`, then in `frontend/`: `npm run lint`, `npm run build` and `npm run test:e2e`, which opens the
+   new page by itself because it is in the menu.

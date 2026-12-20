@@ -14,6 +14,7 @@ import FormField from "@/components/FormField";
 import HistoricalNote from "@/components/HistoricalNote";
 import Loading from "@/components/Loading";
 import MetricCard from "@/components/MetricCard";
+import MetricGrid from "@/components/MetricGrid";
 import NumberInput from "@/components/NumberInput";
 import PriceChart from "@/components/PriceChart";
 import SwitchField from "@/components/SwitchField";
@@ -65,7 +66,7 @@ function Tiles({ data }) {
   const lastSignal = signals[signals.length - 1];
   const trendUp = last && last.ma_fast !== null && last.ma_slow !== null ? last.ma_fast > last.ma_slow : null;
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+    <MetricGrid columns={5}>
       <MetricCard label={`Close ${formatDate(last?.date)}`} value={formatRs(last?.close)} change={change}
         help="Change from the day before" />
       <MetricCard label={`${fast}-day / ${slow}-day MA`} value={`${formatRs(last?.ma_fast, 0)} / ${formatRs(last?.ma_slow, 0)}`} />
@@ -74,7 +75,7 @@ function Tiles({ data }) {
         help="Above 70 is often called overbought, below 30 oversold" />
       <MetricCard label="Last crossover" value={lastSignal
         ? `${lastSignal.type === "bullish" ? "▲ Buy" : "▼ Sell"} ${formatDate(lastSignal.date)}` : "None in this period"} />
-    </div>
+    </MetricGrid>
   );
 }
 

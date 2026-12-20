@@ -80,7 +80,7 @@ function EtfPicker({ v, onChange, options }) {
         downloadName="etf-list" highlightRow={(r) => picked.has(r.symbol) && r.symbol !== liquid}
         toolbar={(
           <div className="flex flex-wrap items-center gap-2">
-            <span className="num text-sm text-muted-foreground">{count} of {all.length - 1} ticked</span>
+            <span className="num text-sm text-muted-foreground">{count} of {all.filter((s) => s !== liquid).length} ticked</span>
             <Button size="sm" variant="outline" onClick={() => setPicked(all)}>Select all</Button>
             <Button size="sm" variant="outline" onClick={() => setPicked([])}>Select none</Button>
           </div>

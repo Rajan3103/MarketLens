@@ -1,6 +1,6 @@
 """TestClient tests for marketlens/api/routes/signals.py (Signals & Indicator Strategy Builder, module 7).
 
-No database and no internet: the candles are 300 made-up daily bars from 5-Jan-2026 (as in test_signals_page.py),
+No database and no internet: the candles are 300 made-up daily bars from 5-Jan-2026,
 saving, the scan and the webhook events are replaced, and background jobs run at once. The rules, backtest and
 Pine export are tested in test_signal_rules.py and test_pine.py.
 """
@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from marketlens import config
 from marketlens.api import jobs as api_jobs
 from marketlens.api import main as api_main
+from marketlens.api.routes import downloader as files
 from marketlens.api.routes import signals as routes
 from marketlens.signals import backtest as sb
 from marketlens.signals import rules as sr
@@ -33,7 +34,8 @@ class FakeJob:
 
 
 @pytest.fixture
-def client(monkeypatch):
+def client(monkeypatch, tmp_path):
+    monkeypatch.setattr(files, "EXPORT_DIR", tmp_path / "exports")
     rng = np.random.default_rng(1)
     closes = 100 + rng.normal(0, 1.5, 300).cumsum()
     data = candles([(c, c + 1, c - 1, c) for c in closes])
@@ -96,6 +98,15 @@ def test_describe(client):
     assert worse["ok"] is False and "lengths must be 1 or more" in worse["problem"]
 
 
+# A second condition is joined with AND; a number can stand on the right.
+def test_two_conditions(client):
+    entry = [*form(client)["entry"], {"left": {"kind": "close"}, "op": ">", "right": {"kind": "number", "value": 500}}]
+    d = client.post("/api/signals/describe", json={"form": form(client, entry=entry)}).json()
+    assert d["ok"] and "EMA(9) crosses above EMA(21)" in d["sentence"] and "Close > 500" in d["sentence"]
+    client.post("/api/signals/run", json={"form": form(client, entry=entry)})
+    assert "EMA(9) crosses above EMA(21) AND Close > 500" in client.seen["jobs"]["signals_backtest"]["result"]["rules"]
+
+
 def test_page_keys_are_dropped(client):
     """The page adds its own keys (uid) and keeps unused settings; only the ones each indicator uses count."""
     row = {"uid": 5, "left": {"kind": "rsi", "length": 14, "mult": 2, "uid": 1}, "op": "<", "right": {"kind": "number", "value": 30}}
@@ -115,6 +126,16 @@ def test_run_job(client):
     assert chart["markers"] and {m["side"] for m in chart["markers"]} == {"BUY", "SELL"}
     assert any("Loading RELIANCE" in (m or "") for _, m in job["steps"])
     assert client.post("/api/signals/run", json={"form": form(client, symbol="")}).status_code == 400
+
+
+# The Excel report of the run downloads; other names are refused; no trades still gives a report.
+def test_excel_report(client):
+    client.post("/api/signals/run", json={"form": form(client)})
+    name = client.seen["jobs"]["signals_backtest"]["result"]["report_file"]
+    report = client.get(f"/api/signals/reports/{name}")
+    assert name.endswith(".xlsx") and report.status_code == 200 and report.content[:2] == b"PK"   # a zip = an Excel file
+    assert client.get("/api/signals/reports/x.csv").status_code == 400
+    assert client.get("/api/signals/reports/gone.xlsx").status_code == 404
 
 
 def test_rsi_goes_below_the_price(client):
@@ -163,6 +184,11 @@ def test_scan(client):
     assert client.post("/api/signals/scan", json={"form": form(client), "universe": "mylist", "symbols": " "}).status_code == 400
     assert client.post("/api/signals/scan", json={"form": form(client), "universe": "world"}).status_code == 400
     assert client.post("/api/signals/scan", json={"universe": "nifty50"}).status_code == 400
+
+
+def test_scan_nifty_50(client):
+    body = client.post("/api/signals/scan", json={"form": form(client), "universe": "nifty50"}).json()
+    assert body["symbols"] == 50 and len(client.seen["scan"][1]) == 50
 
 
 def test_pine(client):

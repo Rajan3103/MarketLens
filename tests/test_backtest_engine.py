@@ -1,4 +1,4 @@
-"""Tests for marketlens/backtest/ engine, charts, report, store and ui."""
+"""Tests for marketlens/backtest/ engine, charts, report and store."""
 import datetime as dt
 import io
 
@@ -159,24 +159,3 @@ def test_save_and_load(db_url, db_session, result):
     assert list_runs(url=db_url)["id"].tolist() == [run_id]
     with pytest.raises(ValueError):
         load_run(run_id + 99, url=db_url)
-
-
-# ---- ui ----
-
-# show_backtest draws cards, charts, the trade list, two downloads and the learning note.
-def test_show_backtest():
-    from streamlit.testing.v1 import AppTest
-
-    def page():
-        from marketlens.backtest.engine import sample_result
-        from marketlens.backtest.ui import show_backtest
-        show_backtest(sample_result())
-
-    at_ = AppTest.from_function(page, default_timeout=60).run()
-    assert not at_.exception
-    assert "DEMO DATA" in at_.warning[0].value
-    labels = [m.label for m in at_.metric]
-    assert {"Total P&L", "CAGR", "Max drawdown", "Sharpe", "Sortino", "Calmar", "Win rate",
-            "Profit factor", "Expectancy", "Max winning streak", "Max losing streak"} <= set(labels)
-    assert any("not a live trading recommendation" in c.value for c in at_.caption)
-    assert len(at_.tabs) == 3

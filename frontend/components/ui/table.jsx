@@ -10,6 +10,7 @@ function Table({
   return (
     <div
       data-slot="table-container"
+      tabIndex={0}
       className="relative w-full overflow-x-auto"
     >
       <table

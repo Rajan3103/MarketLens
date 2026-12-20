@@ -1,4 +1,4 @@
-"""Signals & Indicator Strategy Builder (module 7), for the web app (the same as dashboards/signals_builder.py).
+"""Signals & Indicator Strategy Builder (module 7), for the web app.
 
     GET  /api/signals/options                  indicators (with their settings and units), compares, timeframes,
                                                universes, the starting form, notes
@@ -6,7 +6,8 @@
     GET  /api/signals/strategies/{id}          one saved strategy as a form (also ?strategy=<id> from the Library)
     POST /api/signals/describe                 the rules in plain English, or what to fix first
     POST /api/signals/run                      backtest (background job): results, chart candles, indicator lines,
-                                               buy / sell markers
+                                               buy / sell markers, the Excel report's file name
+    GET  /api/signals/reports/{file}           the Excel report a run made
     POST /api/signals/strategies               save to the Strategy Library (with the run as its last backtest)
     POST /api/signals/scan                     where the entry rule is true on the latest daily candle (job)
     POST /api/signals/pine                     the rules as TradingView Pine Script v6, with its checks
@@ -20,16 +21,20 @@ Historical analysis for learning, not a live trading recommendation.
 """
 import datetime as dt
 import json
+import re
 from functools import partial
 
 import pandas as pd
 from fastapi import APIRouter, Query, Request
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from marketlens import config
 from marketlens.api.errors import ApiError
 from marketlens.api.jobs import start_job
+from marketlens.api.routes import downloader as files
 from marketlens.api.schemas import df_to_records
+from marketlens.fmt import indian
 from marketlens.logger import get_logger
 from marketlens.signals import pine
 from marketlens.signals import rules as sr
@@ -196,7 +201,7 @@ def describe(body: FormBody) -> dict:
     enter, leave = ("Buy", "sell") if s.side == "long" else ("Sell short", "buy back")
     candle = "daily candle" if not s.intraday else f"{s.timeframe} candle"
     how = "all of these are true" if s.entry_join == "AND" or len(s.entry) == 1 else "any one of these is true"
-    sentence = (f"{enter} {s.qty:,} {s.symbol} at the next candle's open when {how} at a {candle}'s close: "
+    sentence = (f"{enter} {indian(s.qty)} {s.symbol} at the next candle's open when {how} at a {candle}'s close: "
                 f"{_rules_text(s.entry, s.entry_join)}.")
     exits = []
     if s.exit:
@@ -210,7 +215,7 @@ def describe(body: FormBody) -> dict:
     sentence += f" Then {leave} " + (", or ".join(exits) if exits else "when the data ends (no exit rule)") + "."
     lines = [f"{s.start:%d-%b-%Y} to {s.end:%d-%b-%Y} · {s.timeframe} candles · indicator lengths are in candles.",
              ("Held overnight (delivery costs)." if not s.intraday else "Closed every day (intraday costs).")
-             + f" Capital Rs {s.capital:,.0f}; P&L in Rs after costs."]
+             + f" Capital Rs {indian(s.capital)}; P&L in Rs after costs."]
     return {"ok": True, "problem": None, "name": s.name, "sentence": sentence, "lines": lines}
 
 
@@ -245,6 +250,19 @@ def chart_data(s: sr.SignalStrategy, candles: pd.DataFrame, markers: pd.DataFram
             "below": [line(op) for op in ops if op.kind not in sr.ON_PRICE], "markers": marks}
 
 
+# Write the Excel report into data/exports; returns its file name (None when it could not be written).
+def write_report(result) -> str | None:
+    from marketlens.backtest.report import export_excel, file_stem
+    name = f"{re.sub(r'[^A-Za-z0-9_.-]+', '_', file_stem(result))[-120:].lstrip('_.-')}.xlsx"
+    try:
+        files.EXPORT_DIR.mkdir(parents=True, exist_ok=True)
+        (files.EXPORT_DIR / name).write_bytes(export_excel(result))
+    except Exception as err:
+        log.warning("Signals Excel report not written: %s", err)
+        return None
+    return name
+
+
 # The background work: load the candles, test the rules, save the run (when the database is there).
 def run_work(job, form: dict, url: str | None = None) -> dict:
     from marketlens.backtest import store
@@ -253,7 +271,7 @@ def run_work(job, form: dict, url: str | None = None) -> dict:
     s = form_to_strategy(form)
     job.progress(5, f"Loading {s.symbol} {s.timeframe} candles")
     candles = sb.load_candles(s.symbol, s.timeframe, s.start, s.end, url=url)
-    job.progress(60, f"Testing the rules on {len(candles):,} candles")
+    job.progress(60, f"Testing the rules on {indian(len(candles))} candles")
     result, markers = sb.run_signal_backtest(s, candles)
     job.progress(85, "Saving the run")
     try:
@@ -261,11 +279,13 @@ def run_work(job, form: dict, url: str | None = None) -> dict:
     except Exception as err:
         log.info("Signal backtest run not saved: %s", err)
         run_id = None
+    job.progress(90, "Writing the Excel report")
+    report = write_report(result)
     job.progress(95, "Drawing the chart")
     out = result_to_json(result)
     out.update({"run_id": run_id, "source": result.extras.get("source", ""), "candle_count": result.extras.get("candles", 0),
                 "rules": s.name, "chart": chart_data(s, candles, markers), "form": strategy_to_form(s),
-                "intraday": s.intraday})
+                "intraday": s.intraday, "report_file": report})
     return out
 
 
@@ -281,6 +301,17 @@ def run(body: FormBody, request: Request) -> dict:
         log.warning("Signal backtest job could not start: %s", err)
         raise ApiError("The backtest could not start: the database is not reachable. Start PostgreSQL.", 503) from None
     return {"job_id": job_id}
+
+
+@router.get("/reports/{file}")
+def report(file: str):
+    """The Excel report of a run (only file names from data/exports)."""
+    if not files.SAFE_FILE.match(file) or not file.endswith(".xlsx"):
+        raise ApiError("Not a report this page made", 400)
+    path = files.EXPORT_DIR / file
+    if not path.is_file():
+        raise ApiError("That report is not there any more: run the backtest again.", 404)
+    return FileResponse(path, media_type=files.FORMATS["xlsx"], filename=file)
 
 
 class SaveBody(BaseModel):

@@ -42,7 +42,7 @@ export default function CodeBlock({ code = "", label, inline = false, maxHeight 
         <span className="text-xs text-muted-foreground">{label}</span>
         {button}
       </div>
-      <pre className="overflow-auto p-3 text-sm leading-relaxed" style={{ maxHeight }}><code>{code}</code></pre>
+      <pre tabIndex={0} className="overflow-auto p-3 text-sm leading-relaxed" style={{ maxHeight }}><code>{code}</code></pre>
     </div>
   );
 }

@@ -8,7 +8,7 @@ import logging
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-# logs/ folder next to app.py (one level above this marketlens/ folder)
+# logs/ folder in the MarketLens folder (one level above this marketlens/ folder)
 LOG_DIR = Path(__file__).resolve().parent.parent / "logs"
 LOG_FILE = LOG_DIR / "marketlens.log"
 MAX_BYTES = 5 * 1024 * 1024  # 5 MB
@@ -30,7 +30,7 @@ def get_logger(name: str) -> logging.Logger:
     """
     logger = logging.getLogger(name)
 
-    # Streamlit re-runs pages often; only add the handlers the first time
+    # The same name is asked for many times; only add the handlers the first time
     if logger.handlers:
         return logger
 

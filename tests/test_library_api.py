@@ -15,12 +15,32 @@ from marketlens import library as lib
 from marketlens.api import main as api_main
 from marketlens.api.routes import library as routes
 from marketlens.broker.candles import IST
-from tests.test_analytics_library_page import STRATEGIES, fake_trades
 from tests.test_library import options_strategy
 
 NO_DB = "postgresql+psycopg://nobody@127.0.0.1:1/never"
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 20
 T0 = dt.datetime(2026, 10, 27, 10, 0, tzinfo=IST)
+
+STRATEGIES = {
+    1: {"id": 1, "name": "Straddle 920", "kind": "options", "description": None, "tags": [], "is_active": True,
+        "params": {"source": "options_backtester", "underlying": "NIFTY"}, "legs": []},
+    2: {"id": 2, "name": "ETF top 2", "kind": "etf", "description": None, "tags": [], "is_active": True,
+        "params": {"source": "etf_momentum"}, "legs": []},
+}
+
+
+# Three closed trades and one open one, in all_trades() layout.
+def fake_trades() -> pd.DataFrame:
+    rows = []
+    for n, (source, pnl, day) in enumerate([("paper", 1200.0, 26), ("forward", -500.0, 27), ("simulator", 300.0, 20),
+                                             ("paper", None, 28)]):
+        when = dt.datetime(2026, 10, day, 9, 20, tzinfo=IST)
+        rows.append({"key": f"order:{n + 1}", "source": source, "mode": "paper", "strategy_id": 1,
+                     "strategy": "Straddle 920", "symbol": "RELIANCE", "side": "BUY", "qty": 10, "entry_time": when,
+                     "entry_price": 100.0, "exit_time": when if pnl is not None else pd.NaT,
+                     "exit_price": 110.0 if pnl is not None else None, "gross_pnl": pnl, "costs": 10.0,
+                     "net_pnl": pnl, "status": "closed" if pnl is not None else "open", "date": when.date()})
+    return pd.DataFrame(rows, columns=lib.TRADE_COLUMNS)
 
 
 # The API without keys or a database, with screenshots in tmp_path.
@@ -81,6 +101,15 @@ def test_strategy_details_and_links(client, monkeypatch):
     etf = {x["id"]: x for x in client.get("/api/library/strategies/2").json()["links"]}
     assert etf["backtest"]["href"] == "/etf-momentum?strategy=2"
     assert etf["simulator"]["href"] is None and etf["simulator"]["why"]
+    assert etf["forward"]["href"] is None and etf["live"]["href"] == "/live-trading?strategy=2"
+
+
+# Each kind of strategy opens on the page that made it, with ?strategy=<id>.
+@pytest.mark.parametrize("source, page", [
+    ("options_backtester", "options-backtester"), ("strategy_builder", "options-backtester"),
+    ("signals_builder", "signals-builder"), ("momentum_engine", "momentum-engine"), ("etf_momentum", "etf-momentum")])
+def test_backtest_link(source, page):
+    assert routes.links_for(7, source)[0]["href"] == f"/{page}?strategy=7"
 
 
 # Groups become one line per value; legs are left out only when they have their own table.
@@ -91,11 +120,11 @@ def test_setting_rows():
     assert routes.setting_rows(params, False)[0] == {"name": "legs", "value": "[1]"}
 
 
-# Every source the library knows belongs to one filter, and its backtest page matches actions_for().
+# Every source the library knows belongs to one filter; a missing backtest page always says why.
 def test_every_source_has_a_group_and_page():
     for source in lib.SOURCES:
-        assert routes.group_of(source) != "other"
-        assert bool(routes.BACKTEST_PAGES.get(source)) == bool(lib.actions_for(source)["backtest"])
+        can = lib.actions_for(source)
+        assert routes.group_of(source) != "other" and bool(can["backtest"]) != ("backtest" in can["why"])
     assert routes.group_of(None) == "other"
 
 
@@ -237,6 +266,9 @@ def test_performance(trades, monkeypatch):
     assert body["benchmarks"] == [] and "NIFTYBEES" in body["benchmark_note"]
     assert body["month_heatmap"] and body["day_heatmap"] and len(body["by_source"]) == 2
     assert body["equity"][-1]["value"] == 100_700
+    assert m["best_day"] == 1200 and m["worst_day"] == -500
+    everything = trades.get("/api/library/performance?sources=paper,forward,live,simulator").json()
+    assert everything["metrics"]["total_pnl"] == 1000                # with the simulator trade of +300
     assert trades.get("/api/library/performance?sources=").json()["empty"] is True
     assert trades.get("/api/library/performance?capital=5").status_code == 400
     closes = pd.Series([100.0, 110.0], index=[dt.date(2026, 10, 26), dt.date(2026, 10, 27)])

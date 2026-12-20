@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
 } from "@/components/ui/command";
-import { paletteEntries } from "@/lib/modules";
+import { paletteEntries, paletteScore } from "@/lib/modules";
 
 export default function CommandPalette({ open, onOpenChange }) {
   const router = useRouter();
@@ -38,14 +38,14 @@ export default function CommandPalette({ open, onOpenChange }) {
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange} title="Go to a page"
       description="Type a page, a tab or a word such as kill, sweep or ranks.">
-      <Command>
+      <Command filter={paletteScore}>
         <CommandInput placeholder="Go to… (e.g. etf sweep, kill, ranks)" />
         <CommandList>
           <CommandEmpty>No page or tab matches.</CommandEmpty>
           {groups.map((group) => (
             <CommandGroup key={group} heading={group}>
               {entries.filter((e) => e.group === group).map((e) => (
-                <CommandItem key={e.id} value={`${e.title} ${e.href}`} keywords={e.keywords}
+                <CommandItem key={e.id} value={e.title} keywords={e.keywords}
                   onSelect={() => go(e.href)}>
                   <ModuleIcon name={e.icon} />
                   <span className="min-w-0 flex-1 truncate">{e.title}</span>

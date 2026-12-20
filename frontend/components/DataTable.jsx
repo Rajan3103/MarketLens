@@ -171,7 +171,7 @@ export default function DataTable({ columns = [], rows, pageSize = 25, initialSo
         </div>
       </div>
 
-      <div className="overflow-auto rounded-xl border bg-card" style={{ maxHeight }}>
+      <div className="relative overflow-auto rounded-xl border bg-card" style={{ maxHeight }}>
         <table className="w-full caption-bottom text-sm">
           <thead className="sticky top-0 z-10 bg-card shadow-[inset_0_-1px_0_var(--border)]">
             {table.getHeaderGroups().map((group) => (
@@ -185,14 +185,14 @@ export default function DataTable({ columns = [], rows, pageSize = 25, initialSo
                       className={`h-10 whitespace-nowrap px-3 font-medium text-muted-foreground
                         ${NUMERIC.has(meta.kind) ? "text-right" : "text-left"}`}>
                       <button type="button" onClick={header.column.getToggleSortingHandler()}
-                        className="inline-flex items-center gap-1 hover:text-foreground">
+                        className="inline-flex h-10 items-center gap-1 hover:text-foreground">
                         {flexRender(header.column.columnDef.header, header.getContext())}
                         <SortIcon dir={dir} />
                       </button>
                     </th>
                   );
                 })}
-                {rowActions.length > 0 && <th className="px-3" aria-label="Actions" />}
+                {rowActions.length > 0 && <th scope="col" className="px-3"><span className="sr-only">Actions</span></th>}
               </tr>
             ))}
           </thead>

@@ -1,4 +1,4 @@
-"""The dashboard login, shared by the Streamlit app and the web API. No Streamlit here.
+"""The login with DASHBOARD_PASSWORD, used by the web API (marketlens/api/routes/auth.py).
 
     password_ok(typed)          is the typed password DASHBOARD_PASSWORD? (constant-time compare)
     LIMITER                     at most 5 wrong passwords per minute from one address (IP)

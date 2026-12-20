@@ -1,5 +1,5 @@
 "use client";
-// Tab "Quick indicator strategy": the small form of the Streamlit tab (name, symbol, rule, quantity, candle size, the
+// Tab "Quick indicator strategy": a small form (name, symbol, rule, quantity, candle size, the
 // EMA lengths or the RSI levels, allow short selling) and "Save indicator strategy". After saving: a toast and a
 // link that opens the new strategy in the Run tab (?tab=run&strategy=<id>).
 // Data: POST /api/forward/indicator (the checks are in Python: slow EMA longer than fast, candle sizes, ...).

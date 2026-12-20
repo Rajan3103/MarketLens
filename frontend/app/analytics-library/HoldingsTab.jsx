@@ -9,6 +9,7 @@ import EmptyState from "@/components/EmptyState";
 import ErrorBox from "@/components/ErrorBox";
 import Loading from "@/components/Loading";
 import MetricCard from "@/components/MetricCard";
+import MetricGrid from "@/components/MetricGrid";
 import PlotlyChart from "@/components/PlotlyChart";
 import ProgressBar from "@/components/ProgressBar";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -39,7 +40,7 @@ function Holdings({ data }) {
       <p className="text-sm text-muted-foreground">
         Source: {data.source} Read {formatDate(data.as_of)} {formatTimeIST(data.as_of)}.
       </p>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <MetricGrid columns={5}>
         <MetricCard label="Invested" value={formatRs(t.invested, 0)} />
         <MetricCard label="Current value" value={formatRs(t.current_value, 0)} />
         <MetricCard label="Day P&L" value={formatRs(t.day_pnl, 0, true)} valueClassName={pnlClass(t.day_pnl)} />
@@ -47,13 +48,13 @@ function Holdings({ data }) {
           help="Open P&L plus realised P&L after costs" />
         <MetricCard label="P&L %" value={formatPct(t.total_pnl_pct, 2, true)} valueClassName={pnlClass(t.total_pnl_pct)}
           help="Total P&L as a % of the money invested" />
-      </div>
+      </MetricGrid>
       {data.warnings.map((w) => <p key={w} className="text-sm text-warning">{w}</p>)}
       {data.rows.length === 0 ? <EmptyState icon={Wallet} title="No open holdings or positions." /> : (
         <>
           <DataTable columns={COLUMNS} rows={data.rows} downloadName="holdings" rowKey={(r, i) => `${r.symbol}-${r.strategy}-${i}`} />
           <section className="space-y-2">
-            <h3 className="text-base font-semibold">Allocation by sector</h3>
+            <h2 className="text-base font-semibold">Allocation by sector</h2>
             <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-2">
               <PlotlyChart figure={data.allocation_chart} />
               <div className="min-w-0">
@@ -64,7 +65,7 @@ function Holdings({ data }) {
         </>
       )}
       <section className="space-y-2">
-        <h3 className="text-base font-semibold">Portfolio value over time</h3>
+        <h2 className="text-base font-semibold">Portfolio value over time</h2>
         <p className="text-sm text-muted-foreground">One snapshot a day, saved when this tab is opened.</p>
         {data.history_chart ? <PlotlyChart figure={data.history_chart} />
           : <EmptyState title="The chart appears once there are snapshots on two or more days." />}

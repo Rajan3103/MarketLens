@@ -1,6 +1,5 @@
 # MarketLens - Python packages
 # Install all of them with:  pip install -r requirements.txt
-streamlit>=1.50      # the web dashboard
 pandas>=2.2          # tables of data
 numpy>=1.26          # fast maths
 plotly>=5.22         # interactive charts

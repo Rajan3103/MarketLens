@@ -1,6 +1,6 @@
 """TestClient tests for marketlens/api/routes/backtest.py (Options Backtester, module 4).
 
-No database: the option minutes come from 5 made-up DEMO days (the same fake the Streamlit page tests use), saving a
+No database: the option minutes come from 5 made-up DEMO days (FiveDays below), saving a
 run / a strategy is replaced, and background jobs run at once. The engine itself is tested in test_options_bt*.py.
 """
 import datetime as dt
@@ -14,9 +14,30 @@ from marketlens.api import main as api_main
 from marketlens.api.routes import backtest as routes
 from marketlens.api.routes import downloader as files
 from marketlens.backtest import options_bt as ob
-from test_options_backtester_page import FiveDays, NoData
+from test_options_bt import YearOfMinutes
 
 NO_DB = "postgresql+psycopg://u@127.0.0.1:9/x"
+
+
+class FiveDays(YearOfMinutes):
+    """The first 5 trading days of 2025 (made-up DEMO minutes)."""
+
+    def __init__(self):
+        super().__init__()
+        self.days = self.days[:5]
+
+
+class NoData:
+    """A database with no option minutes."""
+
+    def __init__(self, *args, **kw):
+        pass
+
+    def trading_days(self, start, end):
+        return []
+
+    def load_day(self, day, expiry):
+        raise AssertionError("nothing should be loaded")
 
 
 class FakeJob:
@@ -81,6 +102,11 @@ def test_template_keeps_underlying_and_dates(client):
     form = body["form"]
     assert form["underlying"] == "BANKNIFTY" and form["start"] == "2025-01-02" and form["m2m_sl"] == 5000
     assert form["quick_kind"] == "custom" and [leg["value"] for leg in form["legs"]] == [4, 8, -4, -8]
+    other = lambda name: client.post("/api/backtest/template", json={  # noqa: E731
+        "template": name, "start": "2025-01-02", "end": "2025-01-03"}).json()["form"]
+    assert other("breakout_buying")["entry_mode"] == "breakout" and len(other("delta_strangle")["legs"]) == 2
+    premium = other("premium_strangle")                                     # opens as "Premium based", Rs 50 each
+    assert (premium["quick_kind"], premium["ce_premium"], premium["pe_premium"]) == ("premium", 50, 50)
     bad = client.post("/api/backtest/template", json={"template": "nope", "start": "2025-01-02", "end": "2025-01-03"})
     assert bad.status_code == 400 and "Could not load that template" in bad.json()["error"]
 
@@ -105,6 +131,8 @@ def test_describe_in_words_and_problems(client):
     assert strangle["legs"][0].startswith("SELL 1x CE ATM+3") and strangle["legs"][1].startswith("SELL 1x PE ATM-1")
     bad = client.post("/api/backtest/describe", json={"form": {**form, "entry_time": "16:00"}}).json()
     assert bad["ok"] is False and bad["problem"].startswith("Fix this before running: Entry must be after 09:15")
+    no_day = client.post("/api/backtest/describe", json={"form": {**form, "weekdays": []}}).json()
+    assert no_day["ok"] is False and "weekday" in no_day["problem"]
     trail = {**form["legs"][0], "sl": 0, "trail_x": 5, "trail_y": 5}
     assert "needs a stop loss" in client.post("/api/backtest/describe", json={"form": {
         **form, "quick_kind": "custom", "legs": [trail]}}).json()["problem"]
@@ -127,6 +155,22 @@ def test_run_job_and_report(client):
     assert report.status_code == 200 and report.content[:2] == b"PK"            # an Excel file is a zip
     assert client.get("/api/backtest/reports/x.csv").status_code == 400
     assert client.get("/api/backtest/reports/gone.xlsx").status_code == 404
+
+
+# The legs a run uses follow the strategy type; the SL typed on a leg stays.
+@pytest.mark.parametrize("changes, legs", [
+    ({"quick_kind": "straddle"}, [("SELL", "CE", "ATM", 0), ("SELL", "PE", "ATM", 0)]),
+    ({"quick_kind": "strangle", "ce_offset": 3, "pe_offset": 2}, [("SELL", "CE", "ATM", 3), ("SELL", "PE", "ATM", -2)]),
+    ({"quick_kind": "premium", "ce_premium": 100, "pe_premium": 120},
+     [("SELL", "CE", "PREMIUM", 100), ("SELL", "PE", "PREMIUM", 120)])])
+def test_run_strategy_types(client, changes, legs):
+    form = {**start_form(client), **changes, "skip_expiry_day": False}
+    form["legs"][0]["sl"] = 35
+    assert client.post("/api/backtest/run", json={"form": form}).status_code == 200
+    used = client.finished["options_backtest"]
+    settings = routes.form_to_settings(used["result"]["form"])
+    assert [(leg.side, leg.option_type, leg.strike_rule, leg.value) for leg in settings.legs] == legs
+    assert settings.legs[0].sl == 35 and used["result"]["days_traded"] == 5
 
 
 def test_run_refused(client, monkeypatch):

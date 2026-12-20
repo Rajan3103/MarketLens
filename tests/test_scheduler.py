@@ -1,5 +1,5 @@
-"""Tests for marketlens/scheduler (jobs, NSE holidays, run records, the command line) and the Settings page's
-job list. Every job's real work (downloads, Dhan, Telegram, pg_dump) is replaced by a fake; runs are saved
+"""Tests for marketlens/scheduler (jobs, NSE holidays, run records, the command line).
+Every job's real work (downloads, Dhan, Telegram, pg_dump) is replaced by a fake; runs are saved
 in TEST_DATABASE_URL."""
 import datetime as dt
 import subprocess
@@ -7,7 +7,6 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from streamlit.testing.v1 import AppTest
 
 from marketlens import config
 from marketlens.broker.candles import IST
@@ -15,7 +14,6 @@ from marketlens.scheduler import __main__ as cli
 from marketlens.scheduler import jobs
 
 HOLIDAYS = jobs.load_holidays()
-PAGE = str(Path(__file__).resolve().parent.parent / "dashboards" / "settings.py")
 
 
 # A time in India.
@@ -263,19 +261,3 @@ def test_command_line(db_url, db_session, swap, capsys):
     assert cli.main(["--run", "backup"], url=db_url) == 0 and "backup: ok - done" in capsys.readouterr().out
     swap("backup", lambda now, url: 1 / 0)
     assert cli.main(["--run", "backup"], url=db_url) == 1
-
-
-# The Settings page lists every job and runs one on request.
-def test_settings_page(db_url, db_session, monkeypatch):
-    from marketlens.alerts import price_alerts
-    monkeypatch.setattr(config, "DATABASE_URL", db_url)
-    monkeypatch.setattr(price_alerts, "check_alerts", lambda url, now: [])
-    at_ = AppTest.from_file(PAGE, default_timeout=60).run()
-    assert not at_.exception
-    table = at_.dataframe[-1].value
-    assert len(table) == 10 and set(table["status"]) == {"never run"}
-    assert any("Scheduler not started" in w.value for w in at_.warning)
-    at_.selectbox(key="sched_pick").select("price_alerts")
-    at_.button(key="sched_run").click().run()
-    assert at_.success[-1].value.startswith("ok: no active alerts")
-    assert "✅ ok" in set(at_.dataframe[-1].value["status"])

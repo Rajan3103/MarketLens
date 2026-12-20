@@ -7,6 +7,7 @@ import ErrorBox from "@/components/ErrorBox";
 import HistoricalNote from "@/components/HistoricalNote";
 import Loading from "@/components/Loading";
 import MetricCard from "@/components/MetricCard";
+import MetricGrid from "@/components/MetricGrid";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiPost } from "@/lib/api";
@@ -36,12 +37,12 @@ export default function SignalTab({ settled, ok }) {
       {ok && !s && !signal.isError && <Loading text="Ranking the ETFs…" />}
       {s && (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <MetricGrid columns={3}>
             <MetricCard label="Ranked at the close of" value={formatDate(s.as_of)} help="The last stored day" />
             <MetricCard label="Last month-end close" value={formatDate(s.last_month_end)}
               help="When a monthly strategy last ranked" />
             <MetricCard label="Next rebalance" value={s.rebalance === "weekly" ? "Weekly" : "Monthly"} />
-          </div>
+          </MetricGrid>
           <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
             <Card className="min-w-0">
               <CardHeader><CardTitle className="text-base">Would hold</CardTitle></CardHeader>
