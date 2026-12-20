@@ -151,6 +151,12 @@ export const RESULT = (() => {
       return_pct: 4.1 }, { year: 2026, pnl: round(monthly.filter((m) => m.year === 2026).reduce((s, m) => s + m.pnl, 0)),
       return_pct: -1.3 }],
     monthly_returns: monthly,
+    weekday_returns: ["Mon", "Tue", "Wed", "Thu", "Fri"].map((weekday, i) => {
+      const list = daily.filter((d) => new Date(d.time).getUTCDay() === i + 1).map((d) => d.pnl);
+      const sum = list.reduce((s, p) => s + p, 0);
+      return { weekday, pnl: round(sum), days: list.length, avg_pnl: round(sum / list.length),
+        win_days_pct: round((list.filter((p) => p > 0).length / list.length) * 100) };
+    }),
     day_heatmap: heat("Day-wise P&L (Rs)", days.slice(0, 60).filter((_, i) => i % 5 === 0), ["Mon", "Tue", "Wed", "Thu", "Fri"],
       ["Mon", "Tue", "Wed", "Thu", "Fri"].map((_, r) => Array.from({ length: 12 }, (_, c) => daily[c * 5 + r]?.pnl ?? null))),
     month_heatmap: heat("Month-wise P&L (Rs)", monthNames, ["2025", "2026"],

@@ -1,12 +1,13 @@
 "use client";
 // The results of any backtest in the shared shape (result_to_json, marketlens/backtest/present.py), in tabs:
-// Summary (tiles), Equity & drawdown (EquityChart), Calendar (heatmaps), Trades (table) and Yearly. A page can add
+// Summary (tiles), Equity & drawdown (EquityChart), Calendar (heatmaps), By weekday, Trades (table) and Yearly. A page can add
 // its own tabs after these (e.g. the momentum engine's holdings and rebalances).
 //
 //   <BacktestResults result={job.result} extraTabs={[{ id: "holdings", label: "Holdings", content: <…/> }]} />
 //
 // The open tab is kept in the address as ?result=… (param), so it never clashes with the page's own ?tab=.
-import { CalendarDays, LayoutGrid, LineChart, ListOrdered, TableProperties } from "lucide-react";
+import { CalendarDays, ChartColumn, LayoutGrid, LineChart, ListOrdered, TableProperties } from "lucide-react";
+import { useTheme } from "next-themes";
 
 import DataTable from "@/components/DataTable";
 import DemoBanner from "@/components/DemoBanner";
@@ -17,6 +18,7 @@ import MetricCard from "@/components/MetricCard";
 import MetricGrid from "@/components/MetricGrid";
 import PlotlyChart from "@/components/PlotlyChart";
 import Tabs from "@/components/Tabs";
+import { readChartTheme } from "@/lib/chartTheme";
 import { formatDate, formatInt, formatNumber, formatPct, formatRs, isEmpty, pnlClass } from "@/lib/format";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -49,6 +51,13 @@ const MONTH_COLUMNS = [
   { key: "month_name", label: "Month", kind: "text" },
   { key: "pnl", label: "P&L", kind: "rs_signed", colorSign: true, decimals: 0 },
   { key: "return_pct", label: "Return", kind: "pct_signed", colorSign: true },
+];
+const WEEKDAY_COLUMNS = [
+  { key: "weekday", label: "Weekday", kind: "text" },
+  { key: "pnl", label: "Total P&L", kind: "rs_signed", colorSign: true, decimals: 0 },
+  { key: "days", label: "Days", kind: "int" },
+  { key: "win_days_pct", label: "Winning days", kind: "pct" },
+  { key: "avg_pnl", label: "Average P&L", kind: "rs_signed", colorSign: true, decimals: 0 },
 ];
 const SKIPPED_COLUMNS = [{ key: "date", label: "Day", kind: "date" }, { key: "reason", label: "Why it was skipped", kind: "text" }];
 
@@ -100,6 +109,30 @@ function Calendar({ result }) {
   );
 }
 
+// By weekday: total P&L of each day of the week as bars (profit green, loss red), then the same numbers in a table.
+function Weekdays({ result }) {
+  useTheme();                                       // draw again in the new colours when the theme changes
+  const rows = result.weekday_returns;
+  if (!rows?.length) {
+    return <EmptyState icon={ChartColumn} title={rows ? "No trades, so no weekdays" : "This run is from before this tab"}
+      text={rows ? undefined : "Run the backtest again to see the P&L by weekday."} />;
+  }
+  const t = readChartTheme();
+  const figure = {
+    data: [{ type: "bar", x: rows.map((r) => r.weekday), y: rows.map((r) => r.pnl),
+      marker: { color: rows.map((r) => (r.pnl >= 0 ? t.profit : t.loss)) },
+      customdata: rows.map((r) => [r.days, r.win_days_pct]),
+      hovertemplate: "%{x}: Rs %{y:,.0f}<br>%{customdata[0]} days, %{customdata[1]:.0f}% winning<extra></extra>" }],
+    layout: { title: "P&L by weekday (Rs)", height: 320, xaxis: { title: "Weekday" }, yaxis: { title: "Total P&L (Rs)" } },
+  };
+  return (
+    <div className="space-y-4">
+      <PlotlyChart figure={figure} />
+      <DataTable columns={WEEKDAY_COLUMNS} rows={rows} searchable={false} downloadName="weekday-pnl" rowKey={(r) => r.weekday} />
+    </div>
+  );
+}
+
 // Trades: every trade, then the skipped days.
 function Trades({ result }) {
   const shown = result.trades?.length || 0;
@@ -139,6 +172,7 @@ export default function BacktestResults({ result, extraTabs = [], param = "resul
     { id: "summary", label: "Summary", icon: LayoutGrid, content: <Summary result={result} /> },
     { id: "equity", label: "Equity & drawdown", icon: LineChart, content: <Equity result={result} /> },
     { id: "calendar", label: "Calendar", icon: CalendarDays, content: <Calendar result={result} /> },
+    { id: "weekday", label: "By weekday", icon: ChartColumn, content: <Weekdays result={result} /> },
     { id: "trades", label: "Trades", icon: ListOrdered, content: <Trades result={result} /> },
     { id: "yearly", label: "Yearly", icon: TableProperties, content: <Yearly result={result} /> },
     ...extraTabs,

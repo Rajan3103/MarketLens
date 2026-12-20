@@ -120,6 +120,7 @@ def test_run_job_and_report(client):
     assert done["params"]["strategy_id"] == 3 and (97.0, "Day 5 of 5") in done["steps"]
     assert r["run_id"] == 7 and r["is_demo"] is True and r["days_traded"] + r["skipped_count"] == 5
     assert len(r["mtm"]) == r["days_traded"] and {"max_profit", "max_loss", "expiry"} <= set(r["mtm"][0])
+    assert r["weekday_returns"] and sum(d["days"] for d in r["weekday_returns"]) <= r["days_traded"]
     assert r["sim_days"][0]["label"].endswith("-Jan-2025") and sum(e["count"] for e in r["exit_reasons"]) == len(r["trades"])
     assert r["form"]["quick_kind"] == "straddle" and r["metrics"] and r["note"].startswith("Historical analysis")
     report = client.get(f"/api/backtest/reports/{r['report_file']}")

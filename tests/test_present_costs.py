@@ -84,6 +84,13 @@ def test_yearly_and_monthly_returns(known):
                                         {"year": 2026, "month": 3, "pnl": 500.0, "return_pct": 0.5}]
 
 
+# By weekday: 15-Jan-2025 is a Wednesday (+1,000); 10-Feb-2025 and 2-Mar-2026 are Mondays (-1,000 and +500).
+def test_weekday_returns(known):
+    assert known["weekday_returns"] == [
+        {"weekday": "Mon", "pnl": -500.0, "days": 2, "win_days_pct": 50.0, "avg_pnl": -250.0},
+        {"weekday": "Wed", "pnl": 1000.0, "days": 1, "win_days_pct": 100.0, "avg_pnl": 1000.0}]
+
+
 # Heatmaps are Plotly figures; trades and skipped days are rows.
 def test_heatmaps_trades_and_skipped(known):
     assert known["day_heatmap"]["data"][0]["type"] == "heatmap"
@@ -98,6 +105,7 @@ def test_heatmaps_trades_and_skipped(known):
 def test_result_without_trades():
     empty = result_to_json(BacktestResult.build([], 50_000, dt.date(2025, 1, 1), dt.date(2025, 3, 31)))
     assert empty["trades"] == [] and empty["monthly_returns"] == [] and empty["day_heatmap"] is None
+    assert empty["weekday_returns"] == []
     assert empty["benchmark"] is None and empty["benchmarks"] == [] and empty["skipped_days"] == []
     assert empty["historical"] is True
     assert empty["equity"] == [{"time": "2025-01-01", "value": 50_000}]

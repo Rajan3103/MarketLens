@@ -1,6 +1,6 @@
 "use client";
 // The results of a finished run: run number, days traded and skipped, why trades exited, the Excel report, then the
-// shared BacktestResults tabs (Summary, Equity & drawdown, Calendar, Trades, Yearly) plus two of this page's own:
+// shared BacktestResults tabs (Summary, Equity & drawdown, Calendar, By weekday, Trades, Yearly) plus two of this page's own:
 // "Skipped days" (and why) and "Daily best / worst M2M". Under them the "Use this strategy" card: name and Save to
 // Strategy Library, a Day picker with "Open this day in the Simulator", and "Start forward test".
 // Every number comes from the job's result (POST /api/backtest/run); saving is POST /api/backtest/strategies.

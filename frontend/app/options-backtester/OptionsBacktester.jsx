@@ -6,7 +6,7 @@
 //   Right: the progress bar (a background job with Cancel), then the results (Results).
 // The form lives in this browser (useBacktestForm); ?strategy=<id> opens a saved strategy, ?result= is the open
 // result tab. The running job's id is kept in this browser too, so leaving the page and coming back is fine.
-import { Download, FlaskConical, Play, Wand2 } from "lucide-react";
+import { Download, FlaskConical, Play, RotateCcw, Wand2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -162,6 +162,15 @@ export default function OptionsBacktester() {
     }
   };
 
+  // "Load it again": the saved strategy as it is now (a refresh keeps your own changes, so it never reloads alone).
+  const loadAgain = async () => {
+    const { data: o } = await opened.refresh();
+    if (o?.kind === "backtester") {
+      setForm(o.form);
+      toast.success(o.text);
+    } else if (o) setOpenedId(0);                          // builder legs: show the "Use these legs" card again
+  };
+
   const running = Boolean(jobId) && !job?.finished;
   const result = job?.status === "done" ? job.result : null;
   const builder = opened.data?.kind === "builder" && openedId !== opened.data.strategy_id ? opened.data : null;
@@ -191,6 +200,14 @@ export default function OptionsBacktester() {
             <div className="min-w-0 space-y-4">
               {builder && <BuilderLegs opened={builder} form={form} setForm={setForm} builderHelp={options.builder_help}
                 onUsed={() => setOpenedId(builder.strategy_id)} />}
+              {choices.strategy > 0 && opened.data?.strategy_id === choices.strategy && openedId === choices.strategy && (
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card px-4 py-2 text-sm">
+                  <span className="min-w-0 flex-1 break-words">Opened <strong>{opened.data.name}</strong> (id {choices.strategy})</span>
+                  <Button variant="outline" size="sm" onClick={loadAgain} disabled={opened.loading}>
+                    <RotateCcw aria-hidden="true" /> Load it again
+                  </Button>
+                </div>
+              )}
               <Templates form={form} setForm={setForm} options={options} />
               <TimingCard form={form} patch={formState.patch} options={options} />
               <LegsCard form={form} patch={formState.patch} options={options} legs={formState} />

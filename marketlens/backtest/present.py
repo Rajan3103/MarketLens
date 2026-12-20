@@ -9,6 +9,7 @@
         "benchmarks": [{"name": "NIFTY", "points": [...]}, ...],        # every comparison curve (main one first)
         "yearly_returns": [{"year", "pnl", "return_pct"}, ...],
         "monthly_returns": [{"year", "month", "pnl", "return_pct"}, ...],
+        "weekday_returns": [{"weekday": "Mon", "pnl", "days", "win_days_pct", "avg_pnl"}, ...],
         "day_heatmap": <Plotly figure JSON>, "month_heatmap": <Plotly figure JSON>,
         "trades": [ {...one row per trade...} ], "skipped_days": [{"date", "reason"}, ...],
         "historical": True, "note": "Historical analysis for learning, ...", ...}
@@ -99,6 +100,14 @@ def period_returns(result: BacktestResult, monthly: bool) -> list[dict]:
     return rows
 
 
+# P&L by day of the week (the days trades closed on): total, number of days, winning days % and the average.
+def weekday_returns(result: BacktestResult) -> list[dict]:
+    table = charts.weekday_table(result).rename(columns={
+        "Weekday": "weekday", "Total P&L": "pnl", "Days": "days", "Winning days %": "win_days_pct",
+        "Average P&L": "avg_pnl"})
+    return df_to_records(table)
+
+
 # Every comparison curve as [{"name", "points"}]: the main benchmark first, then any others a backtester added
 # in extras["benchmarks"] (name -> value curve on the same capital, e.g. a Nifty 200 Momentum 30 ETF).
 def benchmark_list(result: BacktestResult) -> list[dict]:
@@ -136,6 +145,7 @@ def result_to_json(result: BacktestResult) -> dict:
         "benchmarks": benchmark_list(result),
         "yearly_returns": period_returns(result, monthly=False),
         "monthly_returns": period_returns(result, monthly=True),
+        "weekday_returns": weekday_returns(result),
         "day_heatmap": fig_to_json(charts.daily_heatmap(result)) if has_trades else None,
         "month_heatmap": fig_to_json(charts.monthly_heatmap(result)) if has_trades else None,
         "trades": df_to_records(trades.tail(MAX_TRADES)), "trades_total": len(trades),
