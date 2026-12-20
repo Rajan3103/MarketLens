@@ -1,89 +1,90 @@
 "use client";
-// Live Algo Trading & Bot Monitor (module 11): banner, status cards, a warning when the live runner is not
-// running, and four tabs kept in the address (?tab=deploy|monitor|limits|errors).
-// Everything refreshes every 10 seconds in market hours. ?strategy=<id> (Strategy Library -> Deploy live)
-// picks that strategy on the Deploy tab. Paper or live follows TRADING_MODE in .env.
-import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+// Live Algo Trading & Bot Monitor (module 11), the web version of dashboards/live_trading.py: mode banner, health
+// strip, a warning when the live runner is not running, and four tabs (?tab=deploy|monitor|limits|errors).
+// Everything refreshes every 10 seconds while the page is visible. ?strategy=<id> (Strategy Library -> Deploy live)
+// picks that strategy on the Deploy tab. Paper or live follows TRADING_MODE in .env; this page cannot change it.
+// In LIVE mode a thin red border runs around the whole window.
+import { Activity, Bot, Gauge, Play, Rocket, ScrollText, TriangleAlert } from "lucide-react";
 
+import DangerButton from "@/components/DangerButton";
 import ErrorBox from "@/components/ErrorBox";
 import HistoricalNote from "@/components/HistoricalNote";
 import Loading from "@/components/Loading";
+import PageHeader from "@/components/PageHeader";
 import Tabs from "@/components/Tabs";
-import { apiGet, apiPost } from "@/lib/api";
-import { isMarketOpen } from "@/lib/market";
-import usePolling from "@/lib/usePolling";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { useApi, useApiMutation } from "@/lib/queries";
 
 import DeployTab from "./DeployTab";
 import ErrorsTab from "./ErrorsTab";
+import { HealthStrip, KillWarning, LoginHelp, ModeBanner } from "./HealthStrip";
 import LimitsTab from "./LimitsTab";
 import MonitorTab from "./MonitorTab";
-import { Banner, StatusCards } from "./StatusPanel";
 
-// The warning (with a start button) when the live runner is not running.
-function RunnerWarning({ onStarted }) {
-  const [answer, setAnswer] = useState(null);
-  const [problem, setProblem] = useState(null);
+const HELP = {
+  what: "Deploys strategies from the library, watches them run (paper or live by TRADING_MODE) and stops everything "
+    + "when needed. Every order goes through the order service: risk checks, kill switch, Confirm in live mode.",
+  how: "P&L and loss limits in Rs (bars show % of the limit used), times IST, quantities in lots × lot size; live needs "
+    + "a saved backtest and 10 forward-test days.",
+};
 
-  // POST /api/live/runner/start.
-  const start = async () => {
-    setProblem(null);
-    try {
-      setAnswer((await apiPost("live/runner/start")).message);
-      onStarted();
-    } catch (err) {
-      setProblem(err);
-    }
-  };
-
+// The warning (with a start button) when the live runner is not running. In LIVE mode starting it asks first.
+function RunnerWarning({ live }) {
+  const start = useApiMutation("live/runner/start", { success: (a) => a.message, invalidate: ["live/status"] });
+  const label = "Start the live runner";
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm dark:border-amber-800 dark:bg-amber-950/40">
-      <p>The live runner is not running, so deployed strategies do not trade. Start it here, or in a terminal:{" "}
-        <code className="rounded bg-white/70 px-1 dark:bg-black/30">python -m marketlens.trading.live_runner</code>{" "}
-        (add <code>--once</code> for a single cycle).</p>
-      <button onClick={start} className="rounded-md bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-700">
-        ▶ Start the live runner
-      </button>
-      {answer && <p className="w-full text-green-700 dark:text-green-400">{answer}</p>}
-      {problem && <div className="w-full"><ErrorBox error={problem} /></div>}
-    </div>
+    <Alert className="border-warning/50 bg-warning/10">
+      <TriangleAlert className="text-warning" aria-hidden="true" />
+      <AlertTitle>The live runner is not running, so deployed strategies do not trade</AlertTitle>
+      <AlertDescription className="space-y-3 text-foreground">
+        <p>
+          Start it here, or in a terminal: <code className="font-mono text-xs wrap-anywhere">python -m marketlens.trading.live_runner</code>{" "}
+          (add <code className="font-mono text-xs">--once</code> for a single cycle).
+        </p>
+        {live ? (
+          <DangerButton label={label} icon={Play} size="sm" tick="Every running deployment can send REAL orders to Dhan once the runner works."
+            onConfirm={() => start.mutateAsync({}).catch(() => {})} />
+        ) : (
+          <Button size="sm" onClick={() => start.mutate({})} disabled={start.isPending}><Play aria-hidden="true" /> {label}</Button>
+        )}
+        {start.data && <p>{start.data.message}</p>}
+      </AlertDescription>
+    </Alert>
   );
 }
 
 export default function LiveTrading() {
-  const fromLibrary = Number(useSearchParams().get("strategy")) || null;
-  const [picked, setPicked] = useState(fromLibrary);
-  const [marketOpen] = useState(() => isMarketOpen());
-  const { data: status, error, refresh } = usePolling(() => apiGet("live/status"), 10, { enabled: marketOpen });
-
+  const query = useApi("live/status", { refreshSeconds: 10 });
+  const status = query.data;
+  const dbOk = status?.cards.database.ok;
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold">🤖 Live Algo Trading &amp; Bot Monitor</h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          Deploy strategies from the Strategy Library, watch them run, and stop everything when needed. Every order goes
-          through the order service (risk checks, kill switch, Confirm in live mode).
-          {marketOpen ? " Refreshes every 10 seconds." : " Market closed: no auto refresh."}
-        </p>
-      </div>
-      {error && !status && <ErrorBox error={error} onRetry={refresh} />}
-      {!status && !error && <Loading text="Checking the trading status…" />}
+    <div className="min-w-0 space-y-6">
+      {status?.live && <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 border-2 border-loss" />}
+      <PageHeader icon={Bot} number={11} title="Live Algo Trading & Bot Monitor" help={HELP}
+        description="Deploy strategies, watch them run, and stop everything when needed. Refreshes every 10 seconds." />
+      {query.isError && (
+        <ErrorBox error={query.error} onRetry={query.refresh}
+          title={status ? "The status below is old: the API did not answer" : "Could not read the trading status"} />
+      )}
+      {!status && !query.isError && <Loading variant="cards" />}
       {status && (
         <>
-          <Banner status={status} />
-          <StatusCards status={status} onChanged={refresh} />
-          {status.cards.database.ok && !status.cards.runner.alive && <RunnerWarning onStarted={refresh} />}
-          {status.cards.database.ok ? (
+          <ModeBanner status={status} />
+          <KillWarning kill={status.kill_switch} />
+          <HealthStrip status={status} updatedAt={query.dataUpdatedAt} />
+          {dbOk && !status.cards.runner.alive && <RunnerWarning live={status.live} />}
+          <LoginHelp status={status} />
+          {dbOk ? (
             <Tabs tabs={[
-              { id: "deploy", label: "🚀 Deploy", content: (
-                <DeployTab status={status} picked={picked} setPicked={setPicked} marketOpen={marketOpen} />) },
-              { id: "monitor", label: "📡 Monitor", content: <MonitorTab marketOpen={marketOpen} /> },
-              { id: "limits", label: "🛑 Loss limits & kill switch", content: (
-                <LimitsTab status={status} marketOpen={marketOpen} onChanged={refresh} />) },
-              { id: "errors", label: "🧾 Error log", content: <ErrorsTab marketOpen={marketOpen} /> },
+              { id: "deploy", label: "Deploy", icon: Rocket, content: <DeployTab status={status} /> },
+              { id: "monitor", label: "Monitor", icon: Activity, content: <MonitorTab status={status} /> },
+              { id: "limits", label: "Limits", icon: Gauge, content: <LimitsTab status={status} /> },
+              { id: "errors", label: "Errors", icon: ScrollText, content: <ErrorsTab /> },
             ]} />
           ) : (
-            <ErrorBox message="The database is not connected, so nothing can be deployed or monitored. Start PostgreSQL and check DATABASE_URL in .env." />
+            <ErrorBox title="The database is not connected"
+              message={`Nothing can be deployed or monitored. Start PostgreSQL and check DATABASE_URL in .env. ${status.cards.database.text}`} />
           )}
         </>
       )}

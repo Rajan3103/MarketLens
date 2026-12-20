@@ -4,7 +4,7 @@
     GET  /api/live/strategies                     runnable strategies from the library, with what each still needs
     GET  /api/live/strategies/{id}/check          saved backtest? forward-test days? (live needs both)
     POST /api/live/deploy                         deploy with lots multiplier, max loss, auto / confirm
-    GET  /api/live/deployments                    every deployment with today's P&L
+    GET  /api/live/deployments                    every deployment with today's P&L and its line through the day
     POST /api/live/deployments/{id}/status        running (start), paused or stopping (stop)
     GET  /api/live/monitor                        running strategies, open positions, today's orders, waiting orders
     POST /api/live/signals/{id}/confirm|reject    act on an order waiting for your Confirm
@@ -27,6 +27,7 @@ from marketlens import config
 from marketlens.api.errors import ApiError
 from marketlens.api.schemas import df_to_records, to_json_value
 from marketlens.broker.candles import IST
+from marketlens.broker.dhan_client import has_keys
 from marketlens.logger import get_logger
 from marketlens.trading import forward as fw
 from marketlens.trading import live_runner as lr
@@ -94,6 +95,7 @@ def status(request: Request) -> dict:
                   {"ok": login["status"] == "active", "status": login["status"], "text": login["message"] or login["status"],
                    "expiry": _ist(login["expiry"]), "checked_at": _ist(login["checked_at"])})
     login_card["renew_steps"] = DAILY_STEPS
+    login_card["key_set"] = has_keys()
     runner = _beat_card(beats.get(lr.RUNNER))
     runner["alive"] = lr.runner_alive(url)[0] if db_ok else False
     return {
@@ -162,10 +164,11 @@ def deploy(body: DeployBody, request: Request) -> dict:
     return {"message": message, "deployment": lr.get_deployment(body.strategy_id, _url(request))}
 
 
-# Every deployment (newest settings) with today's P&L.
+# Every deployment (newest settings) with today's P&L and a small P&L line.
 @router.get("/deployments")
 def deployments(request: Request) -> dict:
-    table = lr.list_deployments(_url(request))
+    url = _url(request)
+    table = mon.deployment_cards(lr.list_deployments(url), url, now())
     return {"deployments": df_to_records(table)}
 
 

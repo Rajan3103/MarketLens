@@ -23,7 +23,7 @@ import useUrlChoices from "@/lib/useUrlChoices";
 
 import MultiPick from "./MultiPick";
 import TradeSheet from "./TradeSheet";
-import useDelayed from "./useDelayed";
+import useDelayed from "@/lib/useDelayed";
 
 const DEFAULTS = { jsource: "", jstrategy: "", jfrom: "", jto: "", jresult: "all", jsymbol: "", jtag: "", trade: "" };
 const KINDS = { Trades: "int", Wins: "int", "Win rate %": "pct", "Net P&L": "rs_signed", "Average P&L": "rs_signed",

@@ -17,7 +17,7 @@ from marketlens.trading.order_service import WAITING, day_start, kill_switch_sta
 log = get_logger(__name__)
 ORDER_COLUMNS = ["placed_at", "strategy", "symbol", "side", "qty", "order_type", "status", "broker_order_id",
                  "avg_fill_price", "signal_id", "reason", "message"]
-WAITING_COLUMNS = ["signal_id", "placed_at", "strategy", "legs", "reason", "minutes_waiting"]
+WAITING_COLUMNS = ["signal_id", "placed_at", "strategy", "legs", "reason", "minutes_waiting", "seconds_left"]
 POSITION_COLUMNS = ["strategy", "symbol", "product", "qty", "avg_price", "ltp", "unrealized_pnl", "realized_pnl"]
 ERROR_COLUMNS = ["ts", "level", "module", "message", "details"]
 
@@ -90,7 +90,8 @@ def orders_today(mode: str | None = None, url: str | None = None, now: dt.dateti
     return pd.DataFrame(out, columns=ORDER_COLUMNS)
 
 
-# Signals whose orders wait for your Confirm, one row per signal (oldest first).
+# Signals whose orders wait for your Confirm, one row per signal (oldest first). seconds_left = time until
+# CONFIRM_TIMEOUT_MIN is over (0 = too late: a Confirm now only cancels the orders).
 def waiting_signals(url: str | None = None, now: dt.datetime | None = None) -> pd.DataFrame:
     from sqlalchemy import select
 
@@ -108,8 +109,34 @@ def waiting_signals(url: str | None = None, now: dt.datetime | None = None) -> p
                                                       "reason": reason})
             item["legs"].append(f"{o.side} {o.qty} {o.symbol}")
     out = [{**v, "legs": "; ".join(v["legs"]), "minutes_waiting": round((now - v["placed_at"]).total_seconds() / 60, 1),
+            "seconds_left": max(0, round(config.CONFIRM_TIMEOUT_MIN * 60 - (now - v["placed_at"]).total_seconds())),
             "placed_at": v["placed_at"].astimezone(IST).strftime("%H:%M:%S")} for v in by_signal.values()]
     return pd.DataFrame(out, columns=WAITING_COLUMNS)
+
+
+# Deployments ready for the page's cards: today_pnl (0 when it has not run today) and pnl_line, the booked P&L after
+# each trade closed today, starting at 0 and ending at today's P&L: [{"time", "value"}]. Only for display.
+def deployment_cards(table: pd.DataFrame, url: str | None = None, now: dt.datetime | None = None) -> pd.DataFrame:
+    from marketlens.library import load_orders, round_trips
+    now = (now or dt.datetime.now(IST)).astimezone(IST)
+    ran_today = table["trade_date"].map(lambda d: d == now.date()).astype(bool)
+    table = table.assign(today_pnl=table["pnl"].where(ran_today, 0.0).astype(float))
+    closed = pd.DataFrame()
+    if len(table):
+        trades = round_trips(load_orders(url))
+        closed = trades[(trades["status"] == "closed") & (trades["date"] == now.date())
+                        & trades["source"].isin(["paper", "live"])].sort_values("exit_time")
+    lines = []
+    for d in table.itertuples():
+        mine = closed[(closed["strategy_id"] == d.strategy_id) & (closed["mode"] == d.mode)] if len(closed) else closed
+        line = [{"time": day_start(now).isoformat(), "value": 0.0}]
+        total = 0.0
+        for t in mine.itertuples():
+            total += float(t.net_pnl)
+            line.append({"time": t.exit_time.isoformat(), "value": round(total, 2)})
+        line.append({"time": now.isoformat(), "value": round(d.today_pnl, 2)})
+        lines.append(line)
+    return table.assign(pnl_line=pd.Series(lines, index=table.index, dtype=object))
 
 
 # Open positions: paper from the database; live from Dhan. Returns (table, note).

@@ -47,6 +47,7 @@ def test_status(client):
     cards = body["cards"]
     assert set(cards) == {"login", "runner", "api", "telegram", "scheduler", "database"}
     assert cards["database"]["ok"] is True and cards["api"]["ok"] is True
+    assert cards["login"]["key_set"] in (True, False)
     assert cards["login"]["ok"] is False and "Daily Dhan login" in cards["login"]["renew_steps"]
     assert cards["runner"]["state"] == "never" and cards["runner"]["alive"] is False
     assert "module 12" in cards["telegram"]["text"]
@@ -95,6 +96,37 @@ def test_start_pause_stop(client):
     assert client.post("/api/live/deployments/9999/status", json={"status": "paused"}).status_code == 404
 
 
+# The countdown of a waiting order goes down with the clock and stops at 0.
+def test_waiting_countdown(client, fake_live, monkeypatch):
+    live_routes.OrderService(client.setup["url"]).submit_signal(client.setup["sid"], "BUY", "NIFTY-Nov2026-FUT", 65,
+                                                                reason="x", confirm=True)
+    for minutes, left in ((45, 15 * 60), (90, 0)):
+        monkeypatch.setattr(live_routes, "now", lambda m=minutes: MARKET_TIME + dt.timedelta(minutes=m))
+        assert client.get("/api/live/monitor").json()["waiting"][0]["seconds_left"] == left
+
+
+# A deployment's card: booked P&L after each trade closed today, ending at today's P&L; yesterday's P&L is not today's.
+def test_deployment_pnl_line(client, monkeypatch):
+    from marketlens.db import get_session
+    from marketlens.models import LiveDeployment, Order
+    url, sid = client.setup["url"], client.setup["sid"]
+    monkeypatch.setattr(live_routes, "now", lambda: MARKET_TIME + dt.timedelta(hours=3))
+    client.post("/api/live/deploy", json={"strategy_id": sid})
+    with get_session(url) as session:
+        for n, (side, price) in enumerate([("BUY", 100), ("SELL", 110), ("BUY", 100), ("SELL", 95)]):
+            session.add(Order(mode="paper", strategy_id=sid, symbol="TCS", side=side, qty=10, status="FILLED",
+                              filled_qty=10, avg_fill_price=price, costs=5,
+                              filled_at=MARKET_TIME + dt.timedelta(minutes=n)))
+        row = session.query(LiveDeployment).one()
+        row.trade_date, row.pnl = FWD_DAY, 45
+        session.commit()
+    card = client.get("/api/live/deployments").json()["deployments"][0]
+    assert card["today_pnl"] == 45 and [p["value"] for p in card["pnl_line"]] == [0, 90, 30, 45]
+    monkeypatch.setattr(live_routes, "now", lambda: MARKET_TIME + dt.timedelta(days=1))
+    card = client.get("/api/live/deployments").json()["deployments"][0]
+    assert card["today_pnl"] == 0 and [p["value"] for p in card["pnl_line"]] == [0, 0]
+
+
 # Live, confirm mode: a waiting order shows on the monitor; Confirm sends it, Reject cancels the next one.
 def test_monitor_confirm_and_reject(client, fake_live):
     sid = client.setup["sid"]
@@ -104,6 +136,7 @@ def test_monitor_confirm_and_reject(client, fake_live):
     assert first.status == second.status == "WAITING_CONFIRMATION"
     monitor = client.get("/api/live/monitor").json()
     assert [w["signal_id"] for w in monitor["waiting"]] == [first.signal_id, second.signal_id]
+    assert monitor["waiting"][0]["seconds_left"] == 60 * 60                   # CONFIRM_TIMEOUT_MIN is 60 in these tests
     assert monitor["waiting"][0]["reason"] == "test entry" and len(monitor["orders"]) == 2
     assert set(monitor) == {"running", "positions", "positions_note", "orders", "waiting"}
 

@@ -1,93 +1,117 @@
 "use client";
-// Loss limits tab: the daily limit (MAX_DAILY_LOSS_RS) and each strategy's limit as progress bars, and the two
-// emergency buttons (kill switch, square off everything), each needing a tick box and a second click.
-// Data: GET /api/live/limits, every 10 s in market hours.
-import { useState } from "react";
+// Tab "Limits": the daily limit (MAX_DAILY_LOSS_RS) and each strategy's limit as progress bars
+// (amber over 70 % used, red over 90 %), the kill switch (type STOP), its release, and Square off all (type SQUARE OFF).
+// Data: GET /api/live/limits, every 10 s while the page is visible.
+import { LockOpen, OctagonX } from "lucide-react";
 
 import DangerButton from "@/components/DangerButton";
 import ErrorBox from "@/components/ErrorBox";
 import Loading from "@/components/Loading";
 import { Bar } from "@/components/ProgressBar";
-import { apiGet, apiPost } from "@/lib/api";
-import { formatRs } from "@/lib/format";
-import usePolling from "@/lib/usePolling";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatRs, pnlClass } from "@/lib/format";
+import { useApi, useApiMutation } from "@/lib/queries";
 
-// Green below half the limit, amber up to 80 %, red above.
-function tone(used) {
-  return used >= 0.8 ? "red" : used >= 0.5 ? "amber" : "green";
+const CHANGED = ["live/limits", "live/status", "live/deployments", "live/monitor"];
+
+// Green, then amber over 70 % of the limit and red over 90 % (used is 0 to 1).
+const toneOf = (used) => (used > 0.9 ? "red" : used > 0.7 ? "amber" : "green");
+
+// One limit: name, today's P&L, the limit, and the bar of how much is used.
+function Limit({ name, pnl, limit, used }) {
+  return (
+    <div className="space-y-1.5">
+      <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+        <span className="font-medium wrap-anywhere">{name}</span>
+        <span className="num">
+          <span className={pnlClass(pnl)}>{formatRs(pnl, 0, true)}</span>
+          <span className="text-muted-foreground"> · limit {limit ? formatRs(limit, 0) : "none"}</span>
+        </span>
+      </p>
+      <Bar value={used * 100} tone={toneOf(used)} label={limit ? "Limit used" : "No limit set"} />
+    </div>
+  );
 }
 
-export default function LimitsTab({ status, marketOpen, onChanged }) {
-  const { data, error, refresh } = usePolling(() => apiGet("live/limits"), 10, { enabled: marketOpen });
-  const [answer, setAnswer] = useState(null);
-  const [problem, setProblem] = useState(null);
-
-  // Call one of the emergency endpoints, then refresh everything.
-  const send = async (path, body) => {
-    setAnswer(null);
-    setProblem(null);
-    try {
-      setAnswer((await apiPost(path, body)).message);
-      refresh();
-      onChanged?.();
-    } catch (err) {
-      setProblem(err);
-    }
-  };
-
-  if (error && !data) return <ErrorBox error={error} onRetry={refresh} />;
-  if (!data) return <Loading text="Reading today's P&L…" />;
-  const d = data.daily;
-  const killed = data.kill_switch.on;
+// The kill switch: ON (type STOP) or, while it is on, Release.
+function KillCard({ kill }) {
+  const on = useApiMutation("live/kill", { success: (a) => a.message, invalidate: CHANGED });
+  const off = useApiMutation("live/unkill", { success: (a) => a.message, invalidate: CHANGED });
   return (
-    <div className="space-y-6">
-      <section className="space-y-2">
-        <h2 className="text-lg font-semibold">Daily loss limit (all strategies)</h2>
-        <Bar value={d.used * 100} tone={tone(d.used)}
-          label={`Today's P&L ${formatRs(d.pnl, 0)} · limit ${formatRs(d.limit, 0)} (MAX_DAILY_LOSS_RS)`} />
-        <p className="text-xs text-slate-500">When it is reached the kill switch switches on by itself
-          {data.square_off_on_kill ? " and every position is closed (SQUARE_OFF_ON_KILL=true)." : "; open positions stay (SQUARE_OFF_ON_KILL=false)."}</p>
-      </section>
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Per-strategy loss limits</h2>
-        {!data.strategies.length && <p className="text-sm text-slate-500">No strategy has traded today.</p>}
-        {data.strategies.map((p) => (
-          <Bar key={p.strategy_id} value={p.used * 100} tone={tone(p.used)}
-            label={`${p.strategy}: ${formatRs(p.pnl, 0)} · limit ${p.limit ? formatRs(p.limit, 0) : "none"}`} />
-        ))}
-      </section>
+    <Card className="border-loss/50">
+      <CardHeader><CardTitle>Kill switch: stop all trading</CardTitle></CardHeader>
+      <CardContent className="space-y-3">
+        <p className="text-sm text-muted-foreground">
+          Blocks every new order for the rest of the day. Exits of open positions (SL, target, Stop) still go through.
+        </p>
+        {kill.on ? (
+          <>
+            <p className="text-sm font-semibold text-loss">ON{kill.reason ? `: ${kill.reason}` : ""}</p>
+            <DangerButton label="Release kill switch" icon={LockOpen} variant="outline" size="lg"
+              tick="New orders are allowed again, for every running strategy." onConfirm={() => off.mutateAsync({}).catch(() => {})} />
+          </>
+        ) : (
+          <DangerButton label="Kill switch ON" icon={OctagonX} size="lg" className="h-14 w-full text-base" confirmWord="STOP" exact
+            tick="Every new order is blocked for the rest of the day." onConfirm={() => on.mutateAsync({ confirm: "KILL" }).catch(() => {})} />
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
-      {answer && <p className="rounded-md bg-slate-100 px-3 py-2 text-sm dark:bg-slate-800">{answer}</p>}
-      {problem && <ErrorBox error={problem} />}
-      <div className="grid gap-4 md:grid-cols-2">
-        <section className="space-y-3 rounded-lg border-2 border-red-300 p-4 dark:border-red-900">
-          <h2 className="font-semibold">🛑 Kill switch: stop all trading</h2>
-          <p className="text-sm text-slate-600 dark:text-slate-400">Blocks every new order for the rest of the day.
-            Exits of open positions (SL, target, Stop) still go through.</p>
-          {killed ? (
-            <>
-              <p className="text-sm font-semibold text-red-700 dark:text-red-400">ON: {data.kill_switch.reason}</p>
-              <button onClick={() => send("live/unkill")}
-                className="rounded-md border border-slate-300 px-4 py-2 text-sm hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800">
-                Switch the kill switch OFF
-              </button>
-            </>
-          ) : (
-            <DangerButton tick="Every new order is blocked for the rest of the day." label="Kill switch ON" confirmWord="STOP"
-              onConfirm={() => send("live/kill", { confirm: "KILL" })} />
-          )}
-        </section>
-        <section className="space-y-3 rounded-lg border-2 border-red-300 p-4 dark:border-red-900">
-          <h2 className="font-semibold">⛔ Square off everything</h2>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            {status.live ? "Sends Dhan's exit-all (every position, pending orders cancelled)"
-              : "Closes every paper position at its last price"}, switches the kill switch on and stops every deployed
-            strategy.
-          </p>
-          <DangerButton tick="Every open position is closed now, the kill switch goes on and every deployed strategy stops."
-            label="Square off everything" confirmWord="STOP"
-            onConfirm={() => send("live/square-off", { confirm: "SQUARE OFF" })} />
-        </section>
+// Square off all: closes everything, with its own word to type; the answer stays on the card.
+function SquareOffCard({ live }) {
+  const all = useApiMutation("live/square-off", { success: "", invalidate: CHANGED });
+  return (
+    <Card className="border-loss/50">
+      <CardHeader><CardTitle>Square off all</CardTitle></CardHeader>
+      <CardContent className="space-y-3">
+        <p className="text-sm text-muted-foreground">
+          {live ? "Sends Dhan's exit-all (every position, pending orders cancelled)" : "Closes every paper position at its last price"},
+          switches the kill switch on and stops every deployed strategy.
+        </p>
+        <DangerButton label="Square off all" size="lg" className="h-14 w-full text-base" confirmWord="SQUARE OFF" exact
+          tick="Every open position is closed now, the kill switch goes on and every deployed strategy stops."
+          onConfirm={() => all.mutateAsync({ confirm: "SQUARE OFF" }).catch(() => {})} />
+        {all.data && <Alert className="border-warning/50 bg-warning/10"><AlertDescription className="text-foreground wrap-anywhere">{all.data.message}</AlertDescription></Alert>}
+        {all.isError && <ErrorBox error={all.error} title="Square off did not finish: check your positions" />}
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function LimitsTab({ status }) {
+  const query = useApi("live/limits", { refreshSeconds: 10 });
+  const data = query.data;
+  return (
+    <div className="min-w-0 space-y-6">
+      {query.isError && <ErrorBox error={query.error} title="Could not read today's loss limits" onRetry={query.refresh} />}
+      {!data && !query.isError && <Loading variant="cards" />}
+      {data && (
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+          <Card>
+            <CardHeader><CardTitle>Daily loss limit</CardTitle></CardHeader>
+            <CardContent className="space-y-3">
+              <Limit name="All strategies today" {...data.daily} />
+              <p className="text-xs text-muted-foreground">
+                From MAX_DAILY_LOSS_RS in .env. When it is reached the kill switch switches on by itself
+                {data.square_off_on_kill ? " and every position is closed (SQUARE_OFF_ON_KILL=true)." : "; open positions stay (SQUARE_OFF_ON_KILL=false)."}
+              </p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><CardTitle>Per-strategy loss limits</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              {data.strategies.length === 0 && <p className="text-sm text-muted-foreground">No strategy has traded today.</p>}
+              {data.strategies.map((p) => <Limit key={p.strategy_id} name={p.strategy} pnl={p.pnl} limit={p.limit} used={p.used} />)}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <KillCard kill={status.kill_switch} />
+        <SquareOffCard live={status.live} />
       </div>
     </div>
   );

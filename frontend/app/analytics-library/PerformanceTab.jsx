@@ -19,7 +19,7 @@ import { useApi } from "@/lib/queries";
 import useUrlChoices from "@/lib/useUrlChoices";
 
 import MultiPick from "./MultiPick";
-import useDelayed from "./useDelayed";
+import useDelayed from "@/lib/useDelayed";
 
 const NONE = "none";                                          // every source unticked
 const DEFAULTS = { psource: "paper,forward,live", capital: 0 };          // capital 0 = PAPER_CAPITAL

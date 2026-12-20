@@ -1,179 +1,155 @@
 "use client";
-// Deploy tab: pick a strategy from the library, see what it still needs for live trading (a saved backtest
-// and 10 forward-test days), choose lots multiplier, max loss and auto / confirm, deploy; then Start /
-// Pause / Stop each deployed strategy. ?strategy=<id> (from the Strategy Library) picks it at once.
+// Tab "Deploy": pick a strategy from the library (?strategy=<id>), see the readiness checklist (a saved backtest and 10
+// forward-test days), choose lots multiplier, max loss, confirm or automatic orders, and deploy. Deploy stays locked
+// until every check passes. In LIVE mode a dialog asks first. Deployed strategies are on the Monitor tab.
+// Data: GET /api/live/strategies and /api/live/settings; POST /api/live/deploy.
+import { CircleCheck, CircleX, Lock, Rocket } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
-import DataTable from "@/components/DataTable";
+import DangerButton from "@/components/DangerButton";
+import EmptyState from "@/components/EmptyState";
 import ErrorBox from "@/components/ErrorBox";
-import FormField, { INPUT_CLASS } from "@/components/FormField";
+import FormField from "@/components/FormField";
 import Loading from "@/components/Loading";
-import { apiGet, apiPost } from "@/lib/api";
-import { formatRs } from "@/lib/format";
-import usePolling from "@/lib/usePolling";
+import NumberInput, { numberProblem } from "@/components/NumberInput";
+import SelectField from "@/components/SelectField";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useApi, useApiMutation } from "@/lib/queries";
+import useUrlChoices from "@/lib/useUrlChoices";
 
-const STATUS_ICONS = { running: "🟢", paused: "⏸️", stopping: "🟠", stopped: "⏹️" };
-const SMALL = "rounded-md border px-2.5 py-1 text-xs font-medium disabled:opacity-40";
+const DEFAULTS = { strategy: 0 };
+const ORDERS = [{ value: "confirm", label: "Confirm each (Telegram or Monitor tab)" }, { value: "auto", label: "Automatic" }];
+const LIMITS = { lots: { min: 1, max: 50 }, maxLoss: { min: 0, max: 1e8 }, capital: { min: 10000, max: 1e9 } };
 
-// ✅ or ❌ with a line of text.
-function Tick({ ok, children }) {
-  return <p className="text-sm">{ok ? "✅" : "❌"} {children}</p>;
-}
-
-// The form for one strategy.
-function DeployForm({ strategy, status, onDeployed }) {
-  const check = strategy.check;
-  const [form, setForm] = useState({ lots: 1, maxLoss: 0, confirm: true, capital: 500000 });
-  const [answer, setAnswer] = useState(null);
-  const [problem, setProblem] = useState(null);
-  const live = status.live;
-
-  // Send POST /api/live/deploy.
-  const deploy = async (event) => {
-    event.preventDefault();
-    setAnswer(null);
-    setProblem(null);
-    try {
-      const body = { strategy_id: strategy.id, lots_multiplier: form.lots, max_loss_rs: form.maxLoss,
-        confirm: form.confirm, capital: live ? null : form.capital };
-      setAnswer((await apiPost("live/deploy", body)).message);
-      onDeployed();
-    } catch (err) {
-      setProblem(err);
-    }
-  };
-
+// One line of the checklist: green tick or red cross, in words too.
+function Check({ ok, children }) {
+  const Icon = ok ? CircleCheck : CircleX;
   return (
-    <form onSubmit={deploy} className="space-y-4 rounded-lg border border-slate-200 p-4 dark:border-slate-800">
-      <div className="space-y-1">
-        <Tick ok={check.has_backtest}>Saved backtest</Tick>
-        <Tick ok={check.forward_days >= check.min_forward_days}>
-          Forward-test days: <strong>{check.forward_days} / {check.min_forward_days}</strong>
-        </Tick>
-        {check.missing.length > 0 && (
-          <p className={`rounded-md px-3 py-2 text-sm ${live ? "bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200"
-            : "bg-blue-50 text-blue-900 dark:bg-blue-950 dark:text-blue-200"}`}>
-            {live ? "Live deployment blocked. Missing: " : "Paper deployment is allowed now; before LIVE it still needs: "}
-            {check.missing.join("; ")}.
-          </p>
-        )}
-      </div>
-      <div className="flex flex-wrap items-end gap-4">
-        <FormField label="Lots multiplier" unit="× every leg" htmlFor="lt-lots">
-          <input id="lt-lots" type="number" min={1} max={50} value={form.lots} className={`${INPUT_CLASS} w-24`}
-            onChange={(e) => setForm({ ...form, lots: Number(e.target.value) || 1 })} />
-        </FormField>
-        <FormField label="Max loss for this strategy today" unit="Rs, 0 = none" htmlFor="lt-maxloss">
-          <input id="lt-maxloss" type="number" min={0} step={500} value={form.maxLoss} className={`${INPUT_CLASS} w-32`}
-            onChange={(e) => setForm({ ...form, maxLoss: Number(e.target.value) || 0 })} />
-        </FormField>
-        <FormField label="Orders" htmlFor="lt-confirm">
-          <select id="lt-confirm" value={form.confirm ? "confirm" : "auto"} className={INPUT_CLASS}
-            onChange={(e) => setForm({ ...form, confirm: e.target.value === "confirm" })}>
-            <option value="confirm">Confirm each (Telegram or Monitor tab)</option>
-            <option value="auto">Automatic</option>
-          </select>
-        </FormField>
-        {!live && (
-          <FormField label="Paper capital" unit="Rs" htmlFor="lt-capital">
-            <input id="lt-capital" type="number" min={10000} step={50000} value={form.capital} className={`${INPUT_CLASS} w-36`}
-              onChange={(e) => setForm({ ...form, capital: Number(e.target.value) || 10000 })} />
-          </FormField>
-        )}
-        <button type="submit" disabled={!check.can_deploy}
-          className={`rounded-md px-4 py-2 text-sm font-semibold text-white disabled:opacity-40 ${live ? "bg-red-600 hover:bg-red-700" : "bg-blue-600 hover:bg-blue-700"}`}>
-          🚀 Deploy in {status.mode} mode
-        </button>
-      </div>
-      {live && !form.confirm && !status.auto_trade && (
-        <p className="text-xs text-slate-500">AUTO_TRADE=false in .env, so orders still wait for your Confirm.</p>
-      )}
-      {live && form.confirm && (
-        <p className="text-xs text-slate-500">In confirm mode stop-loss and target exits also wait for your Confirm
-          (cancelled after {status.confirm_timeout_min} minutes).</p>
-      )}
-      {answer && <p className="text-sm text-green-700 dark:text-green-400">{answer}</p>}
-      {problem && <ErrorBox error={problem} />}
-    </form>
+    <li className="flex items-start gap-2 text-sm">
+      <Icon className={`mt-0.5 size-4 shrink-0 ${ok ? "text-profit" : "text-loss"}`} aria-hidden="true" />
+      <span>{children} <span className={`font-medium ${ok ? "text-profit" : "text-loss"}`}>{ok ? "Passed" : "Not yet"}</span></span>
+    </li>
   );
 }
 
-export default function DeployTab({ status, picked, setPicked, marketOpen }) {
-  const lib = usePolling(() => apiGet("live/strategies"), 0);
-  const deps = usePolling(() => apiGet("live/deployments"), 10, { enabled: marketOpen });
-  const [problem, setProblem] = useState(null);
-  const strategies = lib.data?.strategies || [];
-  const chosenId = picked ?? strategies[0]?.id ?? null;
-  const strategy = strategies.find((s) => s.id === chosenId);
-
-  // Start (running), pause or stop one deployment.
-  const setStatus = async (sid, next) => {
-    setProblem(null);
-    try {
-      await apiPost(`live/deployments/${sid}/status`, { status: next });
-      deps.refresh();
-    } catch (err) {
-      setProblem(err);
-    }
-  };
-
-  const columns = [
-    { key: "name", label: "Strategy", kind: "text",
-      render: (r) => <span>{STATUS_ICONS[r.status] || ""} <strong>{r.name}</strong></span> },
-    { key: "mode", label: "Mode", kind: "text", render: (r) => r.mode.toUpperCase() },
-    { key: "status", label: "Status", kind: "text" },
-    { key: "state", label: "State", kind: "text" },
-    { key: "lots_multiplier", label: "Lots ×", kind: "int" },
-    { key: "max_loss_rs", label: "Max loss", kind: "text", render: (r) => (r.max_loss_rs ? formatRs(r.max_loss_rs, 0) : "none") },
-    { key: "confirm", label: "Orders", kind: "text", render: (r) => (r.confirm ? "confirm" : "auto") },
-    { key: "pnl", label: "Today's P&L", kind: "rs", decimals: 0, colorSign: true },
-    { key: "actions", label: "", kind: "text", render: (r) => (
-      <div className="flex gap-1">
-        <button className={`${SMALL} border-green-400 text-green-700`} disabled={r.status === "running"}
-          onClick={() => setStatus(r.strategy_id, "running")}>▶ Start</button>
-        <button className={`${SMALL} border-slate-300`} disabled={r.status !== "running"}
-          onClick={() => setStatus(r.strategy_id, "paused")}>⏸ Pause</button>
-        <button className={`${SMALL} border-red-400 text-red-700`} disabled={["stopping", "stopped"].includes(r.status)}
-          onClick={() => setStatus(r.strategy_id, "stopping")}>⏹ Stop</button>
-      </div>) },
-    { key: "message", label: "Message", kind: "text" },
-  ];
-
+// The readiness card: what passed and what is still missing.
+function Readiness({ check }) {
   return (
-    <div className="space-y-6">
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Deploy a strategy from the library</h2>
-        {lib.error && !lib.data && <ErrorBox error={lib.error} onRetry={lib.refresh} />}
-        {!lib.data && !lib.error && <Loading text="Reading the Strategy Library…" />}
-        {lib.data && !strategies.length && (
-          <p className="text-sm text-slate-500">No runnable strategies yet. Save one from the Options Backtester (4) or
-            make an indicator strategy on the Forward Test page (6), forward-test it, then deploy it here.</p>
+    <Card>
+      <CardHeader><CardTitle>Readiness checks</CardTitle></CardHeader>
+      <CardContent className="space-y-3">
+        <ul className="space-y-2">
+          <Check ok={check.has_backtest}>Saved backtest</Check>
+          <Check ok={check.forward_days >= check.min_forward_days}>
+            Forward-test days: <strong className="num">{check.forward_days} / {check.min_forward_days}</strong>
+          </Check>
+        </ul>
+        {check.missing.length > 0 && (
+          <p className="rounded-lg bg-loss/10 px-3 py-2 text-sm">
+            Deploy is locked until every check passes. Still needed: {check.missing.join("; ")}.
+          </p>
         )}
-        {strategies.length > 0 && (
-          <FormField label="Strategy" htmlFor="lt-strategy">
-            <select id="lt-strategy" value={chosenId ?? ""} onChange={(e) => setPicked(Number(e.target.value))}
-              className={`${INPUT_CLASS} max-w-xl`}>
-              {strategies.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.kind}, {s.underlying})</option>)}
-            </select>
-          </FormField>
-        )}
-        {picked && lib.data && !strategy && (
-          <ErrorBox message={`Strategy ${picked} from the address cannot be run here (only options and indicator strategies can).`} />
-        )}
-        {strategy && <DeployForm key={strategy.id} strategy={strategy} status={status}
-          onDeployed={() => { deps.refresh(); lib.refresh(); }} />}
-      </section>
+      </CardContent>
+    </Card>
+  );
+}
 
-      <section className="space-y-2">
-        <h2 className="text-lg font-semibold">Deployed strategies</h2>
-        {problem && <ErrorBox error={problem} />}
-        {deps.error && !deps.data && <ErrorBox error={deps.error} onRetry={deps.refresh} />}
-        {deps.data && (
-          <DataTable columns={columns} rows={deps.data.deployments} rowKey={(r) => r.strategy_id} emptyText="None yet." />
+// The settings of one strategy and the Deploy button.
+function DeployForm({ strategy, status, settings }) {
+  const live = status.live;
+  const ready = strategy.check.ok_live;
+  const [form, setForm] = useState({ lots: 1, maxLoss: settings.MAX_STRATEGY_LOSS_RS, orders: "confirm", capital: settings.PAPER_CAPITAL });
+  const deploy = useApiMutation("live/deploy", { success: (a) => a.message,
+    invalidate: ["live/strategies", "live/deployments", "live/status", "live/limits"] });
+  const set = (patch) => setForm({ ...form, ...patch });
+  const problems = { lots: numberProblem(form.lots, LIMITS.lots), maxLoss: numberProblem(form.maxLoss, LIMITS.maxLoss),
+    capital: live ? "" : numberProblem(form.capital, LIMITS.capital) };
+  if (!problems.lots && !Number.isInteger(form.lots)) problems.lots = "Whole lots only.";
+  const locked = !ready || Object.values(problems).some(Boolean) || deploy.isPending;
+  const label = `Deploy in ${status.mode} mode`;
+  // Send the form (paper: at once; live: after the dialog). A problem is shown under the button.
+  const send = () => deploy.mutateAsync({ strategy_id: strategy.id, lots_multiplier: form.lots, max_loss_rs: form.maxLoss,
+    confirm: form.orders === "confirm", capital: live ? null : form.capital }).catch(() => {});
+  return (
+    <Card>
+      <CardHeader><CardTitle className="wrap-anywhere">{strategy.name}</CardTitle></CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+          <FormField label="Lots multiplier" unit="× every leg" htmlFor="lt-lots" error={problems.lots}
+            help="Every leg's lots (or the indicator quantity) times this number.">
+            <NumberInput id="lt-lots" value={form.lots} onChange={(lots) => set({ lots })} {...LIMITS.lots} />
+          </FormField>
+          <FormField label="Max loss today" unit="Rs" htmlFor="lt-maxloss" error={problems.maxLoss} hint="For this strategy; 0 = no limit.">
+            <NumberInput id="lt-maxloss" value={form.maxLoss} onChange={(maxLoss) => set({ maxLoss })} step={500} {...LIMITS.maxLoss} />
+          </FormField>
+          <SelectField id="lt-orders" label="Orders" value={form.orders} onChange={(orders) => set({ orders })} options={ORDERS}
+            help="Live only. Automatic also needs AUTO_TRADE=true in .env; paper always sends at once." />
+          {!live && (
+            <FormField label="Paper capital" unit="Rs" htmlFor="lt-capital" error={problems.capital}>
+              <NumberInput id="lt-capital" value={form.capital} onChange={(capital) => set({ capital })} step={50000} {...LIMITS.capital} />
+            </FormField>
+          )}
+        </div>
+        {live && form.orders === "auto" && !status.auto_trade && (
+          <p className="text-xs text-muted-foreground">AUTO_TRADE=false in .env, so orders still wait for your Confirm.</p>
         )}
-        <p className="text-xs text-slate-500">Pause: no new orders, open positions stay. Stop: this strategy&apos;s positions
-          are closed at the runner&apos;s next minute, then it stops.</p>
-      </section>
+        {live && form.orders === "confirm" && (
+          <p className="text-xs text-muted-foreground">
+            In confirm mode stop-loss and target exits also wait for your Confirm (cancelled after {status.confirm_timeout_min} minutes).
+          </p>
+        )}
+        {live ? (
+          <DangerButton label={label} icon={ready ? Rocket : Lock} disabled={locked} onConfirm={send} confirmWord="LIVE" exact
+            tick={`'${strategy.name}' can send REAL orders to your Dhan account from the live runner's next minute.`} />
+        ) : (
+          <Button onClick={send} disabled={locked}>
+            {ready ? <Rocket aria-hidden="true" /> : <Lock aria-hidden="true" />} {label}
+          </Button>
+        )}
+        {deploy.isError && <ErrorBox title="Not deployed" error={deploy.error} />}
+        {deploy.data && (
+          <p className="text-sm">
+            <span className="font-medium text-profit">{deploy.data.message}</span>{" "}
+            <Link href="/live-trading?tab=monitor" className="text-primary underline underline-offset-4">Watch it on the Monitor tab</Link>
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function DeployTab({ status }) {
+  const [choices, choose] = useUrlChoices(DEFAULTS);
+  const library = useApi("live/strategies");
+  const settings = useApi("live/settings");
+  const problem = library.error || settings.error;
+  if (!library.data || !settings.data) {
+    return problem ? <ErrorBox error={problem} title="Could not read the Strategy Library" onRetry={() => { library.refresh(); settings.refresh(); }} />
+      : <Loading variant="cards" />;
+  }
+  const strategies = library.data.strategies;
+  if (!strategies.length) {
+    return <EmptyState icon={Rocket} title="No runnable strategies yet"
+      text="Save one from the Options Backtester (4) or make an indicator strategy on the Forward Test page (6), forward-test it, then deploy it here." />;
+  }
+  const id = choices.strategy || strategies[0].id;
+  const strategy = strategies.find((s) => s.id === id);
+  return (
+    <div className="min-w-0 space-y-4">
+      <SelectField id="lt-strategy" label="Strategy from the library" className="max-w-xl" value={strategy ? id : undefined}
+        onChange={(v) => choose({ strategy: Number(v) })}
+        options={strategies.map((s) => ({ value: s.id, label: `${s.name} (${s.kind}, ${s.underlying})` }))} />
+      {!strategy ? (
+        <ErrorBox title="Pick another strategy"
+          message={`Strategy ${id} from the address cannot be run here (only options and indicator strategies can).`} />
+      ) : (
+        <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <DeployForm key={strategy.id} strategy={strategy} status={status} settings={settings.data} />
+          <Readiness check={strategy.check} />
+        </div>
+      )}
     </div>
   );
 }

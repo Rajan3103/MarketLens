@@ -6,6 +6,7 @@
 //     confirmWord="STOP" onConfirm={() => apiPost("live/kill", { confirm: "KILL" })} />
 //
 // exact: the word must match exactly, capitals too (e.g. typing a strategy's name to delete it).
+// variant, icon: for a button that needs a confirm dialog but is not itself dangerous (e.g. Confirm an order).
 // tick: what will happen (shown in the dialog). onConfirm may return a promise; the dialog waits for it.
 import { Loader2, TriangleAlert } from "lucide-react";
 import { useState } from "react";
@@ -18,7 +19,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export default function DangerButton({ label, tick, title, onConfirm, confirmWord, exact = false, disabled = false, size }) {
+export default function DangerButton({ label, tick, title, onConfirm, confirmWord, exact = false, disabled = false, size,
+  variant = "destructive", icon: Icon = TriangleAlert, className = "" }) {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
@@ -47,8 +49,8 @@ export default function DangerButton({ label, tick, title, onConfirm, confirmWor
   return (
     <AlertDialog open={open} onOpenChange={change}>
       <AlertDialogTrigger asChild>
-        <Button variant="destructive" size={size} disabled={disabled}>
-          <TriangleAlert aria-hidden="true" /> {label}
+        <Button variant={variant} size={size} disabled={disabled} className={className}>
+          <Icon aria-hidden="true" /> {label}
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
@@ -66,7 +68,7 @@ export default function DangerButton({ label, tick, title, onConfirm, confirmWor
         <AlertDialogFooter>
           <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
           <Button onClick={confirm} disabled={!wordOk || busy}
-            className="bg-loss text-loss-foreground hover:bg-loss/90">
+            className={variant === "destructive" ? "bg-loss text-loss-foreground hover:bg-loss/90" : ""}>
             {busy && <Loader2 className="animate-spin" aria-hidden="true" />} {label}
           </Button>
         </AlertDialogFooter>
