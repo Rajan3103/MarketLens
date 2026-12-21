@@ -142,13 +142,150 @@ body:has(.explore-root) { background: #020617; }
 .explore-root .explore-rules li { margin-top: 0.3rem; }
 .explore-root .explore-rules li::marker { font-family: var(--font-mono), monospace; color: var(--accent-gold); }
 
-/* Until the top bar arrives: a small link back to the dashboard in the top-left corner */
-.explore-root .explore-corner { position: fixed; top: 1rem; left: 1rem; z-index: 2; }
+/* ---------- Top bar (hud/TopBar.jsx) ---------- */
+.explore-root .explore-topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center;
+  justify-content: space-between; gap: 1rem; padding: 14px 20px; pointer-events: none;
+}
+.explore-root .explore-topbar > * { pointer-events: auto; }
+.explore-root .explore-logo {
+  display: inline-flex; align-items: center; gap: 0.7rem; min-height: 40px; color: var(--text-pure);
+  text-decoration: none; border-radius: 10px;
+}
+.explore-root .explore-logo .explore-brand, .explore-root .explore-logo .explore-sub { display: block; }
+.explore-root .explore-logo .explore-brand { font-size: 15px; }
+.explore-root .explore-logo-dot {
+  width: 10px; height: 10px; border-radius: 50%; background: var(--accent-cyan);
+  box-shadow: 0 0 6px var(--accent-cyan), 0 0 18px rgba(56, 189, 248, 0.7);
+}
+
+/* The glass pill on the right, holding the buttons */
+.explore-root .explore-hud-pill {
+  display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px;
+  background: var(--card-bg); border: 1px solid var(--card-border); box-shadow: var(--card-shadow);
+}
+.explore-root .explore-hud-group { display: contents; }
+.explore-root .explore-hud-btn {
+  min-height: 40px; padding: 0 0.85rem; border: 0; border-radius: 999px; background: transparent;
+  font-family: var(--font-mono), monospace; font-size: 11px; font-weight: 700; color: var(--text-pure);
+  white-space: nowrap; cursor: pointer; transition: background-color 150ms;
+}
+.explore-root .explore-hud-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); }
+.explore-root .explore-hud-btn:disabled { color: var(--text-muted); cursor: default; }
+.explore-root .explore-hud-btn--gold { color: var(--accent-gold); }
+.explore-root .explore-counter {
+  padding: 0 0.6rem; font-family: var(--font-mono), monospace; font-size: 12px; color: var(--text-muted);
+  white-space: nowrap;
+}
+.explore-root .explore-counter-now { color: var(--text-pure); font-weight: 700; }
+
+/* Wide screens show the whole pill; phones show the counter and ☰ (the rest is in the sheet) */
+.explore-root .explore-phone-only { display: none; }
+@media (max-width: 767px) {
+  .explore-root .explore-wide-only { display: none; }
+  .explore-root .explore-phone-only { display: inline-block; font-size: 16px; }
+  .explore-root .explore-topbar { padding: 10px 12px; }
+}
+
+/* ---------- Dialogs (hud/GlassDialog.jsx): Modules, Code and the phone sheet ---------- */
+html:has(.explore-root dialog[open]) { overflow: hidden; }
+.explore-root .explore-dialog {
+  width: min(560px, calc(100vw - 2rem)); max-height: calc(100vh - 3rem); padding: 0; margin: auto;
+  color: var(--text-pure); background: rgba(3, 7, 18, 0.92); border: 1px solid var(--card-border);
+  border-radius: 20px; box-shadow: var(--card-shadow);
+}
+.explore-root .explore-dialog--wide { width: min(900px, calc(100vw - 2rem)); }
+.explore-root .explore-dialog::backdrop { background: rgba(2, 6, 23, 0.6); }
+@media (min-width: 1024px) {
+  .explore-root .explore-dialog::backdrop { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+}
+.explore-root .explore-dialog-box { padding: 22px; }
+.explore-root .explore-dialog-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem;
+}
+.explore-root .explore-dialog-title {
+  font-family: var(--font-display), sans-serif; font-size: 20px; font-weight: 800; letter-spacing: -0.02em;
+}
+.explore-root .explore-dialog-foot { margin-top: 1rem; text-align: center; }
+
+/* The phone sheet: slides up from the bottom */
+.explore-root .explore-sheet { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 20px 20px 0 0; }
+.explore-root .explore-sheet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.explore-root .explore-sheet-grid .explore-hud-btn { border: 1px solid var(--card-border); background: var(--pill-bg); }
+
+/* The 12 module cards */
+.explore-root .explore-modules {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 0; padding: 0;
+  list-style: none;
+}
+.explore-root .explore-module {
+  display: flex; flex-direction: column; gap: 4px; width: 100%; min-height: 40px; padding: 12px 14px;
+  text-align: left; color: var(--text-pure); background: var(--pill-bg); border: 1px solid var(--card-border);
+  border-left: 2px solid var(--module-colour); border-radius: 12px; cursor: pointer;
+}
+.explore-root .explore-module:hover { background: rgba(255, 255, 255, 0.08); }
+.explore-root .explore-module-num {
+  font-family: var(--font-mono), monospace; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--module-colour);
+}
+.explore-root .explore-module-nick { font-family: var(--font-display), sans-serif; font-size: 15px; font-weight: 800; }
+.explore-root .explore-module-name { font-size: 12px; color: var(--text-muted); }
+
+/* The Code dialog: tabs, the coloured sample and the copy row */
+.explore-root .explore-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.explore-root .explore-tab {
+  min-height: 40px; padding: 0 0.9rem; border: 1px solid var(--card-border); border-radius: 999px;
+  background: var(--pill-bg); font-family: var(--font-mono), monospace; font-size: 11px; font-weight: 700;
+  color: var(--text-muted); cursor: pointer;
+}
+.explore-root .explore-tab[aria-selected="true"] { color: var(--bg-deep); background: var(--accent-cyan); }
+.explore-root .explore-code {
+  max-height: 50vh; overflow: auto; margin: 0; padding: 14px; border: 1px solid var(--card-border);
+  border-radius: 12px; background: rgba(0, 0, 0, 0.45); font-family: var(--font-mono), monospace; font-size: 12.5px;
+  line-height: 1.6; color: #e2e8f0; white-space: pre;
+}
+.explore-root .explore-code-comment { color: var(--text-muted); font-style: italic; }
+.explore-root .explore-code-str { color: var(--accent-emerald); }
+.explore-root .explore-code-key { color: var(--accent-cyan); }
+.explore-root .explore-code-num { color: var(--accent-gold); }
+.explore-root .explore-code-kw { color: var(--accent-violet); }
+.explore-root .explore-code-fn { color: var(--accent-cyan); }
+.explore-root .explore-code-foot {
+  display: flex; align-items: center; justify-content: flex-end; gap: 1rem; margin-top: 10px;
+}
+.explore-root .explore-code-status { font-family: var(--font-mono), monospace; font-size: 11px; color: var(--accent-emerald); }
+
+/* Room for the top bar above the card */
+.explore-root .explore-view { padding-top: 5rem; }
+.explore-root .explore-chapter { max-height: calc(100vh - 6.5rem); }
+
+/* The print book is only for paper */
+.explore-root .explore-print { display: none; }
 
 /* Phones: a little less padding, so the wide Syne headline fits on its lines */
 @media (max-width: 480px) {
   .explore-root .explore-card { padding: 22px 18px; }
   .explore-root .explore-stat-label { font-size: 10px; }
-  .explore-root .explore-view { padding-top: 4rem; }
-  .explore-root .explore-chapter { max-height: calc(100vh - 5.5rem); }
+  .explore-root .explore-view { padding-top: 4.5rem; }
+  .explore-root .explore-chapter { max-height: calc(100vh - 6rem); }
+}
+
+/* ---------- Project PDF: print every chapter card on white, without the 3D scene and the HUD ---------- */
+@media print {
+  body:has(.explore-root), .explore-root { background: #fff !important; color: #000; }
+  .explore-root .explore-canvas, .explore-root .explore-topbar, .explore-root .explore-view,
+  .explore-root .explore-scroll, .explore-root dialog { display: none !important; }
+  .explore-root .explore-print { display: block; padding: 0; color: #000; font-size: 11pt; }
+  .explore-root .explore-print-brand { font-family: var(--font-display), sans-serif; font-weight: 800; letter-spacing: 0.2em; }
+  .explore-root .explore-print-card {
+    break-inside: avoid; margin: 14pt 0; padding: 12pt 14pt; border: 1px solid #cbd5e1; border-radius: 10pt;
+  }
+  .explore-root .explore-print-card h2 {
+    margin: 4pt 0; font-family: var(--font-display), sans-serif; font-size: 18pt; font-weight: 800;
+  }
+  .explore-root .explore-print-kicker { font-family: var(--font-mono), monospace; font-size: 8pt; letter-spacing: 0.15em; }
+  .explore-root .explore-print-lead { font-weight: 600; }
+  .explore-root .explore-print-card ol { margin: 6pt 0 0 16pt; list-style: decimal; }
+  .explore-root .explore-print-stats { margin-top: 6pt; font-family: var(--font-mono), monospace; font-size: 9pt; }
+  .explore-root .explore-print-small { margin-top: 6pt; font-size: 9pt; color: #334155; }
 }
