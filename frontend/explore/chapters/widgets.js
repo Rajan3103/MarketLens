@@ -2,7 +2,11 @@
 // add them here (strike, payoff, momentum, claim, killSwitch, finale); a name without a widget shows nothing.
 //
 // Widgets that show a payoff, backtest, equity line or signal end with <ExploreNote /> (the historical note).
-export const WIDGETS = {};
+import StrikeWidget from "./StrikeWidget";
+
+export const WIDGETS = {
+  strike: StrikeWidget,
+};
 
 // Widgets that need room (charts): on wide screens their card sits on the left instead of in the middle.
 export const WIDE_WIDGETS = new Set(["payoff", "momentum", "claim"]);

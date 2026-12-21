@@ -134,6 +134,62 @@ body:has(.explore-root) { background: #020617; }
 }
 .explore-root .explore-widget { margin-top: 1.25rem; text-align: left; }
 
+/* ---------- Widgets inside chapter cards ---------- */
+.explore-root .explore-inner-card {
+  padding: 14px 16px; border-radius: 14px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--card-border);
+}
+.explore-root .explore-badge {
+  padding: 2px 8px; border-radius: 999px; border: 1px solid var(--accent-gold); color: var(--accent-gold);
+  font-family: var(--font-mono), monospace; font-size: 10px; font-weight: 700;
+}
+.explore-root .explore-sample {
+  font-family: var(--font-mono), monospace; font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--text-muted);
+}
+.explore-root .explore-sample-note { margin-top: 0.5rem; font-family: var(--font-mono), monospace; font-size: 10px; color: var(--text-muted); }
+.explore-root .explore-pill-white {
+  display: inline-flex; min-height: 40px; align-items: center; padding: 0 1.1rem; border: 0; border-radius: 999px;
+  background: var(--text-pure); color: var(--bg-deep); font-family: var(--font-mono), monospace; font-size: 11px;
+  font-weight: 700; cursor: pointer; box-shadow: 0 0 18px rgba(255, 255, 255, 0.25);
+}
+.explore-root .explore-pill-white:disabled { opacity: 0.5; cursor: default; }
+
+/* Module 02: the strike inspector */
+.explore-root .explore-strike-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.explore-root .explore-strike-title { font-family: var(--font-display), sans-serif; font-size: 16px; font-weight: 800; }
+.explore-root .explore-strike-rows {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 14px; margin: 10px 0 0;
+  font-family: var(--font-mono), monospace; font-size: 11px;
+}
+.explore-root .explore-strike-rows dt { color: var(--text-muted); font-size: 10px; letter-spacing: 0.1em; }
+.explore-root .explore-strike-rows dd { margin: 0; color: var(--accent-cyan); font-size: 13px; }
+.explore-root .explore-strike-actions {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-top: 10px;
+}
+.explore-root .explore-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.explore-root .explore-chip {
+  min-height: 40px; border-radius: 999px; border: 1px solid var(--card-border); background: var(--pill-bg);
+  color: var(--text-pure); font-family: var(--font-mono), monospace; font-size: 12px; cursor: pointer;
+}
+.explore-root .explore-chip:hover { background: rgba(255, 255, 255, 0.08); }
+.explore-root .explore-chip.is-selected { border-color: var(--accent-gold); color: var(--accent-gold); font-weight: 700; }
+.explore-root .explore-chip--empty { display: grid; place-items: center; color: var(--text-muted); cursor: default; }
+.explore-root .explore-strike-status {
+  min-height: 1rem; margin-top: 6px; font-family: var(--font-mono), monospace; font-size: 11px; color: var(--accent-emerald);
+}
+@media (max-width: 480px) {
+  .explore-root .explore-strike-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .explore-root .explore-strike-actions { grid-template-columns: 1fr; }
+}
+
+/* Short wide screens (laptops at 720px): a slightly smaller card, so widgets fit without scrolling */
+@media (min-width: 768px) and (max-height: 780px) {
+  .explore-root .explore-chapter { padding: 20px 24px; }
+  .explore-root .explore-chapter .explore-title { font-size: clamp(1.6rem, 2.2vw, 2rem); margin: 0.35rem 0 0.5rem; }
+  .explore-root .explore-chapter .explore-stats { margin-top: 0.9rem; }
+  .explore-root .explore-widget { margin-top: 0.9rem; }
+}
+
 /* Chapter 18's nine guard rules */
 .explore-root .explore-rules {
   margin: 1rem 0 0; padding-left: 1.4rem; list-style: decimal; text-align: left; font-size: 13px;
@@ -255,9 +311,49 @@ html:has(.explore-root dialog[open]) { overflow: hidden; }
 }
 .explore-root .explore-code-status { font-family: var(--font-mono), monospace; font-size: 11px; color: var(--accent-emerald); }
 
-/* Room for the top bar above the card */
-.explore-root .explore-view { padding-top: 5rem; }
-.explore-root .explore-chapter { max-height: calc(100vh - 6.5rem); }
+/* ---------- Bottom HUD (hud/BottomHud.jsx) ---------- */
+.explore-root .explore-bottom {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 1rem; padding: 14px 20px;
+  pointer-events: none;
+}
+.explore-root .explore-bottom > * { pointer-events: auto; }
+.explore-root .explore-locus {
+  justify-self: start; padding: 10px 12px; border-radius: 12px; background: var(--card-bg);
+  border: 1px solid var(--card-border); font-family: var(--font-mono), monospace; font-size: 10px; line-height: 1.7;
+  letter-spacing: 0.05em; white-space: nowrap;
+}
+.explore-root .explore-locus-label { color: var(--text-muted); }
+.explore-root .explore-locus-cyan { color: var(--accent-cyan); }
+.explore-root .explore-locus-green { color: var(--accent-emerald); }
+.explore-root .explore-bottom-pill { grid-column: 2; justify-self: center; }
+.explore-root .explore-progress {
+  grid-column: 3; justify-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+  font-family: var(--font-mono), monospace; font-size: 12px; color: var(--text-pure);
+}
+.explore-root .explore-progress-track {
+  display: block; width: 120px; height: 2px; overflow: hidden; border-radius: 2px; background: rgba(255, 255, 255, 0.1);
+}
+.explore-root .explore-progress-bar {
+  display: block; height: 100%; background: var(--accent-cyan); box-shadow: 0 0 8px var(--accent-cyan);
+  transform: scaleX(0); transform-origin: left;
+}
+@media (max-width: 767px) {
+  .explore-root .explore-bottom { grid-template-columns: auto minmax(0, 1fr); padding: 10px 12px; }
+  .explore-root .explore-bottom-pill { grid-column: 1; justify-self: start; }
+  .explore-root .explore-progress { grid-column: 2; }
+  .explore-root .explore-progress-track { width: 64px; }
+}
+
+/* Free Orbit: the canvas takes the mouse, the chapter card steps aside */
+html[data-explore-orbit="on"] .explore-root .explore-canvas { pointer-events: auto; cursor: grab; }
+html[data-explore-orbit="on"] .explore-root .explore-canvas:active { cursor: grabbing; }
+html[data-explore-orbit="on"] .explore-root .explore-view { opacity: 0; transition: opacity 300ms; }
+html[data-explore-orbit="on"] .explore-root .explore-view > * { pointer-events: none; }
+
+/* Room for the top bar and the bottom HUD around the card */
+.explore-root .explore-view { padding-top: 5rem; padding-bottom: 5rem; }
+.explore-root .explore-chapter { max-height: calc(100vh - 10.5rem); }
 
 /* The print book is only for paper */
 .explore-root .explore-print { display: none; }
@@ -266,14 +362,14 @@ html:has(.explore-root dialog[open]) { overflow: hidden; }
 @media (max-width: 480px) {
   .explore-root .explore-card { padding: 22px 18px; }
   .explore-root .explore-stat-label { font-size: 10px; }
-  .explore-root .explore-view { padding-top: 4.5rem; }
-  .explore-root .explore-chapter { max-height: calc(100vh - 6rem); }
+  .explore-root .explore-view { padding-top: 4.5rem; padding-bottom: 4.5rem; }
+  .explore-root .explore-chapter { max-height: calc(100vh - 9.5rem); }
 }
 
 /* ---------- Project PDF: print every chapter card on white, without the 3D scene and the HUD ---------- */
 @media print {
   body:has(.explore-root), .explore-root { background: #fff !important; color: #000; }
-  .explore-root .explore-canvas, .explore-root .explore-topbar, .explore-root .explore-view,
+  .explore-root .explore-canvas, .explore-root .explore-topbar, .explore-root .explore-view, .explore-root .explore-bottom,
   .explore-root .explore-scroll, .explore-root dialog { display: none !important; }
   .explore-root .explore-print { display: block; padding: 0; color: #000; font-size: 11pt; }
   .explore-root .explore-print-brand { font-family: var(--font-display), sans-serif; font-weight: 800; letter-spacing: 0.2em; }

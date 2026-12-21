@@ -21,7 +21,7 @@ export const disclaimer = "Historical analysis for learning. Not investment advi
 // Numbers from README.md (SYS_DIAGNOSTICS and CAPABILITIES). Update them together with the README.
 export const facts = {
   modules: 12,
-  testsPassed: 1311,
+  testsPassed: 1312,
   tables: 31,
   migrations: "0001 → 0016",
   schedulerJobs: 10,
@@ -44,7 +44,7 @@ export const GROUPS = {
 export const hud = {
   locus: "LOCUS",
   universe: "UNIVERSE",
-  universeValue: "Nifty 200 • 9 ETFs • 4 indices",
+  universeValue: "Nifty 200 • 13 ETFs • 5 indices",      // checked against data/universe and INDEX_CARDS
   ticks: "TICKS",
   engine: "ENGINE",
   engineValue: "PAPER MODE",
@@ -87,6 +87,19 @@ const VIEWS = {
   18: { camera: [-140, 60, 80], target: ORIGIN },
   19: { camera: [0, 110, 150], target: ORIGIN },
   20: { camera: [0, 60, 260], target: ORIGIN },
+};
+
+// The words of the Module 02 strike inspector (chapters/StrikeWidget.jsx). Its numbers are worked out in Python
+// (marketlens/explore_data.py strike_data: Black-Scholes delta and theta, sample open interest) and read from
+// explore/data.json, so the page does no option maths of its own.
+export const strikeWidget = {
+  title: (strike, type) => `STRIKE ${strike} ${type}`,
+  badge: (ivPct) => `IV: ${ivPct}%`,
+  sample: "sample",
+  labels: { spot: "SPOT", distance: "DISTANCE FROM ATM", delta: "DELTA", theta: "THETA", oi: "OI", oiChange: "CHANGE IN OI" },
+  chips: "Pick a strike",
+  send: "↯ Send Tick to Core",
+  sent: (strike) => `Tick sent from strike ${strike} to the core.`,
 };
 
 // One stat in a chapter's row: value, label and colour (an accent name).

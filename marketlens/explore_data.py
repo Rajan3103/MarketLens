@@ -3,7 +3,9 @@
     build(url=None, demo=False) -> dict      (scripts/build_explore_data.py writes it to frontend/explore/data.json)
 
 The web page does no option or backtest maths of its own: it reads these numbers (and adds leg curves together for
-its "Custom" payoff). Three parts:
+its "Custom" payoff). Four parts:
+    strikes   the Module 02 strike inspector: 11 sample NIFTY calls ATM-5 .. ATM+5 with premium, delta and theta
+              (options/pricing.greeks) and sample open interest
     payoff    sample NIFTY option legs and three templates, payoff at expiry on one spot grid (options/strategies.py)
     momentum  the stock momentum backtest for Top N = 10, 20, 30 next to Nifty 50, one point a month (portfolio_bt.py)
     claim     the ETF page's "Check a claim" for 670% from Nov-2016: the same rules without costs and with costs
@@ -18,7 +20,7 @@ import numpy as np
 from marketlens.logger import get_logger
 from marketlens.options import strategies as st
 from marketlens.options.chain import DEFAULT_LOT_SIZES
-from marketlens.options.pricing import RISK_FREE_RATE, bs_price
+from marketlens.options.pricing import RISK_FREE_RATE, bs_price, greeks
 
 log = get_logger(__name__)
 
@@ -179,8 +181,40 @@ def claim_data(url: str | None = None, demo: bool = False) -> dict:
             "note": "someone's claim, checked by MarketLens; not a promise" + (", DEMO data" if data.is_demo else "")}
 
 
+# ---------------------------------------------------------------- strikes (Module 02 widget)
+
+STRIKE_NOTE = "sample: Black-Scholes at IV 14.2 %, 7 days to expiry; open interest is made up"
+OI_PEAK = 1_234_500                  # sample: the most open interest, one strike above ATM (about 12,34,500)
+
+
+# Sample open interest of the call `offset` strikes from ATM: highest near ATM and a little above (where calls are
+# usually written), falling away on both sides; rounded to whole NIFTY lots. Made up, and labelled sample.
+def sample_oi(offset: int) -> tuple[int, int]:
+    lot = DEFAULT_LOT_SIZES["NIFTY"]
+    oi = OI_PEAK * np.exp(-((offset - 1) ** 2) / 14)
+    change = oi * (0.09 - 0.025 * offset)
+    return int(round(oi / lot) * lot), int(round(change / lot) * lot)
+
+
+# The 11 sample calls ATM-5 .. ATM+5 (rung 0 .. 10 of the creature's strike ladder), worked out like the option chain.
+def strike_data() -> dict:
+    atm = round(SPOT / STEP) * STEP
+    years = DAYS_LEFT / 365
+    rows = []
+    for offset in range(-STRIKES_EACH_SIDE, STRIKES_EACH_SIDE + 1):
+        strike = atm + offset * STEP
+        g = greeks(SPOT, strike, years, RISK_FREE_RATE, IV, "CE")
+        oi, oi_change = sample_oi(offset)
+        rows.append({"strike": strike, "offset": offset, "rung": offset + STRIKES_EACH_SIDE,
+                     "premium": sample_premium(strike, "CE"), "delta": round(g["delta"], 2),
+                     "theta": round(g["theta"], 2), "oi": oi, "oi_change": oi_change})
+    return {"spot": SPOT, "atm": atm, "step": STEP, "iv_pct": round(IV * 100, 1), "days_left": DAYS_LEFT,
+            "type": "CE", "strikes": rows, "note": STRIKE_NOTE}
+
+
 # ---------------------------------------------------------------- everything
 
 # All the story's numbers. url: the database to read prices from (None = DATABASE_URL); demo: skip the database.
 def build(url: str | None = None, demo: bool = False) -> dict:
-    return {"payoff": payoff_data(), "momentum": momentum_data(url, demo), "claim": claim_data(url, demo)}
+    return {"strikes": strike_data(), "payoff": payoff_data(), "momentum": momentum_data(url, demo),
+            "claim": claim_data(url, demo)}

@@ -68,6 +68,28 @@ def test_max_profit_loss_and_breakevens(payoff):
     assert condor["breakevens"] == pytest.approx([atm - 2 * step - credit, atm + 2 * step + credit], abs=0.05)
 
 
+# The strike inspector: 11 calls ATM-5 .. ATM+5 on ladder rungs 0 .. 10, priced and with Greeks like the option chain.
+def test_strike_inspector_numbers():
+    from marketlens.options.pricing import RISK_FREE_RATE, greeks
+
+    data = ed.strike_data()
+    assert data["atm"] == 24_500 and data["spot"] == ed.SPOT and data["iv_pct"] == 14.2 and data["type"] == "CE"
+    assert "sample" in data["note"]
+    rows = data["strikes"]
+    assert [r["offset"] for r in rows] == list(range(-5, 6))
+    assert [r["rung"] for r in rows] == list(range(11))
+    assert [r["strike"] for r in rows] == [24_500 + 50 * k for k in range(-5, 6)]
+    for r in rows:
+        g = greeks(ed.SPOT, r["strike"], ed.DAYS_LEFT / 365, RISK_FREE_RATE, ed.IV, "CE")
+        assert r["delta"] == pytest.approx(g["delta"], abs=0.005)
+        assert r["theta"] == pytest.approx(g["theta"], abs=0.005) and r["theta"] < 0
+        assert r["premium"] == ed.sample_premium(r["strike"], "CE")
+        assert r["oi"] > 0 and r["oi"] % 65 == 0 and r["oi_change"] % 65 == 0
+    deltas = [r["delta"] for r in rows]
+    assert deltas == sorted(deltas, reverse=True)                        # higher strike, smaller call delta
+    assert max(rows, key=lambda r: r["oi"])["offset"] == 1               # most open interest just above ATM
+
+
 # On the test database (no prices) both backtest parts fall back to the labelled DEMO prices, and nothing is written.
 def test_build_reads_only_and_labels_demo(build_on_test_db):
     data, statements = build_on_test_db
@@ -82,6 +104,7 @@ def test_build_reads_only_and_labels_demo(build_on_test_db):
         assert len(line["values"]) == len(momentum["months"])
     assert momentum["nifty"] and len(momentum["nifty"]["values"]) > 100
 
+    assert len(data["strikes"]["strikes"]) == 11
     claim = data["claim"]
     assert claim["demo"] is True and claim["claimed_pct"] == 670.0 and "claim" in claim["note"]
     assert claim["with_costs_pct"] <= claim["after_costs_pct"] <= claim["no_costs_pct"]
