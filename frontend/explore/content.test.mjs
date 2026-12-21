@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { ACCENTS, GROUPS, brand, chapters, disclaimer, facts, historicalNote, links } from "./content.js";
+import { ACCENTS, GROUPS, brand, chapters, disclaimer, facts, historicalNote, hud, links } from "./content.js";
 
 const README = readFileSync(new URL("../../README.md", import.meta.url), "utf-8");
 
@@ -58,4 +58,14 @@ test("the README numbers match README.md", () => {
   assert.ok(README.includes(facts.postgres));
   assert.equal([...README.matchAll(/\[GUARD-\d+\]/g)].length, facts.guardRules);
   assert.equal(chapters[17].rules.length, facts.guardRules);
+});
+
+test("the HUD's UNIVERSE line matches the universe files and the index cards", () => {
+  const rows = (name) => readFileSync(new URL(`../../data/universe/${name}.csv`, import.meta.url), "utf-8")
+    .trim().split(/\r?\n/).length - 1;
+  const overview = readFileSync(new URL("../../marketlens/overview.py", import.meta.url), "utf-8");
+  const cards = overview.slice(overview.indexOf("INDEX_CARDS = ["), overview.indexOf("]\n", overview.indexOf("INDEX_CARDS = [")));
+  const indexCount = (cards.match(/^\s+\("/gm) || []).length;
+  assert.equal(rows("nifty200"), 200);
+  assert.equal(hud.universeValue, `Nifty 200 • ${rows("etfs")} ETFs • ${indexCount} indices`);
 });

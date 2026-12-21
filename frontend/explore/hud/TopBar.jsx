@@ -30,7 +30,7 @@ function Actions({ tour, openModules, openCode, done = () => {} }) {
     <>
       <button type="button" className="explore-hud-btn explore-hud-btn--gold" data-tour-button aria-pressed={tour.playing}
         onClick={() => { done(); tour.toggle(); }}>
-        {tour.playing ? "❚❚ Pause" : hud.autoTour}
+        {tour.playing ? hud.pause : hud.autoTour}
       </button>
       <button type="button" className="explore-hud-btn" onClick={openModules}>{hud.modules}</button>
       <button type="button" className="explore-hud-btn" onClick={openCode}>{hud.code}</button>

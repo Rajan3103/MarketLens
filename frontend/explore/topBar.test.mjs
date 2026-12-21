@@ -1,4 +1,5 @@
-// Tests for the top bar's code samples and syntax colouring (hud/codeSamples.js), and the print stylesheet.
+// Tests for the top bar's code samples and syntax colouring (hud/codeSamples.js), the print stylesheet and the
+// bottom HUD's text helpers (hud/hudText.js).
 // Run with: npm test
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -41,4 +42,16 @@ test("Project PDF prints the chapters on white without the canvas and the HUD", 
   for (const hidden of ["explore-canvas", "explore-topbar", "explore-view"]) assert.ok(print.includes(hidden), hidden);
   assert.match(print, /\.explore-print \{ display: block/);
   assert.match(print, /background: #fff/);
+});
+
+test("bottom HUD: scroll percentage and the LOCUS line", async () => {
+  const { locusText, scrollPercent } = await import("./hud/hudText.js");
+  assert.equal(scrollPercent(0, 2000, 1000), 0);
+  assert.equal(scrollPercent(500, 2000, 1000), 50);
+  assert.equal(scrollPercent(1000, 2000, 1000), 100);
+  assert.equal(scrollPercent(5000, 2000, 1000), 100);
+  assert.equal(scrollPercent(-50, 2000, 1000), 0);
+  assert.equal(scrollPercent(10, 800, 1000), 0);
+  assert.equal(locusText([12.44, 3.06, 48]), "X: 12.4 • Y: 3.1 • Z: 48.0");
+  assert.equal(locusText([-0.04, -7.26, 0]), "X: 0.0 • Y: -7.3 • Z: 0.0");
 });

@@ -5,6 +5,7 @@
 import { useEffect, useRef } from "react";
 
 import { chapterStore } from "./chapterStore";
+import { sceneBridge } from "./sceneBridge";
 
 export default function ExploreCanvas() {
   const canvas = useRef(null);
@@ -24,12 +25,14 @@ export default function ExploreCanvas() {
         return;
       }
       stage.start();
+      sceneBridge.set(stage);                         // the HUD buttons can use it now
       window.addEventListener("resize", fit);
     });
 
     return () => {
       closed = true;
       window.removeEventListener("resize", fit);
+      sceneBridge.set(null);
       stage?.dispose();
       stage = null;
     };
