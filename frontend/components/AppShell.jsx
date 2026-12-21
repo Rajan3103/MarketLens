@@ -2,7 +2,7 @@
 // The frame around every page: a "Skip to content" link, the menu on the left (it can shrink to icons only,
 // remembered in this browser; on phones it opens as a sheet from the menu button), the top bar, the command
 // palette (Ctrl+K) and the page itself. It also remembers the pages you open for Home's "Continue" list.
-// The /login page is shown on its own, without any of this.
+// The /login page and the public 3D story (/explore) are shown on their own, without any of this.
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -13,8 +13,8 @@ import TopBar from "@/components/shell/TopBar";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { LOGIN_PATH } from "@/lib/auth";
 import useRecentPages from "@/lib/recentPages";
+import { standsAlone } from "@/lib/standalone";
 import useStoredState from "@/lib/useStoredState";
 
 export default function AppShell({ children }) {
@@ -24,13 +24,14 @@ export default function AppShell({ children }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const { remember } = useRecentPages();
 
-  const loginPage = pathname === LOGIN_PATH;
+  const alone = standsAlone(pathname);
 
-  // Remember every page you open (for "Continue where you left off"), but not the login page.
-  useEffect(() => { if (!loginPage) remember(pathname); }, [pathname, remember, loginPage]);
+  // Remember every page you open (for "Continue where you left off"), but not /login or /explore.
+  useEffect(() => { if (!alone) remember(pathname); }, [pathname, remember, alone]);
 
-  // The login page stands alone: no menu, no top bar (they would ask the API before you are logged in).
-  if (loginPage) return <main id="main">{children}</main>;
+  // /login and /explore stand alone: no menu, no top bar, no search box (they would ask the API, and /explore is
+  // public and never calls it). The page brings its own <main>.
+  if (alone) return children;
 
   return (
     <div className="flex min-h-screen">

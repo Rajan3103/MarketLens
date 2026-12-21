@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"lib/*.test.mjs\"",
+    "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"lib/*.test.mjs\" \"explore/*.test.mjs\"",
     "test:e2e": "playwright test",
     "screenshots": "playwright test -c playwright.shots.config.mjs",
     "check-contrast": "node scripts/check-contrast.mjs"
@@ -31,6 +31,7 @@
     "react-plotly.js": "4.1.0",
     "shadcn": "^4.23.0",
     "sonner": "^2.0.8",
+    "three": "0.188.0",
     "tw-animate-css": "^1.4.0"
   },
   "devDependencies": {

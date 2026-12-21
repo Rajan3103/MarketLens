@@ -1,0 +1,84 @@
+/* The 3D story's own styles (imported only by app/explore/layout.jsx). Dark only: it ignores the dashboard's
+   light / dark switch. Every rule sits under .explore-root, so nothing here changes a dashboard page.
+
+   --text-dim is for decoration only (lines, dots, borders): it is below 4.5:1 on the background, so never use it
+   for text you must read. These colours are the one stated exception to "theme tokens only" and are used nowhere
+   outside /explore. */
+.explore-root {
+  --bg-deep: #020617;
+  --text-pure: #fff;
+  --text-muted: #94a3b8;
+  --text-dim: #475569;
+  --accent-cyan: #38bdf8;
+  --accent-emerald: #34d399;
+  --accent-gold: #facc15;
+  --accent-rose: #f43f5e;
+  --accent-violet: #c084fc;
+  /* Octoflow's glass card and pill button */
+  --card-bg: rgba(3, 7, 18, 0.68);
+  --card-border: rgba(255, 255, 255, 0.08);
+  --card-shadow: 0 20px 60px rgba(0, 0, 0, 0.78), 0 0 36px rgba(3, 7, 18, 0.85);
+  --pill-bg: rgba(255, 255, 255, 0.04);
+
+  color-scheme: dark;
+  min-height: 100vh;
+  background: var(--bg-deep);
+  color: var(--text-pure);
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+/* No white flash behind the page when you scroll past the top or bottom in light mode */
+body:has(.explore-root) { background: #020617; }
+
+.explore-root :focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 3px; }
+
+/* The first screen (until the 3D scene and the chapters arrive) */
+.explore-root .explore-intro {
+  display: grid; grid-template-columns: minmax(0, 1fr); min-height: 100vh; place-items: center; padding: 1.5rem;
+  background:
+    radial-gradient(60% 50% at 50% 30%, rgba(192, 132, 252, 0.18), transparent 70%),
+    radial-gradient(50% 40% at 20% 80%, rgba(56, 189, 248, 0.14), transparent 70%),
+    radial-gradient(40% 40% at 85% 75%, rgba(244, 63, 94, 0.10), transparent 70%);
+}
+
+.explore-root .explore-card {
+  width: 100%; max-width: 520px; padding: 28px; text-align: center;
+  background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 20px;
+  box-shadow: var(--card-shadow);
+}
+
+.explore-root .explore-kicker {
+  font-family: var(--font-mono), monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.2em;
+  color: var(--accent-cyan);
+}
+
+.explore-root .explore-title {
+  margin: 0.5rem 0 0.75rem; font-family: var(--font-display), sans-serif; font-size: clamp(1.35rem, 6vw, 2.5rem);
+  font-weight: 800; line-height: 1.05; letter-spacing: -0.03em; overflow-wrap: break-word;
+}
+
+.explore-root .explore-lead { font-size: 15px; font-weight: 600; }
+
+.explore-root .explore-body { margin-top: 0.5rem; font-size: 14px; color: var(--text-muted); }
+
+.explore-root .explore-brand {
+  font-family: var(--font-display), sans-serif; font-weight: 800; letter-spacing: 0.25em;
+}
+
+.explore-root .explore-sub {
+  font-family: var(--font-mono), monospace; font-size: 9px; letter-spacing: 0.2em; color: var(--accent-cyan);
+}
+
+/* Octoflow's pill button (at least 40 px tall, so it is easy to tap) */
+.explore-root .explore-pill {
+  display: inline-flex; min-height: 40px; align-items: center; gap: 0.4rem; padding: 0 1rem;
+  font-family: var(--font-mono), monospace; font-size: 11px; font-weight: 700; color: var(--text-pure);
+  background: var(--pill-bg); border: 1px solid var(--card-border); border-radius: 999px; text-decoration: none;
+  transition: background-color 150ms, border-color 150ms;
+}
+.explore-root .explore-pill:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.15); }
+
+/* Phones: a little less padding, so the wide Syne headline fits on its lines */
+@media (max-width: 480px) {
+  .explore-root .explore-card { padding: 22px 18px; }
+}

@@ -40,8 +40,9 @@ export async function proxy(request) {
   return NextResponse.redirect(new URL(loginUrl(here), request.url));
 }
 
-// Pages only: not /api and /webhook (the Python API guards those itself), not the login page, and not the
-// files every page needs (scripts, styles, images, the icon).
+// Pages only: not /api and /webhook (the Python API guards those itself), not the login page, not the
+// public 3D story (/explore and everything under it), and not the files every page needs (scripts, styles,
+// images, the icon).
 export const config = {
-  matcher: ["/((?!api/|webhook/|login|_next/static|_next/image|favicon\\.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico|txt)$).*)"],
+  matcher: ["/((?!api/|webhook/|login|explore|_next/static|_next/image|favicon\\.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico|txt)$).*)"],
 };

@@ -11,10 +11,10 @@ export const metadata = { title: "Log in" };
 // The page: the login box in the middle (a grey box while it loads).
 export default function LoginPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+    <main id="main" className="flex min-h-screen items-center justify-center p-4">
       <Suspense fallback={<Skeleton className="h-80 w-full max-w-sm rounded-xl" />}>
         <LoginForm />
       </Suspense>
-    </div>
+    </main>
   );
 }

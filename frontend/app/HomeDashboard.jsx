@@ -1,8 +1,8 @@
 "use client";
 // Home: a greeting with today's date in India, tiles for Nifty 50, Bank Nifty, India VIX (GET /api/market/snapshot)
 // and running strategies / today's P&L (GET /api/live/status), the 12 modules as cards in their 4 groups, and the
-// last 3 pages you visited. A tile whose route fails is hidden, with a small note saying why.
-import { ArrowRight, Clock } from "lucide-react";
+// last 3 pages you visited, and a link to the 3D story (/explore). A tile whose route fails is hidden, with a small note saying why.
+import { ArrowRight, Clock, Orbit } from "lucide-react";
 import Link from "next/link";
 
 import EmptyState from "@/components/EmptyState";
@@ -11,6 +11,7 @@ import MetricCard from "@/components/MetricCard";
 import MetricGrid from "@/components/MetricGrid";
 import ModuleIcon from "@/components/ModuleIcon";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatInt, formatNumber, formatRelative, formatRs, pnlClass } from "@/lib/format";
 import { GROUPS, WEB_STATUS, pageFor } from "@/lib/modules";
@@ -155,7 +156,12 @@ function ContinueList() {
 export default function HomeDashboard() {
   return (
     <div className="space-y-8">
-      <Greeting />
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <Greeting />
+        <Button asChild variant="outline">
+          <Link href="/explore"><Orbit aria-hidden="true" /> Explore the 3D tour</Link>
+        </Button>
+      </div>
       <Tiles />
       <ContinueList />
       <ModuleCards />
