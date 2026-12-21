@@ -32,9 +32,15 @@ body:has(.explore-root) { background: #020617; }
 
 .explore-root :focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 3px; }
 
-/* The first screen (until the 3D scene and the chapters arrive) */
+/* The 3D canvas: fixed, full screen, behind everything */
+.explore-root .explore-canvas {
+  position: fixed; inset: 0; z-index: 0; display: block; width: 100vw; height: 100vh; pointer-events: none;
+}
+
+/* The first screen (until the chapters arrive). The gradient is what you see before the 3D scene draws, or
+   without WebGL; the canvas covers it. */
 .explore-root .explore-intro {
-  display: grid; grid-template-columns: minmax(0, 1fr); min-height: 100vh; place-items: center; padding: 1.5rem;
+  position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); min-height: 100vh; place-items: center; padding: 1.5rem;
   background:
     radial-gradient(60% 50% at 50% 30%, rgba(192, 132, 252, 0.18), transparent 70%),
     radial-gradient(50% 40% at 20% 80%, rgba(56, 189, 248, 0.14), transparent 70%),
