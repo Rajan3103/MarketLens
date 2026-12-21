@@ -43,7 +43,7 @@ import pandas as pd
 
 from marketlens import config
 from marketlens.broker.base import OrderResult, check_order
-from marketlens.broker.candles import IST, MARKET_CLOSE, MARKET_OPEN
+from marketlens.broker.candles import IST
 from marketlens.broker.paper import segment_for
 from marketlens.fmt import indian
 from marketlens.logger import get_logger, record_error
@@ -86,17 +86,22 @@ class SignalResult:
 
 # ====================================================================== risk rules (pure, easy to test)
 
-# True between 09:15 and 15:30 IST, Monday to Friday (exchange holidays are not known here).
-def market_is_open(now: dt.datetime) -> bool:
-    now = now.astimezone(IST)
-    return now.weekday() < 5 and MARKET_OPEN <= now.time() <= MARKET_CLOSE
+# True between 09:15 and 15:30 IST on a trading day: Monday to Friday, except the NSE holidays in
+# data/nse_holidays.csv. holidays: {date: name}; None = read that file.
+def market_is_open(now: dt.datetime, holidays: dict | None = None) -> bool:
+    from marketlens.market_clock import market_clock
+    return market_clock(now, holidays)["state"] == "open"
 
 
-# Rule: the market must be open.
-def check_market_open(now: dt.datetime) -> str:
-    if market_is_open(now):
+# Rule: the market must be open (not a weekend, not an NSE holiday, 09:15-15:30).
+def check_market_open(now: dt.datetime, holidays: dict | None = None) -> str:
+    from marketlens.market_clock import market_clock
+    clock = market_clock(now, holidays)
+    if clock["state"] == "open":
         return ""
-    return f"Market closed ({now.astimezone(IST):%a %d-%b %H:%M}): orders only 09:15-15:30, Monday to Friday"
+    why = f" ({clock['reason']})" if clock["state"] == "holiday" else ""
+    return (f"Market closed{why} ({now.astimezone(IST):%a %d-%b %H:%M}): orders only 09:15-15:30, Monday to Friday, "
+            "not on NSE holidays")
 
 
 # Rule: live orders need today's Dhan login (a token that lasts until 15:30).

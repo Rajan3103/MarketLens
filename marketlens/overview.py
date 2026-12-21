@@ -18,7 +18,7 @@ import plotly.graph_objects as go
 import yfinance as yf
 from plotly.subplots import make_subplots
 
-from marketlens.broker.candles import IST, MARKET_CLOSE, MARKET_OPEN
+from marketlens.broker.candles import IST
 from marketlens.broker.dhan_data import DhanDataClient
 from marketlens.broker.dhan_instruments import INDICES, Security, find_stock, load_master
 from marketlens.data import add_moving_averages
@@ -55,10 +55,10 @@ class Snapshot:
 
 # ---------------- market hours ----------------
 
-# True between 09:15 and 15:30 IST on Monday to Friday (exchange holidays are not known here).
-def market_is_open(now: dt.datetime | None = None) -> bool:
-    now = (now or dt.datetime.now(IST)).astimezone(IST)
-    return now.weekday() < 5 and MARKET_OPEN <= now.time() <= MARKET_CLOSE
+# True between 09:15 and 15:30 IST on a trading day (Monday to Friday, not an NSE holiday in data/nse_holidays.csv).
+def market_is_open(now: dt.datetime | None = None, holidays: dict | None = None) -> bool:
+    from marketlens.market_clock import market_clock
+    return market_clock(now, holidays)["state"] == "open"
 
 
 # A short sentence about the market for the top of the page.

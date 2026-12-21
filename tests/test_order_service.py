@@ -34,6 +34,17 @@ def test_market_open_rule():
     assert "Market closed" in os_.check_market_open(SATURDAY)
 
 
+# NSE holidays from data/nse_holidays.csv: no orders, and the reason says which holiday.
+def test_market_open_rule_on_nse_holidays():
+    diwali = dt.datetime(2026, 11, 10, 10, 0, tzinfo=IST)          # a Tuesday, in data/nse_holidays.csv
+    problem = os_.check_market_open(diwali)
+    assert "NSE holiday: Diwali-Balipratipada" in problem and not os_.market_is_open(diwali)
+    # with a list given in place of the file
+    holidays = {MONDAY_10AM.date(): "Test holiday"}
+    assert "NSE holiday: Test holiday" in os_.check_market_open(MONDAY_10AM, holidays)
+    assert os_.check_market_open(diwali, holidays) == "" and os_.market_is_open(diwali, holidays)
+
+
 # F&O quantities must be whole lots; shares (lot 1) never fail; an unknown lot size blocks.
 def test_lot_size_rule():
     assert os_.check_lot(Leg(CE, "BUY", 130), 65) == ""

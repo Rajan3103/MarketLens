@@ -839,7 +839,7 @@ With the virtual environment turned on, run this from the MarketLens folder:
 python -m pytest -rs
 ```
 
-Today: **1304 passed, 28 skipped** (the skipped ones are option-pricing cases at the price
+Today: **1306 passed, 28 skipped** (the skipped ones are option-pricing cases at the price
 limit, where implied volatility cannot be measured). Add `-v` to see each test by name.
 
 - Database tests use **`TEST_DATABASE_URL`**, a separate database that the tests empty and
@@ -965,7 +965,6 @@ default, DEMO data without keys, tests for every calculation).
 - Turning the current signal into paper rebalancing orders (and a monthly reminder).
 
 ### 10. Personal Analytics & Strategy Library (remaining)
-- Saving holdings snapshots from the scheduler as well (today: when the page is opened).
 - Live fills in the journal: live orders are saved today (mode `live`), but their fills are not yet
   read back from Dhan's trade book.
 
@@ -1002,7 +1001,8 @@ default, DEMO data without keys, tests for every calculation).
   ```
 - ✅ Done: the bot (`python -m marketlens.alerts.bot`, step 16) and page 12 (bot status, test message, which
   messages are on, price alerts with Check now, message history).
-- Next: starting the bot and the alert watcher with the scheduler.
+- ✅ Done: the scheduler checks the price alerts every minute in market hours (setup step 17).
+- Next: starting the bot with the scheduler (today: `python -m marketlens.alerts.bot` in its own terminal).
 
 ### Platform
 - **Server deployment** (Ubuntu 24.04 ARM64, static IP for Dhan orders) with the app and background
@@ -1021,10 +1021,10 @@ default, DEMO data without keys, tests for every calculation).
   prices miss part of its daily interest; the real yield moved between about 3% and 6% a year.
 - The DP charge (Rs 12.5 + GST per scrip sold from demat) is Dhan's published rate when this was
   written; check it on Dhan's pricing page. It also applies to paper delivery sells.
-- Holdings snapshots (page 10) are saved when the page is opened, so a day without a visit has no
-  point on the value chart. Day P&L is left blank when yesterday's close is not known.
-- The order service's market-open rule knows weekends but not exchange holidays (the broker rejects
-  those orders). Paper P&L for the loss limits uses the last saved prices of each position.
+- Holdings snapshots (page 10) are saved by the scheduler at 16:00 on weekdays and when the page is opened;
+  a day when neither ran has no point on the value chart. Day P&L is left blank when yesterday's close is not known.
+- The order service refuses orders on weekends and on the NSE holidays in `data/nse_holidays.csv`; after the
+  last date in that file only weekends are known, so add next year's list each December. Paper P&L for the loss limits uses the last saved prices of each position.
 - If one leg of a multi-leg order is rejected after another was sent, you get a warning; the sent leg
   is not undone automatically.
 - The daily Dhan login always needs you (2FA): MarketLens reminds you but never logs in by itself.

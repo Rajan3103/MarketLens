@@ -23,7 +23,7 @@
 [![PostgreSQL](https://img.shields.io/badge/🐘_Database-PostgreSQL_18-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Dhan](https://img.shields.io/badge/🏦_Broker-Dhan_API_v2-6C3FC5?style=for-the-badge)](https://dhanhq.co/docs/v2/)
 [![Telegram](https://img.shields.io/badge/🔔_Alerts-Telegram_Bot-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://core.telegram.org/bots)
-[![Tests](https://img.shields.io/badge/🧪_Tests-1304_passed-2EA44F?style=for-the-badge&logo=pytest&logoColor=white)](#-test_suite--quality-gates)
+[![Tests](https://img.shields.io/badge/🧪_Tests-1306_passed-2EA44F?style=for-the-badge&logo=pytest&logoColor=white)](#-test_suite--quality-gates)
 [![Mode](https://img.shields.io/badge/🛡_Mode-PAPER_by_default-1565C0?style=for-the-badge)](#-safety_protocols--risk-controls)
 
 </div>
@@ -40,7 +40,7 @@ $ python -m marketlens.scheduler --list && python -m pytest -q
 [BROKER]      Dhan API v2        → live orders behind risk checks  (PAPER unless TRADING_MODE=live)
 [MARKET_DATA] Dhan quotes / option chains · yfinance daily prices (DEMO data when keys are missing)
 [SERVICES]    API · live runner · scheduler (10 jobs) · Telegram bot · price-alert watcher
-[TESTS]       1304 passed · 28 skipped · network and real database never touched
+[TESTS]       1306 passed · 28 skipped · network and real database never touched
 [STATUS]      ✅ OPERATIONAL — historical analysis for learning, not a live trading recommendation
 ```
 
@@ -160,7 +160,7 @@ MarketLens/
 │   └── 📁 tests/                # browser tests (Playwright)
 ├── 📁 migrations/               # Alembic 0001 … 0016
 ├── 📁 scripts/                  # init_db, sync_prices, update_universe, download_options, test_report
-├── 📁 tests/                    # pytest suite (1332 tests)
+├── 📁 tests/                    # pytest suite (1334 tests)
 ├── 📁 data/                     # universe lists, nse_holidays.csv (downloads & backups git-ignored)
 ├── 📁 docs/GUIDE.md             # the full step-by-step guide
 ├── 📄 requirements.txt          # every package with a comment
@@ -340,7 +340,7 @@ POST   /webhook/chartink                    --> Chartink scan alert
 ### 🧪 `TEST_SUITE // QUALITY GATES`
 
 ```bash
-$ python -m pytest                       # 1304 passed, 28 skipped
+$ python -m pytest                       # 1306 passed, 28 skipped
 $ python -m pytest tests/test_momentum_portfolio.py -v
 $ python scripts/test_report.py          # results as CSV + XML in reports/tests/ (for the research paper)
 $ cd frontend

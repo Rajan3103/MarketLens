@@ -38,6 +38,13 @@ def test_market_hours_use_ist():
     assert market_status(dt.datetime(2026, 10, 31, 11, tzinfo=IST)) == "Market closed, showing last close."
 
 
+# An NSE holiday on a weekday is closed too (Christmas 2026 is a Friday).
+def test_market_closed_on_nse_holiday():
+    christmas = dt.datetime(2026, 12, 25, 11, 0, tzinfo=IST)
+    assert not market_is_open(christmas)
+    assert market_is_open(christmas, holidays={})
+
+
 # ---- maths ----
 
 # Change and % change from last price and previous close; rows without prices are dropped.
