@@ -64,7 +64,7 @@ body:has(.explore-root) { background: #020617; }
 }
 
 .explore-root .explore-title {
-  margin: 0.5rem 0 0.75rem; font-family: var(--font-display), sans-serif; font-size: clamp(1.35rem, 6vw, 2.5rem);
+  margin: 0.5rem 0 0.75rem; font-family: var(--font-display), sans-serif; font-size: clamp(1.5rem, 6.4vw, 2.5rem);
   font-weight: 800; line-height: 1.05; letter-spacing: -0.03em; overflow-wrap: break-word;
 }
 
@@ -89,7 +89,66 @@ body:has(.explore-root) { background: #020617; }
 }
 .explore-root .explore-pill:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.15); }
 
+/* The chapter card (chapters/ChapterCard.jsx). Octoflow's glass: blur only on wide screens, because blurring a
+   moving 3D scene is slow on phones. Long chapters scroll inside the card instead of running off the screen. */
+.explore-root .explore-chapter { max-height: calc(100vh - 3rem); overflow-y: auto; }
+@media (min-width: 1024px) {
+  .explore-root .explore-chapter { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .explore-root .explore-title { font-size: clamp(1.95rem, 2.6vw, 2.5rem); }
+  /* Chapters with a wide widget (charts) sit on the left, leaving the creature in view on the right */
+  .explore-root .explore-card--side { justify-self: start; margin-left: clamp(1rem, 6vw, 6rem); }
+}
+
+/* Fade out and slide up, then fade in from a little lower: 225 ms each way */
+.explore-root .explore-chapter-inner { transition: opacity 225ms ease, transform 225ms ease; }
+.explore-root .explore-chapter-inner.is-leaving { opacity: 0; transform: translateY(-12px); }
+.explore-root .explore-chapter-inner.is-entering { opacity: 0; transform: translateY(12px); transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .explore-root .explore-chapter-inner, .explore-root .explore-chapter-inner.is-leaving { transform: none; }
+}
+
+/* The stats row: a 2px line on the left in the stat's colour */
+.explore-root .explore-stats {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem 1.25rem; margin-top: 1.25rem;
+  text-align: left;
+}
+.explore-root .explore-stat {
+  display: flex; flex-direction: column; gap: 0.2rem; padding-left: 0.6rem;
+  border-left: 2px solid var(--stat-colour);
+}
+.explore-root .explore-stat-value {
+  font-family: var(--font-display), sans-serif; font-size: 22px; font-weight: 800; line-height: 1.1;
+  color: var(--stat-colour);
+}
+.explore-root .explore-stat-label {
+  font-family: var(--font-mono), monospace; font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.explore-root .explore-period, .explore-root .explore-note {
+  margin-top: 0.75rem; font-family: var(--font-mono), monospace; font-size: 12px; color: var(--text-muted);
+}
+.explore-root .explore-hint {
+  margin-top: 1.25rem; font-family: var(--font-mono), monospace; font-size: 10px; letter-spacing: 0.15em;
+  color: var(--accent-cyan);
+}
+.explore-root .explore-widget { margin-top: 1.25rem; text-align: left; }
+
+/* Chapter 18's nine guard rules */
+.explore-root .explore-rules {
+  margin: 1rem 0 0; padding-left: 1.4rem; list-style: decimal; text-align: left; font-size: 13px;
+  color: var(--text-muted);
+}
+.explore-root .explore-rules li { margin-top: 0.3rem; }
+.explore-root .explore-rules li::marker { font-family: var(--font-mono), monospace; color: var(--accent-gold); }
+
+/* Until the top bar arrives: a small link back to the dashboard in the top-left corner */
+.explore-root .explore-corner { position: fixed; top: 1rem; left: 1rem; z-index: 2; }
+
 /* Phones: a little less padding, so the wide Syne headline fits on its lines */
 @media (max-width: 480px) {
   .explore-root .explore-card { padding: 22px 18px; }
+  .explore-root .explore-stat-label { font-size: 10px; }
+  .explore-root .explore-view { padding-top: 4rem; }
+  .explore-root .explore-chapter { max-height: calc(100vh - 5.5rem); }
 }
