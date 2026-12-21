@@ -3,7 +3,7 @@
 //   - numbers that MarketLens calculates (payoffs, backtests, the claim check) are NOT typed here: a stat with
 //     `data: "claim.with_costs_pct"` is filled from explore/data.json, made by scripts/build_explore_data.py
 //   - an example that is not a fact says "sample" or "illustrative"
-// camera and target ([x, y, z]) are filled in when the 3D scene is built (Prompt 4); null until then.
+// camera and target ([x, y, z]) say where the 3D camera stands and what it looks at for each chapter (see VIEWS).
 
 // The name in the top bar.
 export const brand = { name: "MARKETLENS", sub: "MARKET CONNECTOME" };
@@ -62,6 +62,33 @@ export const hud = {
   scrollHint: "SCROLL DOWN ↓ • USE ARROW KEYS • OR CLICK 'AUTO-TOUR'",
 };
 
+// Where the camera stands ([x, y, z]) and what it looks at, chapter by chapter. 1: the whole creature from far away;
+// 2-4: close to the core; 5-16: just outside each module's tentacle tip (the same numbers as tipView() in
+// explore/scene/layout.js, checked by explore/scene.test.mjs); 17-19: wide shots; 20: pulled far back.
+const ORIGIN = [0, 0, 0];
+const VIEWS = {
+  1: { camera: [0, 30, 190], target: ORIGIN },
+  2: { camera: [0, 6, 56], target: ORIGIN },
+  3: { camera: [40, 14, 38], target: ORIGIN },
+  4: { camera: [-42, -8, 40], target: ORIGIN },
+  5: { camera: [80.3, -25.5, -6.8], target: [58.8, -23.1, 3.9] },
+  6: { camera: [68.1, 8.2, 40.5], target: [43.5, 1.9, 36.2] },
+  7: { camera: [39.1, 40.2, 60.2], target: [20, 25.3, 47.3] },
+  8: { camera: [0.4, -23.6, 80.7], target: [-8.3, -21.2, 58.4] },
+  9: { camera: [-41.5, 10.9, 67], target: [-36.9, 5.1, 42.4] },
+  10: { camera: [-67.5, 37.3, 42], target: [-53.9, 23.4, 23] },
+  11: { camera: [-76.2, -17, -2.8], target: [-53.6, -15.1, -11.1] },
+  12: { camera: [-73.2, 15.6, -43.4], target: [-48.6, 8.5, -38.9] },
+  13: { camera: [-38.9, 42.1, -66.7], target: [-20.3, 27.2, -53.1] },
+  14: { camera: [-1.3, -16.7, -83.3], target: [7.9, -15.8, -60.8] },
+  15: { camera: [34, 4.9, -70.7], target: [31, -1.3, -45.9] },
+  16: { camera: [66.5, 41.7, -41], target: [52.7, 27.3, -22.3] },
+  17: { camera: [120, 40, 120], target: ORIGIN },
+  18: { camera: [-140, 60, 80], target: ORIGIN },
+  19: { camera: [0, 110, 150], target: ORIGIN },
+  20: { camera: [0, 60, 260], target: ORIGIN },
+};
+
 // One stat in a chapter's row: value, label and colour (an accent name).
 function stat(value, label, color = "cyan") {
   return { value, label, color };
@@ -83,8 +110,7 @@ function moduleChapter(n, { name, nickname, lead, body, tiles, group, interactiv
     stats: tiles.map(([value, label]) => stat(value, label, color)),
     accent: color,
     interactive,
-    camera: null,
-    target: null,
+    ...VIEWS[id],
   };
 }
 
@@ -99,8 +125,7 @@ function storyChapter(id, kicker, title, lead, body, stats, accent, extra = {}) 
     stats,
     accent,
     interactive: null,
-    camera: null,
-    target: null,
+    ...VIEWS[id],
     ...extra,
   };
 }
