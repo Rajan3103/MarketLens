@@ -1,7 +1,10 @@
 "use client";
 // The full-screen 3D canvas behind the story. three.js is loaded with import() here, so only /explore downloads it.
-// Leaving the page stops the drawing and frees everything on the graphics card. Screen readers skip the canvas.
+// The camera follows the chapter store (scroll and arrow keys). Leaving the page stops the drawing and frees
+// everything on the graphics card. Screen readers skip the canvas.
 import { useEffect, useRef } from "react";
+
+import { chapterStore } from "./chapterStore";
 
 export default function ExploreCanvas() {
   const canvas = useRef(null);
@@ -15,7 +18,7 @@ export default function ExploreCanvas() {
     import("./scene").then(({ createScene }) => {
       if (closed || !canvas.current) return;          // the page closed while three.js was downloading
       try {
-        stage = createScene(canvas.current);
+        stage = createScene(canvas.current, { store: chapterStore });
       } catch (err) {                                 // no WebGL: the page keeps its CSS background
         console.warn("3D scene not available:", err?.message || err);
         return;

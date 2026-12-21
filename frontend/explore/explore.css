@@ -22,7 +22,12 @@
 
   color-scheme: dark;
   min-height: 100vh;
-  background: var(--bg-deep);
+  /* What you see before the 3D scene draws, or without WebGL; the canvas covers it. */
+  background:
+    radial-gradient(60% 50% at 50% 30%, rgba(192, 132, 252, 0.18), transparent 70%) fixed,
+    radial-gradient(50% 40% at 20% 80%, rgba(56, 189, 248, 0.14), transparent 70%) fixed,
+    radial-gradient(40% 40% at 85% 75%, rgba(244, 63, 94, 0.10), transparent 70%) fixed,
+    var(--bg-deep);
   color: var(--text-pure);
   font-family: var(--font-body), system-ui, sans-serif;
 }
@@ -37,15 +42,15 @@ body:has(.explore-root) { background: #020617; }
   position: fixed; inset: 0; z-index: 0; display: block; width: 100vw; height: 100vh; pointer-events: none;
 }
 
-/* The first screen (until the chapters arrive). The gradient is what you see before the 3D scene draws, or
-   without WebGL; the canvas covers it. */
-.explore-root .explore-intro {
-  position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); min-height: 100vh; place-items: center; padding: 1.5rem;
-  background:
-    radial-gradient(60% 50% at 50% 30%, rgba(192, 132, 252, 0.18), transparent 70%),
-    radial-gradient(50% 40% at 20% 80%, rgba(56, 189, 248, 0.14), transparent 70%),
-    radial-gradient(40% 40% at 85% 75%, rgba(244, 63, 94, 0.10), transparent 70%);
+/* The story layer: fixed over the canvas, the card in the middle. Clicks pass through the empty parts. */
+.explore-root .explore-view {
+  position: fixed; inset: 0; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr);
+  place-items: center; padding: 1.5rem; pointer-events: none;
 }
+.explore-root .explore-view > * { pointer-events: auto; }
+
+/* The empty tall div that gives the page its scroll (its height is set by useChapters: 20 x 130vh) */
+.explore-root .explore-scroll { position: relative; z-index: 0; pointer-events: none; }
 
 .explore-root .explore-card {
   width: 100%; max-width: 520px; padding: 28px; text-align: center;
