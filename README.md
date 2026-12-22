@@ -157,9 +157,11 @@ MarketLens/
 │   ├── 📁 app/                  # Home, Settings & Status, modules 1–12, login (one folder per page)
 │   ├── 📁 components/           # the UI kit every page uses (see it at /ui-kit)
 │   ├── 📁 lib/                  # modules.js (the menu), API helpers, number formats
+│   ├── 📁 explore/              # the public 3D story at /explore (scene/, chapters/, hud/, content.js, data.json)
 │   └── 📁 tests/                # browser tests (Playwright)
 ├── 📁 migrations/               # Alembic 0001 … 0016
-├── 📁 scripts/                  # init_db, sync_prices, update_universe, download_options, test_report
+├── 📁 scripts/                  # init_db, sync_prices, update_universe, download_options, test_report,
+│                                 # build_explore_data (refreshes frontend/explore/data.json)
 ├── 📁 tests/                    # pytest suite (1340 tests)
 ├── 📁 data/                     # universe lists, nse_holidays.csv (downloads & backups git-ignored)
 ├── 📁 docs/GUIDE.md             # the full step-by-step guide
@@ -337,6 +339,26 @@ POST   /webhook/chartink                    --> Chartink scan alert
 
 ---
 
+### 🌌 `/explore: the 3D story`
+
+A public, scroll-driven 3D tour of MarketLens at **http://localhost:3000/explore**: a glowing "connectome" with one
+tentacle per module, 20 chapters, and small live widgets (strike inspector, payoff builder, momentum chart, claim
+check, kill switch simulation, a dashboard card). No login, no keys, and it never calls the API.
+
+```bash
+$ python scripts/build_explore_data.py   # refresh frontend/explore/data.json (payoffs, Greeks, backtests, claim check)
+$ cd frontend
+$ npm test                               # includes the explore/*.test.mjs checks
+$ npm run test:e2e                       # includes /explore on desktop and phone (smoke + keyboard + layout)
+# [OUTPUT]: every number on the page comes from data.json (made by Python) or content.js (README facts)
+```
+
+- It uses the **three** package (WebGL), loaded **only on /explore**: dashboard pages never download it.
+- Phones and weak devices get a lighter scene, reduced motion is respected, and without WebGL every chapter still works.
+- Search engines may index only /explore (`app/robots.js`); the dashboard stays private.
+
+---
+
 ### 🧪 `TEST_SUITE // QUALITY GATES`
 
 ```bash
@@ -344,10 +366,10 @@ $ python -m pytest                       # 1312 passed, 28 skipped
 $ python -m pytest tests/test_momentum_portfolio.py -v
 $ python scripts/test_report.py          # results as CSV + XML in reports/tests/ (for the research paper)
 $ cd frontend
-$ npm run lint && npm test && npm run build
+$ npm run lint && npm test && npm run build   # npm test: 94 checks (lib/ and explore/)
 $ npx playwright install chromium         # once: the browser for the next line
-$ npm run test:e2e                       # opens every page, desktop and phone width, without keys
-$ npm run screenshots                    # a picture of every page (made-up data) in frontend/tests/screenshots/
+$ npm run test:e2e                       # opens every page and /explore, desktop and phone width, without keys
+$ npm run screenshots                    # every page and 7 /explore chapters (made-up data) in frontend/tests/screenshots/
 # [OUTPUT]: tests never use the internet or the real database (TEST_DATABASE_URL only)
 ```
 

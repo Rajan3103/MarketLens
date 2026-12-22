@@ -1,5 +1,5 @@
-// Tests for sharing /explore: the words in content.js, app/robots.js, the share picture and the login matcher in
-// proxy.js. Run with: npm test
+// Tests for sharing /explore: the words in content.js, app/robots.js and the share picture (the login matcher is
+// in lib/proxy.test.mjs). Run with: npm test
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -32,12 +32,4 @@ test("the share picture uses the font in the repo and numbers from content.js", 
   assert.match(image, /facts\.modules/);
   assert.ok(readFileSync(new URL("./fonts/syne-latin-800-normal.woff", import.meta.url)).length > 10000);
   assert.match(read("./fonts/OFL.txt"), /SIL Open Font License/);
-});
-
-test("the login check (proxy.js) never runs for /explore, its picture or robots.txt, but does for the dashboard", () => {
-  const source = read("../proxy.js");
-  const pattern = JSON.parse(source.match(/matcher: \[("(?:[^"\\]|\\.)*")\]/)[1]);
-  const matches = (path) => new RegExp(`^${pattern}$`).test(path);
-  for (const path of ["/explore", "/explore/opengraph-image", "/robots.txt"]) assert.equal(matches(path), false, path);
-  for (const path of ["/", "/settings", "/option-chain"]) assert.equal(matches(path), true, path);
 });

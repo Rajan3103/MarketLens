@@ -1,8 +1,10 @@
 // Opens every page of the menu (lib/modules.js) and each of its tabs, on a desktop and on a 375 px wide phone
 // (the two projects in playwright.config.mjs), with the API in DEMO mode and no keys.
 // A page fails when it shows an ErrorBox or a "Coming soon" card, or when the browser console reports an error.
+// The public 3D story (/explore) is checked the same way at the end.
 import { expect, test } from "@playwright/test";
 
+import { chapters } from "../explore/content.js";
 import { MODULES, START_PAGES } from "../lib/modules.js";
 
 const PAGES = [...START_PAGES, ...MODULES];
@@ -44,3 +46,17 @@ for (const { title, href, tabs = [] } of PAGES) {
     expect(problems, "browser console errors").toEqual([]);
   });
 }
+
+// three.js reports it with console.error when a computer cannot draw 3D (no graphics card, WebGL turned off). The story
+// is made for that case (a CSS background, every card still works), so only these messages are allowed.
+const NO_3D = /^THREE\.WebGLRenderer: (A WebGL context could not be created|Error creating WebGL context)/;
+
+test("The 3D story (/explore)", async ({ page }) => {
+  const problems = watchConsole(page);
+  await page.goto("/explore");
+  await expect(page.locator(".explore-loader"), "the loading screen goes away").toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator("h1#chapter-title")).toHaveText(chapters[0].title);
+  await page.waitForLoadState("networkidle");
+  expect(await page.getByTestId("error-box").allInnerTexts(), "an ErrorBox is shown").toEqual([]);
+  expect(problems.filter((p) => !NO_3D.test(p)), "browser console errors").toEqual([]);
+});

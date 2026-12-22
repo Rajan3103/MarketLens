@@ -1,10 +1,12 @@
 // Second step of npm run screenshots: a picture of every page (and each of its tabs) in tests/screenshots/, named like
 // options-backtester.desktop-dark.png or etf-momentum-sweep.phone-light.png. The prices and results in them are made up
-// (the DEMO DATA badge says so). The folder is not in Git.
+// (the DEMO DATA badge says so). The folder is not in Git. The 3D story (/explore) is dark only: a few of its chapters
+// are taken in the dark runs, named like explore-08.desktop-dark.png.
 import { readFileSync } from "node:fs";
 
 import { expect, test } from "@playwright/test";
 
+import { chapters } from "../explore/content.js";
 import { MODULES, START_PAGES } from "../lib/modules.js";
 
 // Bars that float over the page (top bar, Run button) would cover part of a picture of the whole page: keep them in place.
@@ -45,3 +47,19 @@ for (const { title, href, tabs = [] } of [...START_PAGES, ...MODULES]) {
     }
   });
 }
+
+// The chapters of the 3D story with something to show: the start, the strike inspector, the payoff, the momentum chart,
+// the claim check, the kill switch and the dashboard card.
+const STORY_SHOTS = [1, 6, 8, 12, 13, 17, 20];
+
+test("The 3D story", async ({ page }, info) => {
+  test.skip(info.project.metadata.theme !== "dark", "the story is dark only");
+  await page.goto("/explore");
+  await expect(page.locator(".explore-loader")).toHaveCount(0, { timeout: 30_000 });
+  for (const id of STORY_SHOTS) {
+    await page.evaluate((n) => window.scrollTo(0, 1.3 * window.innerHeight * n), id - 1);
+    await expect(page.locator("h1#chapter-title")).toHaveText(chapters[id - 1].title);
+    await page.waitForTimeout(2500);                    // the camera arrives and the widget finishes its animation
+    await page.screenshot({ path: `tests/screenshots/explore-${String(id).padStart(2, "0")}.${info.project.name}.png` });
+  }
+});

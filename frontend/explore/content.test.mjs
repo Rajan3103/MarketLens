@@ -18,6 +18,7 @@ test("the fixed texts are exactly the dashboard's", () => {
 test("20 chapters, numbered 1 to 20, each complete", () => {
   assert.equal(chapters.length, 20);
   assert.deepEqual(chapters.map((c) => c.id), Array.from({ length: 20 }, (_, i) => i + 1));
+  assert.equal(new Set(chapters.map((c) => c.id)).size, 20, "chapter ids are unique");
   for (const c of chapters) {
     assert.match(c.kicker, new RegExp(`^${String(c.id).padStart(2, "0")} // [A-Z0-9 ]+$`), c.kicker);
     for (const field of ["title", "lead", "body"]) assert.ok(c[field]?.length > 3, `${c.id} ${field}`);

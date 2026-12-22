@@ -746,6 +746,7 @@ Start the two terminals of step 8. The top bar shows **PAPER** (blue) or **LIVE*
 | --- | --- |
 | `npm run dev` | the web app for development, http://localhost:3000 |
 | `npm run lint` | checks the code for mistakes (ESLint) |
+| `npm test` | quick checks of small functions in `lib/` and `explore/` (no browser) |
 | `npm run build`, then `npm run start` | a production build (checks every page can be built) and running it, faster than `dev` |
 | `npm run test:e2e` | opens every page in a test browser (see *Running tests*) |
 | `npm run screenshots` | saves a picture of every page in `frontend/tests/screenshots/` (see *Running tests*) |
@@ -792,6 +793,32 @@ Design rules every page follows:
   opens the search everywhere.
 
 ---
+
+### 5. /explore: the 3D story
+
+`/explore` (http://localhost:3000/explore) is a public, scroll-driven 3D tour of MarketLens: a glowing "connectome"
+with one tentacle per module and 20 chapters you scroll (or step with the arrow keys) through. Some chapters have a
+small widget: the strike inspector (module 2), the payoff builder (module 4), the momentum chart (module 8), the claim
+check (module 9), the kill switch simulation (chapter 17) and a dashboard card at the end (chapter 20).
+
+- It needs **no login and no keys**, and it **never calls the API**. Its words and README numbers are in
+  `frontend/explore/content.js`; every number MarketLens works out (payoffs, Greeks, backtests, the claim check) is in
+  `frontend/explore/data.json`, made by Python.
+- It uses the **three** package (3D drawing with WebGL) **only on this page**: three.js is loaded with `import()` when
+  /explore opens, so the dashboard pages never download it.
+- Phones and weak computers get a lighter scene, "reduce motion" in the system settings is respected, and on a
+  computer that cannot draw 3D every chapter and widget still works on a plain background.
+- Search engines may only read /explore (`frontend/app/robots.js`); the dashboard stays private. Set `SITE_URL` in
+  `frontend/.env.local` when the site is public, so shared links show the right address and picture.
+
+Refresh its numbers after new prices or code changes (from the MarketLens folder, virtual environment on):
+
+```bash
+python scripts/build_explore_data.py
+```
+
+Its checks run with the others: `npm test` (the `explore/*.test.mjs` files) and `npm run test:e2e` (/explore on a
+desktop and a phone: no errors, no sideways scroll, 40 px buttons, Tab, Escape and the arrow keys).
 
 ## Where the data comes from
 
@@ -853,7 +880,8 @@ limit, where implied volatility cannot be measured). Add `-v` to see each test b
 
 ```bash
 npm run lint                        # mistakes in the code (ESLint)
-npm test                            # small functions: number formats, the login redirect, the search
+npm test                            # 94 checks of small functions: number formats, the login redirect, the search,
+                                    # and /explore (chapter maths, payoff sums, texts, what the login check skips)
 npm run build                       # every page can be built
 npx playwright install chromium     # once: downloads the test browser (on Ubuntu add --with-deps)
 npm run test:e2e                    # opens every page in that browser
@@ -868,10 +896,13 @@ test database. When a test fails it runs once more with a recording (a *trace*) 
 output shows the command that opens it.
 
 It also runs `design.spec.js`: the keyboard works on every page, phone pages do not scroll sideways, buttons are big
-enough, and no page asks the API for the same thing again and again.
+enough, and no page asks the API for the same thing again and again. Both files also open the 3D story (/explore):
+it loads without errors, no chapter scrolls sideways at 375 px, Tab reaches the top bar, Escape closes its dialogs, and
+the right arrow goes to chapter 2.
 
 **Pictures of every page** (e.g. for a report): `npm run screenshots` takes about 3 minutes and saves every page and tab,
-dark and light, at desktop and phone width, in `frontend/tests/screenshots/` (not in Git). It **empties the test
+dark and light, at desktop and phone width, in `frontend/tests/screenshots/` (not in Git), plus 7 chapters of /explore
+(dark only). It **empties the test
 database** and fills it with made-up sample data, so the prices and results in the pictures are not real. Do not run it at
 the same time as pytest or `npm run test:e2e`.
 
@@ -929,10 +960,13 @@ MarketLens/
 │   ├── app/                # one folder per page: market-overview/ ... telegram-panel/, settings/, login/, ui-kit/
 │   ├── components/         # the UI kit (PageHeader, DataTable, ...); ui/ = small parts (button, card, ...)
 │   ├── lib/                # modules.js (menu), api.js, queries.js (useApi, useJob), format.js, ...
+│   ├── explore/            # the 3D story at /explore: scene/ (three.js), chapters/ (cards, widgets), hud/,
+│   │                       # content.js (words), data.json (numbers from scripts/build_explore_data.py)
 │   ├── tests/              # smoke.spec.js, design.spec.js (browser tests), screenshots.*.js
 │   └── package.json        # packages and commands (npm run dev, lint, build, test:e2e)
 ├── scripts/                # init_db.py, sync_prices.py, update_universe.py, download_options.py,
-│                           # test_report.py, demo_api.py (the API for the browser tests)
+│                           # test_report.py, demo_api.py (the API for the browser tests),
+│                           # build_explore_data.py (frontend/explore/data.json)
 ├── tests/                  # automatic tests (python -m pytest)
 ├── data/universe/          # nifty50.csv, nifty200.csv, etfs.csv
 ├── data/                   # local downloads, forward-test minutes, journal screenshots (not uploaded)

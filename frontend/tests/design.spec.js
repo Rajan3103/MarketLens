@@ -4,6 +4,7 @@
 // And no page asks the API the same thing again and again.
 import { expect, test } from "@playwright/test";
 
+import { chapters } from "../explore/content.js";
 import { MODULES, START_PAGES } from "../lib/modules.js";
 
 const PAGES = [...START_PAGES, ...MODULES];
@@ -118,4 +119,74 @@ test("a dangerous action asks first, and Escape cancels it", async ({ page }) =>
   await expect(page.getByRole("alertdialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
+});
+
+// ---------- The public 3D story (/explore) ----------
+
+// Open the story and wait until the loading screen has gone and chapter 1 is shown.
+async function openStory(page) {
+  await page.goto("/explore");
+  await expect(page.locator(".explore-loader")).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator("h1#chapter-title")).toHaveText(chapters[0].title);
+}
+
+test("explore: on the phone no chapter scrolls sideways and everything you tap is 40 px tall", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "only for the phone");
+  await openStory(page);
+  const problems = [];
+  for (let i = 0; i < chapters.length; i += 1) {
+    await page.evaluate((n) => window.scrollTo(0, 1.3 * window.innerHeight * n), i);
+    await expect(page.locator("h1#chapter-title")).toHaveText(chapters[i].title);
+    const found = await page.evaluate(() => {
+      const wide = document.documentElement.scrollWidth - window.innerWidth;
+      const small = [...document.querySelectorAll(".explore-root button, .explore-root a[href], .explore-root input, .explore-root select")]
+        .filter((e) => {
+          const box = (e.type === "checkbox" ? e.closest("label") : e).getBoundingClientRect();
+          return box.width > 1 && box.height > 1 && box.height < 39.5 && !e.closest("[aria-hidden=true], dialog:not([open])");
+        }).map((e) => `${e.tagName} ${(e.getAttribute("aria-label") || e.innerText || "").slice(0, 30)}`);
+      return { wide, small };
+    });
+    if (found.wide > 0) problems.push(`chapter ${i + 1} scrolls sideways by ${found.wide} px`);
+    for (const name of found.small) problems.push(`chapter ${i + 1}: ${name} is less than 40 px tall`);
+  }
+  expect(problems).toEqual([]);
+});
+
+test("explore: Tab, Escape and the arrow keys; no dashboard menu or top bar", async ({ page, isMobile }) => {
+  test.skip(isMobile, "a phone has no keyboard");
+  await openStory(page);
+  await expect(page.locator("aside[aria-label=Menu]"), "the dashboard menu").toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Change the theme" }), "the dashboard top bar").toHaveCount(0);
+
+  // Tab reaches the top bar and its Next button, and every stop shows a focus ring
+  const stops = [];
+  for (let i = 0; i < 15; i += 1) {
+    await page.keyboard.press("Tab");
+    const stop = await page.evaluate(() => {
+      const e = document.activeElement;
+      if (!e || e === document.body) return null;           // past the last control
+      const s = getComputedStyle(e);
+      return { name: (e.getAttribute("aria-label") || e.innerText || e.tagName).trim(), inTopBar: Boolean(e.closest(".explore-topbar")),
+        marked: s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0 };
+    });
+    if (!stop) break;
+    stops.push(stop);
+  }
+  expect(stops.some((s) => s.inTopBar), "Tab reaches the top bar").toBe(true);
+  expect(stops.map((s) => s.name), "Tab reaches Next").toContain("Next →");
+  expect(stops.filter((s) => !s.marked).map((s) => s.name), "focused, but nothing shows it").toEqual([]);
+
+  // Escape closes the Modules and the Code dialogs
+  for (const name of ["◈ Modules", "</> Code"]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await expect(page.locator("dialog[open]")).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+  }
+
+  // The right arrow goes to chapter 2, and the counter says so
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("h1#chapter-title")).toHaveText(chapters[1].title);
+  await expect(page.locator(".explore-counter .sr-only")).toHaveText("Chapter 2 of 20");
 });
