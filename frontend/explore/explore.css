@@ -364,6 +364,127 @@ body:has(.explore-root) { background: #020617; }
   .explore-root .explore-kill-chip, .explore-root .explore-kill-button { transition: none; }
 }
 
+/* Chapter 20: the wide dashboard card. The outer card is see-through; the panel inside is the glass. */
+.explore-root .explore-card.explore-card--full {
+  max-width: 1100px; padding: 0; text-align: left; background: none; border: 0; box-shadow: none;
+}
+@media (min-width: 1024px) {
+  .explore-root .explore-card.explore-card--full { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .explore-root .explore-finale-panel { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+}
+.explore-root .explore-finale-panel {
+  padding: 16px 22px; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 20px;
+  box-shadow: var(--card-shadow);
+}
+.explore-root .explore-finale-head { text-align: center; }
+.explore-root .explore-finale-head .explore-title { margin: 0.25rem 0 0.2rem; }
+.explore-root .explore-finale-badge {
+  display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--accent-emerald);
+  font-family: var(--font-mono), monospace; font-size: 10px; letter-spacing: 0.14em; color: var(--accent-emerald);
+}
+.explore-root .explore-finale-controls {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px;
+}
+.explore-root .explore-finale-modes, .explore-root .explore-finale-actions {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+}
+.explore-root .explore-finale-mode, .explore-root .explore-finale-btn {
+  min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--card-border);
+  background: var(--pill-bg); color: var(--text-muted); font-family: var(--font-mono), monospace; font-size: 12px;
+  font-weight: 700; cursor: pointer;
+}
+.explore-root .explore-finale-mode.is-paper[aria-pressed="true"] { color: var(--accent-emerald); border-color: var(--accent-emerald); }
+.explore-root .explore-finale-mode.is-live[aria-pressed="true"] { color: var(--accent-gold); border-color: var(--accent-gold); }
+.explore-root .explore-finale-sim {
+  font-family: var(--font-mono), monospace; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--text-muted);
+}
+.explore-root .explore-finale-btn.is-gold { color: var(--accent-gold); border-color: rgba(250, 204, 21, 0.5); }
+.explore-root .explore-finale-btn.is-violet { color: var(--accent-violet); border-color: rgba(192, 132, 252, 0.5); }
+.explore-root .explore-finale-btn.is-violet[aria-pressed="true"] { background: rgba(192, 132, 252, 0.15); }
+.explore-root .explore-finale-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.explore-root .explore-finale-live { margin: 6px 0 0; font-size: 12px; color: var(--accent-gold); }
+.explore-root .explore-highway {
+  display: flex; align-items: center; gap: 10px; margin-top: 8px; font-family: var(--font-mono), monospace;
+  font-size: 10px; letter-spacing: 0.1em; color: var(--text-muted); white-space: nowrap;
+}
+.explore-root .explore-highway-bar {
+  flex: 1; height: 3px; border-radius: 3px; background-size: 200% 100%;
+  background-image: linear-gradient(90deg, var(--accent-cyan), var(--accent-violet), var(--accent-emerald),
+    var(--accent-gold), var(--accent-cyan));
+  animation: explore-flow 4s linear infinite;
+}
+@keyframes explore-flow { to { background-position: -200% 0; } }
+.explore-root .explore-mods {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 8px 0 0; padding: 0;
+  list-style: none;
+}
+.explore-root .explore-mod {
+  padding: 6px 10px; border-radius: 10px; border: 1px solid var(--card-border); border-top: 2px solid var(--mod-colour);
+  background: var(--pill-bg);
+}
+.explore-root .explore-mod-head { display: flex; align-items: center; gap: 6px; }
+.explore-root .explore-mod-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--mod-colour); box-shadow: 0 0 6px var(--mod-colour);
+}
+.explore-root .explore-mod-number { font-family: var(--font-mono), monospace; font-size: 10px; color: var(--text-muted); }
+.explore-root .explore-mod-pill {
+  margin-left: auto; padding: 0 6px; border-radius: 999px; border: 1px solid rgba(52, 211, 153, 0.4);
+  font-family: var(--font-mono), monospace; font-size: 10px; color: var(--accent-emerald);
+}
+.explore-root .explore-mod-name { margin: 2px 0 0; font-size: 13px; font-weight: 600; line-height: 1.25; }
+.explore-root .explore-mod-nick { margin: 1px 0 0; font-size: 11px; color: var(--text-muted); }
+.explore-root .explore-mod-dots { display: flex; gap: 4px; margin-top: 4px; }
+.explore-root .explore-mod-dots span {
+  width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.12); transition: background 0.15s;
+}
+.explore-root .explore-mod-dots span.is-lit { background: var(--mod-colour); box-shadow: 0 0 6px var(--mod-colour); }
+.explore-root .explore-mod-metric { margin: 3px 0 0; font-size: 11px; color: var(--text-muted); }
+.explore-root .explore-mod-metric strong { color: var(--text-pure); font-family: var(--font-mono), monospace; }
+.explore-root .explore-mod-sample { color: var(--accent-gold); }
+.explore-root .explore-finale-bottom { display: grid; gap: 12px; margin-top: 10px; align-items: center; }
+.explore-root .explore-finale-stats { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; }
+.explore-root .explore-feed {
+  padding: 8px 10px; border-radius: 10px; border: 1px solid var(--card-border); background: rgba(0, 0, 0, 0.25);
+}
+.explore-root .explore-feed-title {
+  margin: 0; font-family: var(--font-mono), monospace; font-size: 10px; letter-spacing: 0.12em; color: var(--accent-cyan);
+}
+.explore-root .explore-feed-lines {
+  display: flex; flex-direction: column; justify-content: flex-end; height: 66px; overflow: hidden; margin: 4px 0 0;
+  padding: 0; list-style: none; font-family: var(--font-mono), monospace; font-size: 10.5px; line-height: 1.55;
+  color: var(--text-muted);
+}
+.explore-root .explore-feed-lines li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.explore-root .explore-feed-lines li:last-child { color: var(--text-pure); animation: explore-feed-in 0.4s ease; }
+@keyframes explore-feed-in { from { opacity: 0; transform: translateY(6px); } }
+.explore-root .explore-finale-open {
+  justify-self: center; padding: 12px 20px; border-radius: 999px; background: var(--accent-emerald);
+  color: var(--bg-deep); font-weight: 700; text-decoration: none; white-space: nowrap;
+}
+.explore-root .explore-finale-open:hover { filter: brightness(1.1); }
+.explore-root .explore-finale-notes {
+  margin: 8px 0 0; text-align: center; font-family: var(--font-mono), monospace; font-size: 11px; line-height: 1.6;
+  color: var(--text-muted);
+}
+@media (min-width: 768px) {
+  .explore-root .explore-mods { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .explore-root .explore-finale-bottom { grid-template-columns: auto minmax(0, 1fr) auto; }
+}
+@media (max-width: 480px) {
+  .explore-root .explore-highway { flex-wrap: wrap; white-space: normal; }
+  .explore-root .explore-highway-bar { order: 3; flex-basis: 100%; }
+  .explore-root .explore-finale-mode, .explore-root .explore-finale-btn { padding: 0 10px; font-size: 11px; }
+  .explore-root .explore-finale-panel { padding: 16px 14px; }
+}
+@media (max-width: 399px) {
+  .explore-root .explore-mods { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .explore-root .explore-highway-bar, .explore-root .explore-feed-lines li:last-child { animation: none; }
+  .explore-root .explore-mod-dots span { transition: none; }
+}
+
 /* Chapter 18's nine guard rules */
 .explore-root .explore-rules {
   margin: 1rem 0 0; padding-left: 1.4rem; list-style: decimal; text-align: left; font-size: 13px;

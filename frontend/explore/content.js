@@ -167,6 +167,53 @@ export const killSwitchWidget = {
   reset: "Reset",
 };
 
+// The words of chapter 20's wide dashboard card (chapters/FinaleWidget.jsx). The mode chips, the data highway rate,
+// the feed lines and metrics marked `sample` are illustrations, not live data; the other metrics are README facts.
+export const finaleWidget = {
+  paper: "◈ Paper Mode",
+  live: "○ Live Mode (needs confirm)",
+  simulation: "simulation",
+  liveNote: "Display only (simulation): real orders need TRADING_MODE=live and your Confirm.",
+  burst: "↯ Market Pulse Burst",
+  rotate: "⇄ Rotate View",
+  highway: "DATA HIGHWAY & ORDER FLOW",
+  rate: "256 ticks/s · sample",
+  active: "✓ Active",
+  sample: "sample",
+  feedTitle: "LIVE MARKET FEED · sample",
+  dashboard: "Open the dashboard →",
+  // One metric per module 01-12 (in order).
+  metrics: [
+    { value: "5", label: "Index cards" },
+    { value: "12", label: "Templates" },
+    { value: "ATM ± 10", label: "Strikes" },
+    { value: "Minute", label: "By minute" },
+    { value: "1x–30x", label: "Replay speed" },
+    { value: "3", label: "Paper trades today", sample: true },
+    { value: "8", label: "Indicators" },
+    { value: "Top-N", label: "Stocks" },
+    { value: "5", label: "ETFs in the ring" },
+    { value: "24", label: "Journal entries", sample: true },
+    { value: "2", label: "Waiting for Confirm", sample: true },
+    { value: "/status", label: "Commands" },
+  ],
+  // The feed shows these sample lines one after another, every 2 seconds, keeping the newest 8.
+  feed: [
+    "[Signal ──► Module 11] NIFTY 24500 CE BUY · waiting for Confirm",
+    "[Dhan ──► Module 01] NIFTY 50 quote refreshed",
+    "[Scheduler ──► Module 03] Option chain snapshot saved",
+    "[Module 07 ──► Module 11] EMA crossover on BANKNIFTY · waiting for Confirm",
+    "[Module 06] Paper order filled · Iron Condor #2",
+    "[Module 09] ETF ring re-ranked · top 2 unchanged",
+    "[Guard ──► Module 11] Daily loss check passed",
+    "[Module 11 ──► Module 12] Telegram: Confirm request sent",
+    "[yfinance ──► Module 08] Daily prices up to date",
+    "[Module 10] Trade journal entry added",
+  ],
+  feedMax: 8,
+  feedMs: 2000,
+};
+
 // One stat in a chapter's row: value, label and colour (an accent name).
 function stat(value, label, color = "cyan") {
   return { value, label, color };
@@ -182,6 +229,7 @@ function moduleChapter(n, { name, nickname, lead, body, tiles, group, interactiv
     title: `Module ${String(n).padStart(2, "0")}: ${nickname}`,
     name,
     module: n - 1,
+    nickname,
     group,
     lead,
     body,

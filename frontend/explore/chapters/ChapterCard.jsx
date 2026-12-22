@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { hud } from "../content";
 import data from "../data.json";
 import { periodText, statText } from "./cardText";
-import { OWN_STATS, WIDE_WIDGETS, WIDGETS } from "./widgets";
+import { FULL_WIDGETS, OWN_STATS, WIDE_WIDGETS, WIDGETS } from "./widgets";
 
 const HALF = 225;              // ms: the fade out, then the same for the fade in
 
@@ -26,6 +26,7 @@ function ChapterContent({ chapter }) {
   const Widget = WIDGETS[chapter.interactive];
   const period = periodText(chapter.period, data);
   const demo = chapter.interactive === "claim" && data.claim?.demo;
+  if (FULL_WIDGETS.has(chapter.interactive)) return <Widget chapter={chapter} />;
   return (
     <>
       <p className="explore-kicker" style={{ color: `var(--accent-${chapter.accent})` }}>{chapter.kicker}</p>
@@ -75,7 +76,8 @@ export default function ChapterCard({ chapter }) {
   }, [entering]);
 
   const phase = leaving ? " is-leaving" : entering ? " is-entering" : "";
-  const side = WIDE_WIDGETS.has(shown.interactive) ? " explore-card--side" : "";
+  const side = WIDE_WIDGETS.has(shown.interactive) ? " explore-card--side"
+    : FULL_WIDGETS.has(shown.interactive) ? " explore-card--full" : "";
   return (
     <article className={`explore-card explore-chapter${side}`} aria-labelledby="chapter-title">
       <p className="sr-only" aria-live="polite">{`Chapter ${chapter.id} of 20: ${chapter.title}`}</p>
