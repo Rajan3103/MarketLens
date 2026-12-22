@@ -14,6 +14,14 @@ export const links = { github: "https://github.com/Rajan3103/MarketLens", dashbo
 // The fixed note under every payoff, backtest, equity line or signal (the same sentence as the dashboard's).
 export const historicalNote = "Historical analysis for learning, not a live trading recommendation.";
 
+// The words for search engines and shared links (app/explore/layout.jsx and app/explore/opengraph-image.jsx).
+export const share = {
+  title: "MarketLens: The Market Connectome",
+  description: "A 3D tour of MarketLens, 12 modules for Indian markets (NSE / BSE): market data, option strategies, "
+    + "backtests, signals, momentum and the safety rails. Paper trading by default.",
+  imageAlt: "MarketLens: The Market Connectome. 12 modules, tested, paper trading by default.",
+};
+
 // The longer note at the end of the story.
 export const disclaimer = "Historical analysis for learning. Not investment advice. Past backtests do not guarantee "
   + "future returns.";
