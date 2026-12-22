@@ -60,6 +60,9 @@ def payoff_data(spot: float = SPOT) -> dict:
     lot = DEFAULT_LOT_SIZES["NIFTY"]
     atm = round(spot / STEP) * STEP
     grid = np.round(np.linspace(spot * (1 - GRID_PCT / 100), spot * (1 + GRID_PCT / 100), GRID_POINTS), 2)
+    # The payoff only bends at strikes, so the curves are also given at the 11 strikes: with them the page can read
+    # max profit, max loss and breakevens of any sum of legs exactly (straight lines between the points).
+    strikes = np.array([atm + k * STEP for k in range(-STRIKES_EACH_SIDE, STRIKES_EACH_SIDE + 1)], dtype=float)
     legs, chain_rows = {}, []
     for offset in range(-STRIKES_EACH_SIDE, STRIKES_EACH_SIDE + 1):
         strike = atm + offset * STEP
@@ -70,7 +73,7 @@ def payoff_data(spot: float = SPOT) -> dict:
                 leg = st.Leg(side, option_type, strike, EXPIRY, 1, premium, lot, IV * 100)
                 legs[leg_key(side, option_type, offset)] = {
                     "side": side, "type": option_type, "offset": offset, "strike": strike, "premium": premium,
-                    "curve": _paise(st.payoff([leg], grid))}
+                    "curve": _paise(st.payoff([leg], grid)), "at_strikes": _paise(st.payoff([leg], strikes))}
     import pandas as pd
     chain = pd.DataFrame(chain_rows)
     templates = {}
@@ -81,14 +84,15 @@ def payoff_data(spot: float = SPOT) -> dict:
             "label": st.TEMPLATES[name],
             "legs": [leg_key(leg.side, leg.option_type, int(round((leg.strike - atm) / STEP))) for leg in built],
             "curve": _paise(st.payoff(built, grid)),
+            "at_strikes": _paise(st.payoff(built, strikes)),
             "max_profit": _maybe(st.max_profit(built, fine)),
             "max_loss": _maybe(st.max_loss(built, fine)),
             "breakevens": st.breakevens(fine, st.payoff(built, fine)),
             "net_premium": round(st.net_premium(built), 2),
         }
     return {"underlying": "NIFTY", "spot": spot, "atm": atm, "step": STEP, "lot_size": lot, "iv_pct": IV * 100,
-            "days_left": DAYS_LEFT, "grid": [float(p) for p in grid], "legs": legs, "templates": templates,
-            "note": PAYOFF_NOTE}
+            "days_left": DAYS_LEFT, "grid": [float(p) for p in grid], "strikes": [float(k) for k in strikes],
+            "legs": legs, "templates": templates, "note": PAYOFF_NOTE}
 
 
 # A money value rounded to paise, or None (unlimited).

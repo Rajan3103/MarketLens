@@ -96,7 +96,7 @@ body:has(.explore-root) { background: #020617; }
   .explore-root .explore-chapter { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
   .explore-root .explore-title { font-size: clamp(1.95rem, 2.6vw, 2.5rem); }
   /* Chapters with a wide widget (charts) sit on the left, leaving the creature in view on the right */
-  .explore-root .explore-card--side { justify-self: start; margin-left: clamp(1rem, 6vw, 6rem); }
+  .explore-root .explore-card--side { justify-self: start; max-width: 600px; margin-left: clamp(1rem, 6vw, 6rem); }
 }
 
 /* Fade out and slide up, then fade in from a little lower: 225 ms each way */
@@ -188,6 +188,49 @@ body:has(.explore-root) { background: #020617; }
   .explore-root .explore-chapter .explore-title { font-size: clamp(1.6rem, 2.2vw, 2rem); margin: 0.35rem 0 0.5rem; }
   .explore-root .explore-chapter .explore-stats { margin-top: 0.9rem; }
   .explore-root .explore-widget { margin-top: 0.9rem; }
+}
+
+/* Module 04: the payoff widget */
+.explore-root .explore-payoff .explore-tabs { margin-bottom: 8px; }
+.explore-root .explore-payoff-chart {
+  display: block; width: 100%; height: auto; border-radius: 12px; background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--card-border);
+}
+.explore-root .explore-chart-grid { stroke: rgba(255, 255, 255, 0.06); stroke-width: 1; }
+.explore-root .explore-chart-label { fill: var(--text-muted); font-family: var(--font-mono), monospace; font-size: 10px; }
+.explore-root .explore-chart-profit { fill: rgba(52, 211, 153, 0.28); }
+.explore-root .explore-chart-loss { fill: rgba(244, 63, 94, 0.28); }
+.explore-root .explore-chart-zero { stroke: rgba(255, 255, 255, 0.45); stroke-width: 1; }
+.explore-root .explore-chart-spot { stroke: var(--accent-cyan); stroke-width: 1; stroke-dasharray: 3 4; opacity: 0.7; }
+.explore-root .explore-chart-line { fill: none; stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; }
+.explore-root .explore-chart-even { fill: var(--accent-gold); }
+.explore-root .explore-legs {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 12px; margin: 8px 0 0;
+  padding: 0; list-style: none;
+}
+.explore-root .explore-leg {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-family: var(--font-mono), monospace;
+  font-size: 11px;
+}
+.explore-root .explore-leg-fixed.is-buy { color: var(--accent-emerald); }
+.explore-root .explore-leg-fixed.is-sell { color: var(--accent-rose); }
+.explore-root .explore-leg-premium { color: var(--text-pure); }
+.explore-root .explore-leg-premium span { color: var(--text-muted); }
+.explore-root .explore-leg select {
+  min-height: 36px; padding: 0 6px; border-radius: 8px; border: 1px solid var(--card-border);
+  background: rgba(3, 7, 18, 0.9); color: var(--text-pure); font-family: var(--font-mono), monospace; font-size: 11px;
+}
+.explore-root .explore-leg-remove {
+  min-width: 36px; min-height: 36px; border-radius: 999px; border: 1px solid var(--card-border); background: var(--pill-bg);
+  color: var(--text-muted); cursor: pointer;
+}
+.explore-root .explore-leg-remove:disabled { opacity: 0.4; cursor: default; }
+.explore-root .explore-payoff .explore-pill { margin-top: 8px; cursor: pointer; }
+.explore-root .explore-payoff-stats { justify-content: flex-start; gap: 0.6rem 1.1rem; margin-top: 10px; }
+.explore-root .explore-payoff-stats .explore-stat-value { font-size: 17px; }
+.explore-root .explore-payoff-stats .explore-stat-value--small { font-family: var(--font-mono), monospace; font-size: 13px; line-height: 1.6; }
+@media (max-width: 480px) {
+  .explore-root .explore-leg select, .explore-root .explore-leg-remove { min-height: 40px; }
 }
 
 /* Chapter 18's nine guard rules */

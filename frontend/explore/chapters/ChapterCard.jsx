@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { hud } from "../content";
 import data from "../data.json";
 import { periodText, statText } from "./cardText";
-import { WIDE_WIDGETS, WIDGETS } from "./widgets";
+import { OWN_STATS, WIDE_WIDGETS, WIDGETS } from "./widgets";
 
 const HALF = 225;              // ms: the fade out, then the same for the fade in
 
@@ -38,7 +38,7 @@ function ChapterContent({ chapter }) {
         </ol>
       )}
       {Widget && <div className="explore-widget"><Widget chapter={chapter} /></div>}
-      {chapter.stats.length > 0 && (
+      {chapter.stats.length > 0 && !OWN_STATS.has(chapter.interactive) && (
         <div className="explore-stats">
           {chapter.stats.map((stat) => <Stat key={stat.label} stat={stat} />)}
         </div>

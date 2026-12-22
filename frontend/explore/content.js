@@ -102,6 +102,27 @@ export const strikeWidget = {
   sent: (strike) => `Tick sent from strike ${strike} to the core.`,
 };
 
+// The words of the Module 04 payoff widget (chapters/PayoffWidget.jsx). Every curve and number comes from
+// explore/data.json (worked out in Python); the page only adds leg curves for Custom.
+export const payoffWidget = {
+  tabs: [
+    { id: "short_straddle", label: "Straddle" },
+    { id: "short_strangle", label: "Strangle" },
+    { id: "iron_condor", label: "Iron Condor" },
+    { id: "custom", label: "Custom" },
+  ],
+  chart: "Payoff at expiry",
+  spot: "spot",
+  legs: "Legs",
+  premium: "premium (sample)",
+  addLeg: "+ Add leg",
+  removeLeg: "Remove",
+  maxLegs: 4,
+  stats: { maxProfit: "Max profit", maxLoss: "Max loss", breakevens: "Breakevens" },
+  none: "None",
+  unlimited: "Unlimited",
+};
+
 // One stat in a chapter's row: value, label and colour (an accent name).
 function stat(value, label, color = "cyan") {
   return { value, label, color };

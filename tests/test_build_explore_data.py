@@ -39,8 +39,10 @@ def test_payoff_shape(payoff):
     assert payoff["atm"] == 24_500 and payoff["lot_size"] == 65 and payoff["note"] == ed.PAYOFF_NOTE
     assert len(payoff["legs"]) == 2 * 2 * (2 * ed.STRIKES_EACH_SIDE + 1)
     assert set(payoff["templates"]) == set(ed.TEMPLATES)
+    assert payoff["strikes"] == [24_500.0 + 50 * k for k in range(-5, 6)]
     for leg in payoff["legs"].values():
         assert len(leg["curve"]) == ed.GRID_POINTS and leg["premium"] > 0
+        assert len(leg["at_strikes"]) == len(payoff["strikes"])
         assert round(leg["premium"] / 0.05, 6).is_integer()
 
 
@@ -49,6 +51,8 @@ def test_each_template_is_the_sum_of_its_legs(payoff):
     for name, template in payoff["templates"].items():
         summed = [sum(payoff["legs"][key]["curve"][i] for key in template["legs"]) for i in range(ed.GRID_POINTS)]
         assert summed == pytest.approx(template["curve"], abs=1e-6), name
+        at_strikes = [sum(payoff["legs"][key]["at_strikes"][i] for key in template["legs"]) for i in range(11)]
+        assert at_strikes == pytest.approx(template["at_strikes"], abs=1e-6), name
 
 
 def test_max_profit_loss_and_breakevens(payoff):
