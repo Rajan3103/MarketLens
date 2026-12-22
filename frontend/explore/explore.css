@@ -693,6 +693,18 @@ html[data-explore-orbit="on"] .explore-root .explore-view > * { pointer-events: 
   .explore-root .explore-chapter { max-height: calc(100vh - 9.5rem); }
 }
 
+/* ---------- Phones and weak devices (explore/scene/quality.js) ---------- */
+/* Lite mode (phones, or 4 CPU cores or fewer): no glass blur, which is costly to draw over a moving scene */
+html[data-explore-lite="on"] .explore-root .explore-chapter,
+html[data-explore-lite="on"] .explore-root .explore-finale-panel,
+html[data-explore-lite="on"] .explore-root .explore-dialog::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* Phones: the chapter card is a bottom sheet (at most 55% of the screen) above the bottom HUD, with the scene
+   visible above it */
+@media (max-width: 767px) {
+  .explore-root .explore-view { place-items: end center; padding: 0 0.5rem 4.25rem; }
+  .explore-root .explore-chapter { max-height: 55vh; max-height: 55dvh; border-radius: 20px 20px 14px 14px; }
+}
+
 /* ---------- Project PDF: print every chapter card on white, without the 3D scene and the HUD ---------- */
 @media print {
   body:has(.explore-root), .explore-root { background: #fff !important; color: #000; }

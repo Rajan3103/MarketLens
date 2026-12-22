@@ -35,7 +35,9 @@ const FRAGMENT = /* glsl */ `
 
 export default class Starfield {
   // Place `count` points in a big hollow ball around the scene (radius `inner` to `outer`).
-  constructor({ count = 4000, inner = 260, outer = 760, seed = 11 } = {}) {
+  // `still` (reduced motion): the field does not turn (the points still twinkle).
+  constructor({ count = 4000, inner = 260, outer = 760, seed = 11, still = false } = {}) {
+    this.still = still;
     const random = seededRandom(seed);
     const positions = new Float32Array(count * 3);
     const colours = new Float32Array(count * 3);
@@ -75,7 +77,7 @@ export default class Starfield {
   // Twinkle and turn very slowly.
   update(seconds) {
     this.material.uniforms.uTime.value = seconds;
-    this.object.rotation.y = seconds * 0.006;
+    if (!this.still) this.object.rotation.y = seconds * 0.006;
   }
 
   // Free the points and their shader.

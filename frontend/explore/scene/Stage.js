@@ -14,9 +14,12 @@ const MAX_PIXEL_RATIO = 2;
 
 export default class Stage {
   // Make the renderer on `canvas`, the scene, the camera and the bloom passes (nothing is drawn until start()).
-  constructor(canvas, { maxPixelRatio = MAX_PIXEL_RATIO } = {}) {
+  // `maxPixelRatio` caps the sharpness on high-density screens; `bloomScale` 0.5 works the glow out at half
+  // resolution (phones and weak devices).
+  constructor(canvas, { maxPixelRatio = MAX_PIXEL_RATIO, bloomScale = 1 } = {}) {
     this.canvas = canvas;
     this.maxPixelRatio = maxPixelRatio;
+    this.bloomScale = bloomScale;
     this.things = [];
     this.timer = new THREE.Timer();
 
@@ -59,6 +62,9 @@ export default class Stage {
     this.renderer.setSize(width, height, false);
     this.composer.setPixelRatio(ratio);
     this.composer.setSize(width, height);
+    if (this.bloomScale !== 1) {
+      this.bloom.setSize(Math.round(width * ratio * this.bloomScale), Math.round(height * ratio * this.bloomScale));
+    }
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     for (const thing of this.things) thing.resize?.(width, height, ratio);

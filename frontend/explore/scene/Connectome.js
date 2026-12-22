@@ -17,7 +17,7 @@ import { TIP_POINTS, fitPoints, tipShape } from "./tipShapes.js";
 
 // The accent colours of explore.css, for the shaders.
 const HEX = { cyan: "#38bdf8", violet: "#c084fc", emerald: "#34d399", gold: "#facc15", rose: "#f43f5e" };
-const CORE_POINTS = 6000;
+const CORE_POINTS = 6000;              // halved on phones and weak devices (particleScale 0.5)
 const TENTACLE_POINTS = 600;
 const PULSE_POOL = 400;
 const PULSES_PER_SECOND = 28;
@@ -36,9 +36,10 @@ const COMMON = /* glsl */ `
   uniform float uDim[${TENTACLES}];
   uniform float uPhase[${TENTACLES}];
   uniform float uAlert;
+  uniform float uSway;                // 1 = swaying and wobbling, 0 = still (reduced motion)
   const vec3 ROSE = vec3(0.957, 0.247, 0.369);
   vec3 sway(float t, float phase) {
-    float amount = ${SWAY_AMPLITUDE.toFixed(2)} * pow(t, 1.3);
+    float amount = ${SWAY_AMPLITUDE.toFixed(2)} * pow(t, 1.3) * uSway;
     return vec3(amount * sin(uTime * 0.55 + phase + t * 2.6),
                 amount * 0.6 * sin(uTime * 0.42 + phase * 1.7 + t * 3.1),
                 amount * cos(uTime * 0.5 + phase * 0.9 + t * 2.2));
@@ -74,7 +75,7 @@ const CORE_VERTEX = /* glsl */ `
   varying float vAlpha;
   void main() {
     vec3 wobble = vec3(sin(uTime * 0.7 + aPhase * 3.1), sin(uTime * 0.9 + aPhase * 1.7), cos(uTime * 0.8 + aPhase * 2.3));
-    vec3 p = position * (1.0 + 0.05 * sin(uTime * 1.1 + aPhase)) + wobble * 0.25;
+    vec3 p = position * (1.0 + 0.05 * uSway * sin(uTime * 1.1 + aPhase)) + wobble * 0.25 * uSway;
     vec4 view = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * view;
     vColour = mix(aColour, ROSE, uAlert);
@@ -185,8 +186,13 @@ function geometryWith(attributes) {
 
 export default class Connectome extends THREE.EventDispatcher {
   // Build the core, tentacles, tips and pulses (`seed` picks the creature's shape; the default is the site's).
-  constructor({ seed = 7 } = {}) {
+  // `particleScale` 0.5 halves the core and tentacle points (phones, weak devices); `still` (reduced motion) stops
+  // the swaying, the core's turning and the automatic pulses (burst and firePulse still work).
+  constructor({ seed = 7, particleScale = 1, still = false } = {}) {
     super();
+    this.corePoints = Math.round(CORE_POINTS * particleScale);
+    this.tentaclePoints = Math.round(TENTACLE_POINTS * particleScale);
+    this.still = still;
     this.layout = tentacleLayout(seed);
     this.random = seededRandom(seed * 101);
     this.colours = moduleColours();
@@ -211,6 +217,7 @@ export default class Connectome extends THREE.EventDispatcher {
       uDim: { value: new Array(TENTACLES).fill(1) },
       uPhase: { value: this.layout.map((tentacle) => tentacle.phase) },
       uAlert: { value: 0 },
+      uSway: { value: still ? 0 : 1 },
       uTip: { value: this.layout.map((tentacle) => new THREE.Vector3(...tentacle.tip)) },
       uRight: { value: tipBasis.map((basis) => basis.right) },
       uUp: { value: tipBasis.map((basis) => basis.up) },
@@ -229,17 +236,18 @@ export default class Connectome extends THREE.EventDispatcher {
   // About 6,000 points on a Fibonacci sphere with a little noise, cyan mixed with violet (and a few white specks).
   buildCore() {
     const random = this.random;
-    const positions = new Float32Array(CORE_POINTS * 3);
-    const colours = new Float32Array(CORE_POINTS * 3);
-    const sizes = new Float32Array(CORE_POINTS);
-    const phases = new Float32Array(CORE_POINTS);
+    const points = this.corePoints;
+    const positions = new Float32Array(points * 3);
+    const colours = new Float32Array(points * 3);
+    const sizes = new Float32Array(points);
+    const phases = new Float32Array(points);
     const cyan = new THREE.Color(HEX.cyan);
     const violet = new THREE.Color(HEX.violet);
     const white = new THREE.Color("#e0f2fe");
     const colour = new THREE.Color();
     const golden = Math.PI * (3 - Math.sqrt(5));
-    for (let i = 0; i < CORE_POINTS; i++) {
-      const y = 1 - (2 * (i + 0.5)) / CORE_POINTS;
+    for (let i = 0; i < points; i++) {
+      const y = 1 - (2 * (i + 0.5)) / points;
       const ring = Math.sqrt(1 - y * y);
       const angle = i * golden;
       const radius = CORE_RADIUS * (0.75 + 0.25 * Math.cbrt(random()));
@@ -259,7 +267,8 @@ export default class Connectome extends THREE.EventDispatcher {
   // Also keeps LOOKUP points per curve so pulses can be placed without asking the curve every frame.
   buildTentacles() {
     const random = this.random;
-    const count = TENTACLES * TENTACLE_POINTS;
+    const perTentacle = this.tentaclePoints;
+    const count = TENTACLES * perTentacle;
     const positions = new Float32Array(count * 3);
     const colours = new Float32Array(count * 3);
     const sizes = new Float32Array(count);
@@ -273,9 +282,9 @@ export default class Connectome extends THREE.EventDispatcher {
         curve.getPoint(s / (LOOKUP - 1), point);
         this.lookup.set([point.x, point.y, point.z], (k * LOOKUP + s) * 3);
       }
-      for (let j = 0; j < TENTACLE_POINTS; j++) {
-        const i = k * TENTACLE_POINTS + j;
-        const t = Math.min(1, Math.max(0, (j + random()) / TENTACLE_POINTS));
+      for (let j = 0; j < perTentacle; j++) {
+        const i = k * perTentacle + j;
+        const t = Math.min(1, Math.max(0, (j + random()) / perTentacle));
         curve.getPoint(t, point);
         const spread = 1.8 * (1 - t) + 0.25;
         const u = random() * 2 - 1;
@@ -338,7 +347,7 @@ export default class Connectome extends THREE.EventDispatcher {
 
   // Where the tip of tentacle i is right now (with its sway), as a THREE.Vector3 in the scene.
   tipPosition(i) {
-    const offset = sway(1, this.layout[i].phase, this.seconds);
+    const offset = sway(1, this.layout[i].phase, this.seconds).map((v) => v * this.uniforms.uSway.value);
     return new THREE.Vector3(...this.layout[i].tip).add(new THREE.Vector3(...offset));
   }
 
@@ -456,10 +465,10 @@ export default class Connectome extends THREE.EventDispatcher {
       u.uDim.value[k] += (target - u.uDim.value[k]) * ease;
     }
     u.uAlert.value += ((this.alert ? 1 : 0) - u.uAlert.value) * (1 - Math.exp(-delta * 5));
-    this.core.rotation.y = seconds * 0.05;
+    if (!this.still) this.core.rotation.y = seconds * 0.05;
 
     if (!this.frozen) {
-      this.spawnDebt += delta * PULSES_PER_SECOND;
+      if (!this.still) this.spawnDebt += delta * PULSES_PER_SECOND;
       while (this.spawnDebt >= 1) {
         this.spawnDebt -= 1;
         const k = Math.floor(this.random() * TENTACLES);

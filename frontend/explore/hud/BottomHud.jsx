@@ -116,10 +116,12 @@ export default function BottomHud({ index, count }) {
           onClick={() => stage?.connectome.burst(PULSE_COUNT)}>
           {hud.pulse}
         </button>
-        <button type="button" className="explore-hud-btn explore-wide-only" disabled={!stage} title={noScene}
-          aria-pressed={orbit} onClick={() => setOrbit((on) => !on)}>
-          {orbit ? `◉ ${hud.orbit}: on` : hud.orbit}
-        </button>
+        {(!stage || stage.freeOrbit) && (       // lite mode (weak devices) has no Free Orbit
+          <button type="button" className="explore-hud-btn explore-wide-only" disabled={!stage} title={noScene}
+            aria-pressed={orbit} onClick={() => setOrbit((on) => !on)}>
+            {orbit ? `◉ ${hud.orbit}: on` : hud.orbit}
+          </button>
+        )}
         <button type="button" className="explore-hud-btn" aria-pressed={sound} aria-label="Ambient sound"
           title={sound ? "Ambient sound on" : "Ambient sound off"} onClick={toggleSound}>
           {hud.sound}{sound ? " on" : ""}
