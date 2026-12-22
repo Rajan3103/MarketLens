@@ -233,6 +233,81 @@ body:has(.explore-root) { background: #020617; }
   .explore-root .explore-leg select, .explore-root .explore-leg-remove { min-height: 40px; }
 }
 
+/* Module 08: the momentum chart */
+.explore-root .explore-segmented { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-bottom: 8px; }
+.explore-root .explore-segmented-label { font-family: var(--font-mono), monospace; font-size: 11px; color: var(--text-muted); }
+.explore-root .explore-segment {
+  min-width: 44px; min-height: 36px; border-radius: 999px; border: 1px solid var(--card-border); background: var(--pill-bg);
+  color: var(--text-muted); font-family: var(--font-mono), monospace; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.explore-root .explore-segment[aria-pressed="true"] { color: var(--bg-deep); background: var(--accent-emerald); border-color: var(--accent-emerald); }
+.explore-root .explore-tag {
+  margin-left: auto; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--accent-gold);
+  font-family: var(--font-mono), monospace; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--accent-gold);
+}
+.explore-root .explore-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.explore-root .explore-line--momentum { stroke: var(--accent-emerald); filter: drop-shadow(0 0 4px rgba(52, 211, 153, 0.5)); }
+.explore-root .explore-line--nifty { stroke: var(--text-muted); stroke-width: 1.5; }
+/* The lines draw themselves (pathLength="1", so the dash is the whole line) */
+.explore-root .explore-line.is-drawing { stroke-dasharray: 1; animation: explore-draw 1.8s ease-out both; }
+@keyframes explore-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.explore-root .explore-legend {
+  display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; padding: 0; list-style: none;
+  font-family: var(--font-mono), monospace; font-size: 11px;
+}
+.explore-root .explore-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.explore-root .explore-legend-muted { color: var(--text-muted); }
+.explore-root .explore-swatch { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }
+.explore-root .explore-swatch--momentum { background: var(--accent-emerald); }
+.explore-root .explore-swatch--nifty { background: var(--text-muted); }
+
+/* Module 09: check a claim */
+.explore-root .explore-claim-grid { display: grid; grid-template-columns: minmax(0, 1fr) 210px; align-items: center; gap: 12px; }
+.explore-root .explore-claim-title {
+  font-family: var(--font-mono), monospace; font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--accent-gold);
+}
+.explore-root .explore-claim-numbers { display: grid; gap: 8px; margin: 8px 0 0; }
+.explore-root .explore-claim-numbers div { padding-left: 10px; border-left: 2px solid var(--stat-colour); }
+.explore-root .explore-claim-numbers dt {
+  font-family: var(--font-mono), monospace; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--text-muted);
+}
+.explore-root .explore-claim-numbers dd {
+  margin: 0; font-family: var(--font-display), sans-serif; font-size: 26px; font-weight: 800; line-height: 1.15;
+  color: var(--stat-colour); font-variant-numeric: tabular-nums;
+}
+.explore-root .explore-claim-disclaimer { margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--text-pure); }
+/* The ring of 5 ETF chips: the ring turns, each chip turns back so its name stays upright */
+.explore-root .explore-ring { position: relative; width: 210px; height: 210px; }
+.explore-root .explore-ring::before {
+  content: ""; position: absolute; inset: 28px; border-radius: 50%; border: 1px dashed rgba(255, 255, 255, 0.12);
+}
+.explore-root .explore-ring-chip {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) translate(var(--x), var(--y));
+}
+.explore-root .explore-ring-chip > span {
+  display: inline-block; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--card-border);
+  background: rgba(3, 7, 18, 0.9); font-family: var(--font-mono), monospace; font-size: 10px; color: var(--text-muted);
+  white-space: nowrap;
+}
+.explore-root .explore-ring-chip.is-top > span {
+  border-color: var(--accent-emerald); color: var(--accent-emerald);
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.55), 0 0 22px rgba(52, 211, 153, 0.25);
+}
+.explore-root .explore-ring.is-turning { animation: explore-turn 40s linear infinite; }
+.explore-root .explore-ring.is-turning .explore-ring-chip > span { animation: explore-turn 40s linear infinite reverse; }
+@keyframes explore-turn { to { transform: rotate(360deg); } }
+@media (max-width: 480px) {
+  .explore-root .explore-claim-grid { grid-template-columns: 1fr; justify-items: center; }
+  .explore-root .explore-claim-grid > div:first-child { justify-self: stretch; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .explore-root .explore-line.is-drawing, .explore-root .explore-ring.is-turning,
+  .explore-root .explore-ring.is-turning .explore-ring-chip > span { animation: none; }
+}
+
 /* Chapter 18's nine guard rules */
 .explore-root .explore-rules {
   margin: 1rem 0 0; padding-left: 1.4rem; list-style: decimal; text-align: left; font-size: 13px;

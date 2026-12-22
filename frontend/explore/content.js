@@ -123,6 +123,29 @@ export const payoffWidget = {
   unlimited: "Unlimited",
 };
 
+// The words of the Module 08 momentum chart (chapters/MomentumWidget.jsx); the lines come from explore/data.json.
+export const momentumWidget = {
+  topN: "Top N",
+  choices: ["10", "20", "30"],
+  nifty: "Nifty 50",
+  illustrative: "illustrative",
+  demo: "DEMO data",
+  growth: "growth of 100",
+  cagr: "CAGR",
+};
+
+// The words of the Module 09 "Check a claim" widget (chapters/ClaimWidget.jsx); the numbers come from data.json.
+export const claimWidget = {
+  title: "Check a claim",
+  claimed: "Claimed",
+  noCosts: "Same rules, no costs",
+  withCosts: "With costs and tax",
+  disclaimer: "someone's claim, checked by MarketLens; not a promise",
+  period: "Period",
+  demo: "DEMO data",
+  ring: (date) => `The 5 ETFs around: the best 2 of them by momentum score on ${date} glow.`,
+};
+
 // One stat in a chapter's row: value, label and colour (an accent name).
 function stat(value, label, color = "cyan") {
   return { value, label, color };

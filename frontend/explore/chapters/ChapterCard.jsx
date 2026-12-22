@@ -43,7 +43,7 @@ function ChapterContent({ chapter }) {
           {chapter.stats.map((stat) => <Stat key={stat.label} stat={stat} />)}
         </div>
       )}
-      {(period || demo) && (
+      {(period || demo) && !OWN_STATS.has(chapter.interactive) && (
         <p className="explore-period">{[period && `Period: ${period}`, demo && "DEMO data"].filter(Boolean).join(" · ")}</p>
       )}
       {chapter.id === 1 && <p className="explore-hint">{hud.scrollHint}</p>}

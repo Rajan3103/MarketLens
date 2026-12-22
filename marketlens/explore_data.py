@@ -9,7 +9,8 @@ its "Custom" payoff). Four parts:
     payoff    sample NIFTY option legs and three templates, payoff at expiry on one spot grid (options/strategies.py)
     momentum  the stock momentum backtest for Top N = 10, 20, 30 next to Nifty 50, one point a month (portfolio_bt.py)
     claim     the ETF page's "Check a claim" for 670% from Nov-2016: the same rules without costs and with costs
-              and tax (etf_bt.check_claim, with the page's own default settings)
+              and tax (etf_bt.check_claim, with the page's own default settings), and the ring of 5 ETFs ranked by
+              the strategy's momentum score on the last stored day
 Prices are only read, never written. When they are not stored, the clearly labelled DEMO prices the app already uses
 are taken and the part says "demo": true.
 """
@@ -161,6 +162,18 @@ def momentum_data(url: str | None = None, demo: bool = False) -> dict:
 
 CLAIMED_PCT = 670.0
 CLAIM_START = dt.date(2016, 11, 1)
+RING = ("NIFTYBEES", "GOLDBEES", "BANKBEES", "JUNIORBEES", "ITBEES")     # the 5 chips around the claim widget
+
+
+# The 5 ring ETFs ranked by the ETF strategy's own momentum score on the last stored day; the best 2 glow.
+def etf_ring(data, settings) -> dict:
+    from marketlens.momentum import etf_bt as eb
+    table, _ = eb.current_signal(data, settings)
+    scores = {row.symbol: float(row.score) for row in table.itertuples() if row.symbol in RING and row.score == row.score}
+    ranked = sorted(scores, key=scores.get, reverse=True)
+    return {"symbols": list(RING), "scores_pct": {s: round(scores[s] * 100, 2) for s in ranked}, "top": ranked[:2],
+            "as_of": data.last_day.isoformat(),
+            "note": "the best 2 of these 5 by momentum score on the last stored day"}
 
 
 # The ETF page's "Check a claim" for 670 % from Nov-2016 to the last stored day, with the page's default settings.
@@ -176,12 +189,14 @@ def claim_data(url: str | None = None, demo: bool = False) -> dict:
         except Exception as err:                    # nothing stored or no connection
             log.info("ETF prices not loaded, using DEMO prices: %s", err)
             data, problem = eb.demo_etf_data(), str(err)
-    out = eb.check_claim(data, default_settings(data), CLAIMED_PCT, _inside(CLAIM_START, data), data.last_day)
+    settings = default_settings(data)
+    out = eb.check_claim(data, settings, CLAIMED_PCT, _inside(CLAIM_START, data), data.last_day)
     results, (start, end) = out["results"], out["steps"]["period"]
     pct = {label: round(float(r.metrics["total_return_pct"]), 2) for label, r in results.items()}
     return {"claimed_pct": CLAIMED_PCT, "no_costs_pct": pct["Before costs and tax"],
             "after_costs_pct": pct["After costs"], "with_costs_pct": pct["After costs and tax"],
             "period": [start.isoformat(), end.isoformat()], "demo": bool(data.is_demo), "problem": problem,
+            "ring": etf_ring(data, settings),
             "note": "someone's claim, checked by MarketLens; not a promise" + (", DEMO data" if data.is_demo else "")}
 
 

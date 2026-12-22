@@ -113,6 +113,11 @@ def test_build_reads_only_and_labels_demo(build_on_test_db):
     assert claim["demo"] is True and claim["claimed_pct"] == 670.0 and "claim" in claim["note"]
     assert claim["with_costs_pct"] <= claim["after_costs_pct"] <= claim["no_costs_pct"]
     assert claim["period"][0] >= "2016-11-01"
+    ring = claim["ring"]
+    assert ring["symbols"] == list(ed.RING) and len(ring["top"]) == 2 and set(ring["top"]) <= set(ring["symbols"])
+    scores = ring["scores_pct"]
+    assert ring["top"] == sorted(scores, key=scores.get, reverse=True)[:2]
+    assert ring["as_of"] == claim["period"][1]
     json.dumps(data)                                                      # plain JSON, nothing else
 
 
