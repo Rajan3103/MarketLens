@@ -214,6 +214,14 @@ export const finaleWidget = {
   feedMs: 2000,
 };
 
+// The loading screen (LoadingScreen.jsx): the brand, the boot lines that type out one after another, and the words for
+// screen readers.
+export const loader = {
+  brand: "MARKETLENS",
+  lines: ["[BOOT] Market connectome v1", "[DATA] 12 modules ready", "[MODE] PAPER", "[LINK] NSE · BSE"],
+  label: "Loading the 3D story",
+};
+
 // One stat in a chapter's row: value, label and colour (an accent name).
 function stat(value, label, color = "cyan") {
   return { value, label, color };

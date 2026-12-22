@@ -485,6 +485,38 @@ body:has(.explore-root) { background: #020617; }
   .explore-root .explore-mod-dots span { transition: none; }
 }
 
+/* The loading screen: dark, the brand, a thin cyan bar and the boot lines; fades out when the scene is ready */
+.explore-root .explore-loader {
+  position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 18px; background: var(--bg-deep); transition: opacity 450ms ease;
+}
+.explore-root .explore-loader.is-hiding { opacity: 0; pointer-events: none; }
+.explore-root .explore-loader-brand {
+  margin: 0; font-family: var(--font-display), sans-serif; font-size: clamp(1.8rem, 6vw, 3rem); font-weight: 800;
+  letter-spacing: 0.22em; padding-left: 0.22em; color: var(--text-pure);  /* the padding balances the last letter's spacing */
+}
+.explore-root .explore-loader-bar {
+  width: min(260px, 70vw); height: 2px; overflow: hidden; border-radius: 2px; background: rgba(56, 189, 248, 0.15);
+}
+.explore-root .explore-loader-bar span {
+  display: block; height: 100%; background: var(--accent-cyan); box-shadow: 0 0 8px var(--accent-cyan);
+  transform-origin: left; transition: transform 300ms ease;
+}
+.explore-root .explore-loader-lines {
+  width: min(260px, 70vw); min-height: 6.4em; margin: 0; padding: 0; list-style: none;
+  font-family: var(--font-mono), monospace; font-size: 11px; line-height: 1.6; color: var(--text-muted);
+}
+.explore-root .explore-loader-caret { color: var(--accent-cyan); animation: explore-blink 0.8s steps(1) infinite; }
+@keyframes explore-blink { 50% { opacity: 0; } }
+/* Without JavaScript nothing would take the loading screen away, so it is not shown at all */
+@media (scripting: none) {
+  .explore-root .explore-loader { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .explore-root .explore-loader, .explore-root .explore-loader-bar span { transition: none; }
+  .explore-root .explore-loader-caret { animation: none; }
+}
+
 /* Chapter 18's nine guard rules */
 .explore-root .explore-rules {
   margin: 1rem 0 0; padding-left: 1.4rem; list-style: decimal; text-align: left; font-size: 13px;
@@ -665,7 +697,7 @@ html[data-explore-orbit="on"] .explore-root .explore-view > * { pointer-events: 
 @media print {
   body:has(.explore-root), .explore-root { background: #fff !important; color: #000; }
   .explore-root .explore-canvas, .explore-root .explore-topbar, .explore-root .explore-view, .explore-root .explore-bottom,
-  .explore-root .explore-scroll, .explore-root dialog { display: none !important; }
+  .explore-root .explore-scroll, .explore-root dialog, .explore-root .explore-loader { display: none !important; }
   .explore-root .explore-print { display: block; padding: 0; color: #000; font-size: 11pt; }
   .explore-root .explore-print-brand { font-family: var(--font-display), sans-serif; font-weight: 800; letter-spacing: 0.2em; }
   .explore-root .explore-print-card {
