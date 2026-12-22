@@ -308,6 +308,62 @@ body:has(.explore-root) { background: #020617; }
   .explore-root .explore-ring.is-turning .explore-ring-chip > span { animation: none; }
 }
 
+/* Chapter 17: the kill switch simulation */
+.explore-root .explore-kill-hint {
+  font-family: var(--font-mono), monospace; font-size: 11px; letter-spacing: 0.12em; color: var(--text-muted);
+}
+.explore-root .explore-kill-chips {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0 12px; padding: 0;
+  list-style: none;
+}
+.explore-root .explore-kill-chip {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 44px;
+  padding: 6px 10px; border-radius: 12px; border: 1px solid rgba(52, 211, 153, 0.35); background: var(--pill-bg);
+  color: var(--text-pure); text-align: left; cursor: pointer; transition: border-color 0.3s, background 0.3s;
+}
+.explore-root .explore-kill-chip:hover:not(:disabled) { background: rgba(52, 211, 153, 0.08); }
+.explore-root .explore-kill-chip.is-stopped {
+  border-color: rgba(244, 63, 94, 0.5); background: rgba(244, 63, 94, 0.08); cursor: default;
+}
+.explore-root .explore-kill-name { font-size: 13px; font-weight: 600; }
+.explore-root .explore-kill-status {
+  font-family: var(--font-mono), monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+  color: var(--accent-emerald);
+}
+.explore-root .explore-kill-chip.is-stopped .explore-kill-status { color: var(--accent-rose); }
+.explore-root .explore-kill-panel { display: flex; align-items: center; gap: 16px; }
+.explore-root .explore-kill-button {
+  flex: none; width: 104px; height: 104px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.25);
+  background: radial-gradient(circle at 35% 30%, #fb7185, var(--accent-rose) 55%, #9f1239);
+  color: var(--text-pure); font-family: var(--font-mono), monospace; font-size: 13px; font-weight: 800;
+  letter-spacing: 0.06em; line-height: 1.2; cursor: pointer; box-shadow: 0 0 24px rgba(244, 63, 94, 0.45);
+  transition: transform 0.15s, opacity 0.3s, box-shadow 0.3s;
+}
+.explore-root .explore-kill-button:hover:not(:disabled) { box-shadow: 0 0 36px rgba(244, 63, 94, 0.7); }
+.explore-root .explore-kill-button:active:not(:disabled) { transform: scale(0.95); }
+.explore-root .explore-kill-button:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+.explore-root .explore-kill-side { display: grid; gap: 6px; justify-items: start; }
+.explore-root .explore-kill-confirm {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; cursor: pointer;
+}
+.explore-root .explore-kill-confirm input { width: 18px; height: 18px; accent-color: var(--accent-rose); }
+.explore-root .explore-kill-done:empty { display: none; }
+.explore-root .explore-kill-done { margin: 0; font-size: 14px; font-weight: 700; color: var(--accent-rose); }
+.explore-root .explore-kill-reset {
+  min-height: 36px; padding: 0; border: 0; background: none; color: var(--accent-cyan); font-size: 14px;
+  text-decoration: underline; cursor: pointer;
+}
+.explore-root .explore-kill-sample { margin: 0; font-size: 12px; color: var(--text-muted); }
+@media (min-width: 768px) {
+  .explore-root .explore-kill-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .explore-root .explore-kill-button { width: 88px; height: 88px; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .explore-root .explore-kill-chip, .explore-root .explore-kill-button { transition: none; }
+}
+
 /* Chapter 18's nine guard rules */
 .explore-root .explore-rules {
   margin: 1rem 0 0; padding-left: 1.4rem; list-style: decimal; text-align: left; font-size: 13px;

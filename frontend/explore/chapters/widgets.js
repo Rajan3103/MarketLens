@@ -3,6 +3,7 @@
 //
 // Widgets that show a payoff, backtest, equity line or signal end with <ExploreNote /> (the historical note).
 import ClaimWidget from "./ClaimWidget";
+import KillSwitchWidget from "./KillSwitchWidget";
 import MomentumWidget from "./MomentumWidget";
 import PayoffWidget from "./PayoffWidget";
 import StrikeWidget from "./StrikeWidget";
@@ -12,6 +13,7 @@ export const WIDGETS = {
   payoff: PayoffWidget,
   momentum: MomentumWidget,
   claim: ClaimWidget,
+  killSwitch: KillSwitchWidget,
 };
 
 // Widgets that need room (charts): on wide screens their card sits on the left instead of in the middle.

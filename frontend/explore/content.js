@@ -146,6 +146,27 @@ export const claimWidget = {
   ring: (date) => `The 5 ETFs around: the best 2 of them by momentum score on ${date} glow.`,
 };
 
+// The words of the chapter 17 kill switch widget (chapters/KillSwitchWidget.jsx). It is only a simulation: it never
+// calls the API. Each sample strategy names the module (1 to 12) that runs it, so its tentacle dims when it stops.
+export const killSwitchWidget = {
+  hint: "CLICK ANY STRATEGY TO STOP IT, OR HIT THE KILL SWITCH (SIMULATION)",
+  running: "RUNNING",
+  stopped: "STOPPED",
+  strategies: [
+    { name: "Short Straddle #1", module: 11 },
+    { name: "Iron Condor #2", module: 6 },
+    { name: "Bull Call Spread", module: 5 },
+    { name: "EMA Crossover", module: 7 },
+    { name: "Momentum Top 20", module: 8 },
+    { name: "ETF Rotation", module: 9 },
+  ],
+  sample: "Sample strategies (simulation): nothing here touches the API or a real order.",
+  understand: "I understand",
+  button: "KILL SWITCH",
+  done: "All positions squared off (simulation)",
+  reset: "Reset",
+};
+
 // One stat in a chapter's row: value, label and colour (an accent name).
 function stat(value, label, color = "cyan") {
   return { value, label, color };
