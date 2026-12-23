@@ -1,12 +1,12 @@
 "use client";
 // The top bar of /explore. Left: the glowing dot and the MARKETLENS logo (a link back to the first chapter).
-// Right: one glass pill with ← Prev, the counter "05 / 20", Next →, ▶ Auto-Tour, ◈ Modules, </> Code and
-// Project PDF. On phones (below 768px) only the logo, the counter and a ☰ button that opens the others in a sheet.
+// Right: one glass pill with ← Prev, the counter "05 / 20", Next →, ▶ Auto-Tour, ◈ Modules (the 12 cards inside the
+// tour), </> Code, Project PDF and "Open Modules →" (a link to the real Modules page, /modules). On phones (below 768px) only the logo, the counter and a ☰ button that opens the others in a sheet.
 //
 //   <TopBar nav={useChapters()} />      (nav: index, count, goTo, next, previous)
 import { useRef, useState } from "react";
 
-import { brand, hud } from "../content";
+import { brand, hud, links } from "../content";
 import CodeDialog from "./CodeDialog";
 import GlassDialog from "./GlassDialog";
 import ModulesDialog from "./ModulesDialog";
@@ -35,6 +35,7 @@ function Actions({ tour, openModules, openCode, done = () => {} }) {
       <button type="button" className="explore-hud-btn" onClick={openModules}>{hud.modules}</button>
       <button type="button" className="explore-hud-btn" onClick={openCode}>{hud.code}</button>
       <button type="button" className="explore-hud-btn" onClick={() => { done(); window.print(); }}>{hud.pdf}</button>
+      <a className="explore-hud-btn explore-hud-btn--gold" href={links.dashboard} data-modules-link>{hud.openModules}</a>
     </>
   );
 }

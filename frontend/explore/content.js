@@ -9,7 +9,7 @@
 export const brand = { name: "MARKETLENS", sub: "MARKET CONNECTOME" };
 
 // Where the buttons go.
-export const links = { github: "https://github.com/Rajan3103/MarketLens", dashboard: "/" };
+export const links = { github: "https://github.com/Rajan3103/MarketLens", dashboard: "/modules" };
 
 // The fixed note under every payoff, backtest, equity line or signal (the same sentence as the dashboard's).
 export const historicalNote = "Historical analysis for learning, not a live trading recommendation.";
@@ -62,6 +62,7 @@ export const hud = {
   autoTour: "▶ Auto-Tour",
   pause: "❚❚ Pause",
   modules: "◈ Modules",
+  openModules: "Open Modules →",                          // the link to the real Modules page (/modules)
   code: "</> Code",
   pdf: "Project PDF",
   pulse: "↯ Market Pulse",
@@ -189,7 +190,7 @@ export const finaleWidget = {
   active: "✓ Active",
   sample: "sample",
   feedTitle: "LIVE MARKET FEED · sample",
-  dashboard: "Open the dashboard →",
+  dashboard: "Open the Modules page →",
   // One metric per module 01-12 (in order).
   metrics: [
     { value: "5", label: "Index cards" },

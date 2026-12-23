@@ -204,8 +204,9 @@ $ python -m marketlens.api                  # http://127.0.0.1:8000/docs lists e
 # terminal 2: the web app
 $ cd frontend
 $ npm install                               # once, and when package.json changes
-$ npm run dev                               # open http://localhost:3000
-# [OUTPUT]: Home, Settings & Status and modules 1–12 · a login page first when DASHBOARD_PASSWORD is set
+$ npm run dev                               # open http://localhost:3000 (it opens the 3D tour)
+# [OUTPUT]: the 3D tour at /, its "Open Modules →" button goes to /modules (the dashboard), Settings & Status
+#           and modules 1–12 · a login page first when DASHBOARD_PASSWORD is set (the tour needs no login)
 ```
 
 #### 4️⃣ Background Services (leave running)
@@ -341,7 +342,8 @@ POST   /webhook/chartink                    --> Chartink scan alert
 
 ### 🌌 `/explore: the 3D story`
 
-A public, scroll-driven 3D tour of MarketLens at **http://localhost:3000/explore**: a glowing "connectome" with one
+A public, scroll-driven 3D tour of MarketLens at **http://localhost:3000/explore** (also what
+**http://localhost:3000** opens; the **Open Modules →** button in its top bar goes to the dashboard at `/modules`): a glowing "connectome" with one
 tentacle per module, 20 chapters, and small live widgets (strike inspector, payoff builder, momentum chart, claim
 check, kill switch simulation, a dashboard card). No login, no keys, and it never calls the API.
 

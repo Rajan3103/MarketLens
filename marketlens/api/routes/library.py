@@ -9,6 +9,8 @@
     GET  /api/library/export?ids=1,2             the picked strategies as a MarketLens JSON file
     POST /api/library/import/preview             what is inside an exported file (nothing is saved)
     POST /api/library/import                     add the strategies of an exported file
+    GET  /api/library/ready-made                 ready-made option strategies (straddles, strangles, spreads, ...)
+    POST /api/library/ready-made                 add some (or all) of them to the library
     POST /api/library/holdings                   holdings and P&L; with Dhan keys a background job ({job_id})
     GET  /api/library/journal                    trades with notes, filters, totals and the three stats tables
     POST /api/library/journal                    save the notes, tags and rating of one trade
@@ -227,6 +229,27 @@ def import_file(body: ImportBody, request: Request) -> dict:
     added = _db(lib.import_strategies, body.text, _url(request))
     return {"added": [{"id": i, "name": n} for i, n in added],
             "text": "Imported: " + ", ".join(f"'{n}'" for _, n in added)}
+
+
+class ReadyMadeBody(BaseModel):
+    keys: list[str] = Field(default_factory=list, max_length=50)    # empty = every one not in the library yet
+
+
+@router.get("/ready-made")
+def ready_made(request: Request) -> dict:
+    """The ready-made option strategies; strategy_id is set when one is already in the library."""
+    rows = _db(lib.ready_made_list, _url(request))
+    return {"rows": rows, "underlying": lib.READY_UNDERLYING,
+            "text": "Ready-made option strategies, saved as Options Backtester settings on "
+                    f"{lib.READY_UNDERLYING} for the last year. Open one in the backtester to change it and run it."}
+
+
+@router.post("/ready-made")
+def add_ready_made(body: ReadyMadeBody, request: Request) -> dict:
+    added = _db(lib.add_ready_made, body.keys, _url(request))
+    names = ", ".join(f"'{n}'" for _, n in added)
+    return {"added": [{"id": i, "name": n} for i, n in added],
+            "text": f"Added {len(added)}: {names}" if added else "They are already in your library."}
 
 
 # ---------------------------------------------------------------- 2. holdings & P&L

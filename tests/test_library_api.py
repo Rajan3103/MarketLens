@@ -310,3 +310,22 @@ def test_empty_database(db_url, db_session, monkeypatch):
     assert client.get("/api/library/journal").json()["total"] == 0
     assert client.get("/api/library/performance").json()["empty"] is True
     assert client.post("/api/library/holdings").json()["result"]["rows"] == []
+
+
+def test_ready_made_api(db_url, db_session):
+    client = TestClient(api_main.create_app(url=db_url))
+    rows = client.get("/api/library/ready-made").json()["rows"]
+    assert len(rows) == 14 and all(r["strategy_id"] is None for r in rows)
+    assert any(r["name"] == "Long strangle (ATM ± 2)" and r["legs"] == "BUY CE ATM+2 · BUY PE ATM-2" for r in rows)
+    answer = client.post("/api/library/ready-made", json={"keys": ["long_strangle"]}).json()
+    assert answer["added"][0]["name"] == "Long strangle (ATM ± 2)" and answer["text"].startswith("Added 1")
+    assert client.post("/api/library/ready-made", json={"keys": ["long_strangle"]}).json()["added"] == []
+    listed = client.get("/api/library/strategies").json()["rows"]
+    assert [r["name"] for r in listed] == ["Long strangle (ATM ± 2)"]
+    bad = client.post("/api/library/ready-made", json={"keys": ["nope"]})
+    assert bad.status_code == 400 and "Unknown ready-made" in bad.json()["error"]
+
+
+def test_ready_made_without_database(client):
+    answer = client.get("/api/library/ready-made")
+    assert answer.status_code == 503

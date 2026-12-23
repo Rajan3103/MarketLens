@@ -1,7 +1,7 @@
 "use client";
 // Tab "Stocks, ETFs & indices": free daily prices from Yahoo Finance (no key needed).
 //   Single ticker (TickerSearch) / List (a text area: commas or new lines) / Whole universe (Nifty 50, Nifty 200,
-//   ETFs), From – To, "Download and store" (a background job: indices, ETFs and shares are stored as their own
+//   ETFs), From date and To date, "Download and store" (a background job: indices, ETFs and shares are stored as their own
 //   kinds), then the closes chart (every symbol starts at 100, first 10 shown), the last 200 rows and a CSV / Excel
 //   file of the closes. Data: POST /api/downloader/prices (job), GET /api/downloader/prices.
 import { useQueryClient } from "@tanstack/react-query";
@@ -10,7 +10,7 @@ import { useTheme } from "next-themes";
 import { useMemo } from "react";
 
 import DataTable from "@/components/DataTable";
-import DateRangeField from "@/components/DateRangeField";
+import DateFromToField from "@/components/DateFromToField";
 import DownloadButton from "@/components/DownloadButton";
 import EmptyState from "@/components/EmptyState";
 import ErrorBox from "@/components/ErrorBox";
@@ -108,8 +108,9 @@ export default function PricesTab({ choices, choose, status }) {
                 onChange={(v) => choose({ universe: v })}
                 hint={universe ? `${universe.count} symbols in ${UNIVERSE_LABELS[universe.name] || universe.name}` : undefined} />
             )}
-            <DateRangeField id="pr-dates" label="From – To" value={range} max={dayText(0)}
-              onChange={(r) => choose({ pfrom: r?.from || "", pto: r?.to || "" })} hint="Default: the last 5 years" />
+            <DateFromToField id="pr-dates" value={range} max={dayText(0)} className="md:col-span-2"
+              onChange={(r) => choose({ pfrom: r.from || "", pto: r.to || "" })}
+              fromHint="The first day you need (default: 5 years ago)" toHint="The last day you need (default: today)" />
           </div>
           <Button disabled={!ready || running || start.isPending}
             onClick={() => start.mutate({ mode: choices.pmode, symbols, universe: choices.universe,

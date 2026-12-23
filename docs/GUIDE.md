@@ -39,7 +39,7 @@ The menu has **Home**, **Settings & Status** and 12 modules in 4 groups.
 | Start | – | Home, Settings & Status | Module overview; which keys are set, PAPER/LIVE mode, database test button | ✅ |
 | **Market & data** | 1 | Live Market Overview | Nifty, Bank Nifty, Fin Nifty, Sensex, India VIX cards; Nifty 50 gainers/losers and breadth (auto-refresh in market hours); sector heatmap; chart with moving averages, RSI and volume | ✅ |
 | | 2 | Option Chain & Strategy Builder | Chain with PCR, max pain, ATM straddle, expected move, OI charts. Builder with 12 templates, editable legs, payoff today / at expiry, net Greeks, probability of profit, margin (Dhan or approximate); save / backtest / paper trade | ✅ |
-| | 3 | Historical Data Downloader | Option-chain snapshots, expired options (1-minute, ATM±10), stocks / ETFs / indices daily, Dhan intraday candles; "What is stored" | ✅ |
+| | 3 | Historical Data Downloader | Separate **From date** and **To date** pickers; option-chain snapshots, expired options (1-minute, ATM±10), stocks / ETFs / indices daily, Dhan intraday candles; "What is stored" | ✅ |
 | **Options testing** | 4 | Options Backtester | Multi-leg strategies on stored 1-minute option data (see below); 5 ready templates; equity curve, drawdown, day / month heatmaps, trade list with exit reasons, Excel / CSV | ✅ |
 | | 5 | Option Simulator | Replay a stored day minute by minute and trade it with virtual money | ✅ |
 | | 6 | Forward Test / Paper Trading | Run a saved strategy every minute on live Dhan (or DEMO) prices through the paper broker, as a background process; history vs backtest | ✅ (paper only) |
@@ -156,6 +156,11 @@ The menu has **Home**, **Settings & Status** and 12 modules in 4 groups.
   Buttons: Open in backtester (Options / Signals / ETF page, filled in), Open in simulator, Start forward
   test, Deploy live (module 11), Duplicate, Rename, Delete (with a confirm tick; refused while a forward
   test runs), Export / Import as JSON.
+- **Ready-made option strategies:** 14 strategies to add with one click (or **Add all**): long straddle,
+  short and long strangle (ATM ± 2), iron butterfly, bull call / bear put / bull put / bear call spreads, call
+  ratio spread (1x2) and the Options Backtester's 5 templates (9:20 straddle, delta strangle, premium strangle,
+  iron condor, breakout buying). Each is saved on NIFTY with the last year as its period; open it in the
+  Options Backtester to change those and run it.
 - **Holdings & P&L:** Dhan holdings and today's positions when the keys are set, paper positions
   otherwise: invested, current value, day P&L, open and total P&L, allocation by sector. One snapshot a
   day goes into `holdings_snapshots` for the portfolio value chart.
@@ -374,7 +379,8 @@ Node.js and the web app's packages (see [Frontend](#frontend-web-app-nextjs) bel
 | `python -m marketlens.api` | `npm run dev` |
 | keeps running; reloads when you save a `.py` file | keeps running; reloads when you save a `.jsx` file |
 
-Open **http://localhost:3000** and use the menu on the left. Press `Ctrl + C` in each terminal to stop.
+Open **http://localhost:3000**: it starts with the 3D tour of the project. Click **Open Modules →** (top right) to
+reach the dashboard with the 12 modules (**http://localhost:3000/modules**) and use the menu on the left. Press `Ctrl + C` in each terminal to stop.
 When a page says the API is not running, look at terminal 1.
 
 **The login:** with an empty `DASHBOARD_PASSWORD` in `.env` the app opens at once. To protect it (always do this on a
@@ -796,7 +802,7 @@ Design rules every page follows:
 
 ### 5. /explore: the 3D story
 
-`/explore` (http://localhost:3000/explore) is a public, scroll-driven 3D tour of MarketLens: a glowing "connectome"
+`/explore` (http://localhost:3000/explore, and what http://localhost:3000 opens) is a public, scroll-driven 3D tour of MarketLens: a glowing "connectome"
 with one tentacle per module and 20 chapters you scroll (or step with the arrow keys) through. Some chapters have a
 small widget: the strike inspector (module 2), the payoff builder (module 4), the momentum chart (module 8), the claim
 check (module 9), the kill switch simulation (chapter 17) and a dashboard card at the end (chapter 20).

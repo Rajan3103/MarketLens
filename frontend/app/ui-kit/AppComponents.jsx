@@ -10,6 +10,7 @@ import CodeBlock from "@/components/CodeBlock";
 import CostFields from "@/components/CostFields";
 import DangerButton from "@/components/DangerButton";
 import DataTable from "@/components/DataTable";
+import DateFromToField from "@/components/DateFromToField";
 import DateRangeField from "@/components/DateRangeField";
 import DemoBanner from "@/components/DemoBanner";
 import DownloadButton from "@/components/DownloadButton";
@@ -94,6 +95,8 @@ function FormDemo() {
         </FormField>
         <SwitchField id="kit-tax" label="Include taxes" checked={tax} onChange={setTax} hint="STT, exchange, SEBI, stamp, GST" />
       </div>
+      <DateFromToField id="kit-fromto" value={range} onChange={setRange} min="2015-01-01" max="2026-12-31"
+        fromHint="The first day you need" toHint="The last day you need" />
       <CostFields value={costs} onChange={setCosts} />
       <CodeBlock label="What the form would send" code={JSON.stringify({ capital, lots, underlying, include_taxes: tax,
         start: range.from, end: range.to, symbol: ticker?.yahoo ?? null, costs }, null, 2)} />

@@ -25,6 +25,12 @@ const nextConfig = {
     },
   },
 
+  // Opening the app (http://localhost:3000/) shows the 3D tour of the project. The dashboard with the 12 modules
+  // is at /modules (the tour's "Open Modules →" button). Redirects run before proxy.js, so the tour needs no login.
+  async redirects() {
+    return [{ source: "/", destination: "/explore", permanent: false }];
+  },
+
   // Forward the API and webhook addresses to python -m marketlens.api
   async rewrites() {
     return [

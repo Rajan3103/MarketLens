@@ -1,5 +1,5 @@
 "use client";
-// The menu: the MarketLens logo, Start, then the 12 modules in their 4 groups (lib/modules.js), with icons,
+// The menu: the MarketLens logo, Start (Modules, Settings and the 3D tour), then the 12 modules in their 4 groups (lib/modules.js), with icons,
 // numbers, the open page highlighted and a "Soon" badge on modules not built yet. `collapsed` shows icons only
 // (each with a tooltip and an aria-label). Used on wide screens (left column) and inside the phone Sheet.
 import { ChartNoAxesCombined } from "lucide-react";
@@ -11,10 +11,13 @@ import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { GROUPS, START_PAGES } from "@/lib/modules";
 
+// The 3D tour of the project (/explore, also what the address / opens). Only in the menu: it is not an app page.
+const TOUR = { title: "3D tour", href: "/explore", icon: "Orbit" };
+
 // The logo and name (just the logo when collapsed).
 export function Logo({ collapsed = false, onClick }) {
   return (
-    <Link href="/" onClick={onClick} aria-label="MarketLens home"
+    <Link href="/modules" onClick={onClick} aria-label="MarketLens modules"
       className="flex items-center gap-2 rounded-md px-2 py-1 font-bold outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
       <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
         <ChartNoAxesCombined className="size-4" aria-hidden="true" />
@@ -57,7 +60,7 @@ function MenuLink({ item, active, collapsed, onNavigate }) {
 // The sections: Start, then each group of modules.
 export default function SidebarNav({ collapsed = false, onNavigate }) {
   const pathname = usePathname();
-  const sections = [{ name: "Start", items: START_PAGES }, ...GROUPS.map((g) => ({ name: g.name, items: g.modules }))];
+  const sections = [{ name: "Start", items: [...START_PAGES, TOUR] }, ...GROUPS.map((g) => ({ name: g.name, items: g.modules }))];
   return (
     <nav aria-label="Main menu" className="space-y-4">
       {sections.map((section) => (

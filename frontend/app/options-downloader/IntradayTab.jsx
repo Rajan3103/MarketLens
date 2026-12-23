@@ -8,7 +8,7 @@
 import { Download } from "lucide-react";
 import { useState } from "react";
 
-import DateRangeField from "@/components/DateRangeField";
+import DateFromToField from "@/components/DateFromToField";
 import DownloadButton from "@/components/DownloadButton";
 import ErrorBox from "@/components/ErrorBox";
 import FormField from "@/components/FormField";
@@ -111,8 +111,9 @@ function DownloadForm({ choices, choose, status, sec, kind }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
-        <DateRangeField id="in-dates" label="From date – To date" value={range} max={dayText(0)}
-          onChange={(r) => choose({ ifrom: r?.from || "", ito: r?.to || "" })} hint="Default: the last 30 days" />
+        <DateFromToField id="in-dates" value={range} max={dayText(0)} className="md:col-span-2"
+          onChange={(r) => choose({ ifrom: r.from || "", ito: r.to || "" })}
+          fromHint="Default: 30 days ago" toHint="Default: today" />
         <SelectField id="in-tf" label="Timeframe" value={choices.tf} options={status.timeframes}
           onChange={(v) => choose({ tf: v })} />
         <FormField label="Download folder" htmlFor="in-folder" help={status.folder_help}>

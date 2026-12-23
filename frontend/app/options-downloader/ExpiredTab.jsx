@@ -14,7 +14,7 @@ import { useTheme } from "next-themes";
 import { useMemo, useState } from "react";
 
 import DataTable from "@/components/DataTable";
-import DateRangeField from "@/components/DateRangeField";
+import DateFromToField from "@/components/DateFromToField";
 import DownloadButton from "@/components/DownloadButton";
 import EmptyState from "@/components/EmptyState";
 import ErrorBox from "@/components/ErrorBox";
@@ -85,9 +85,9 @@ function DownloadCard({ choices, choose, status, range, info, jobs }) {
           <SelectField id="ex-underlying" label="Underlying" value={choices.underlying}
             options={status.underlyings.map((u) => ({ value: u.name, label: u.label }))}
             onChange={(v) => choose({ underlying: v, day: "" })} />
-          <DateRangeField id="ex-dates" label="From date – To date" value={range} max={dayText(0)}
-            onChange={(r) => choose({ from: r?.from || "", to: r?.to || "", day: "" })}
-            hint="Default: the last two weeks up to yesterday" />
+          <DateFromToField id="ex-dates" value={range} max={dayText(0)} className="sm:col-span-2"
+            onChange={(r) => choose({ from: r.from || "", to: r.to || "", day: "" })}
+            fromHint="Default: two weeks ago" toHint="Default: yesterday" />
           <FormField label="Expiry" help={status.weekly_help}>
             <ToggleGroup type="single" variant="outline" value={choices.flag} aria-label="Expiry"
               onValueChange={(v) => v && choose({ flag: v })}>

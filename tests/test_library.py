@@ -354,3 +354,45 @@ def test_all_trades_journal_and_snapshots(db_url, db_session):
     assert history["value"].tolist() == [6200.0, 6400.0] and history["day_pnl"].tolist() == [100.0, 100.0]
     assert db_session.scalar(select(func.count()).select_from(HoldingsSnapshot)) == 2
     assert lib.snapshot_history("live", db_url).empty
+
+
+# ---------------------------------------------------------------- ready-made option strategies
+
+def test_ready_made_settings_are_the_known_templates():
+    found = lib.ready_made_settings(dt.date(2026, 12, 23))
+    assert len(found) == 14
+    assert {"long_straddle", "short_strangle", "long_strangle", "iron_butterfly", "bull_call_spread",
+            "bear_put_spread", "bull_put_spread", "bear_call_spread", "call_ratio_spread",
+            "920_straddle", "delta_strangle", "premium_strangle", "iron_condor", "breakout_buying"} == set(found)
+    for name, about, settings in found.values():
+        assert name and about and settings.underlying == "NIFTY" and settings.legs
+        assert settings.end == dt.date(2026, 12, 22) and settings.start == dt.date(2025, 12, 22)
+    strangle = found["short_strangle"][2].legs
+    assert [(l.side, l.option_type, l.value, l.sl) for l in strangle] == [("SELL", "CE", 2, 30), ("SELL", "PE", -2, 30)]
+    ratio = found["call_ratio_spread"][2].legs
+    assert [(l.side, l.value, l.lots) for l in ratio] == [("BUY", 0, 1), ("SELL", 2, 2)]
+
+
+def test_leg_words():
+    legs = lib.ready_made_settings(dt.date(2026, 12, 23))
+    assert lib._leg_words(legs["short_strangle"][2].legs[1]) == "SELL PE ATM-2"
+    assert lib._leg_words(legs["call_ratio_spread"][2].legs[1]) == "SELL CE ATM+2 x2"
+    assert lib._leg_words(legs["delta_strangle"][2].legs[0]) == "SELL CE 0.20 delta"
+    assert lib._leg_words(legs["premium_strangle"][2].legs[0]) == "SELL CE Rs 50 premium"
+
+
+def test_add_ready_made(db_url, db_session):
+    day = dt.date(2026, 12, 23)
+    assert all(row["strategy_id"] is None for row in lib.ready_made_list(db_url, day))
+    added = lib.add_ready_made(["short_strangle", "iron_butterfly"], db_url, day)
+    assert [name for _, name in added] == ["Short strangle (ATM ± 2)", "Iron butterfly"]
+    assert lib.add_ready_made(["short_strangle"], db_url, day) == []                  # already there: not twice
+    rows = {row["key"]: row for row in lib.ready_made_list(db_url, day)}
+    assert rows["short_strangle"]["strategy_id"] == added[0][0] and rows["long_strangle"]["strategy_id"] is None
+    saved = lib.get_strategy(added[0][0], db_url)
+    assert saved["params"]["source"] == "options_backtester" and len(saved["legs"]) == 2
+    assert saved["legs"][0]["strike_rule"] == "ATM+2" and saved["legs"][1]["strike_rule"] == "ATM-2"
+    rest = lib.add_ready_made([], db_url, day)                                        # empty = all the others
+    assert len(rest) == 12
+    with pytest.raises(ValueError, match="Unknown ready-made"):
+        lib.add_ready_made(["nope"], db_url, day)

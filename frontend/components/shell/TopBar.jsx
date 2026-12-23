@@ -35,7 +35,7 @@ function Breadcrumb() {
       <ol className="flex min-w-0 items-center gap-1 text-sm">
         {page?.group && (
           <li className="hidden items-center gap-1 text-muted-foreground lg:flex">
-            <Link href="/" className="rounded-sm hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
+            <Link href="/modules" className="rounded-sm hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
               {page.group}
             </Link>
             <ChevronRight className="size-3.5" aria-hidden="true" />

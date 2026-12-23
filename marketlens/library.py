@@ -320,6 +320,103 @@ def import_strategies(text: str | bytes, url: str | None = None) -> list[tuple[i
     return added
 
 
+# ---------------------------------------------------------------- ready-made option strategies
+
+# Ready-made option strategies to add to the library with one click: the same leg-based strategies as the Option
+# Chain's strategy builder and the Options Backtester's templates (no new strategy types), as backtester settings,
+# so each one opens in the Options Backtester. Strikes count from ATM (+2 = two strikes higher). The backtester's
+# own five templates are added as they are (its 9:20 short straddle is the short straddle). A calendar spread needs two expiries, which a backtest cannot hold, so it
+# is not here.
+READY_MADE = {
+    "long_straddle": ("Long straddle", "Buy the ATM call and put; earns on a big move either way.",
+                      [("BUY", "CE", 0, 1, None), ("BUY", "PE", 0, 1, None)]),
+    "short_strangle": ("Short strangle (ATM ± 2)", "Sell the call 2 strikes above and the put 2 strikes below ATM; "
+                       "a wider range than the straddle. Stop loss 30% per leg.",
+                       [("SELL", "CE", 2, 1, 30), ("SELL", "PE", -2, 1, 30)]),
+    "long_strangle": ("Long strangle (ATM ± 2)", "Buy the call 2 strikes above and the put 2 strikes below ATM; "
+                      "cheaper than the straddle, needs a bigger move.",
+                      [("BUY", "CE", 2, 1, None), ("BUY", "PE", -2, 1, None)]),
+    "iron_butterfly": ("Iron butterfly", "Sell the ATM call and put, buy the call 4 strikes above and the put 4 "
+                       "strikes below; a short straddle with limited loss.",
+                       [("SELL", "CE", 0, 1, None), ("SELL", "PE", 0, 1, None),
+                        ("BUY", "CE", 4, 1, None), ("BUY", "PE", -4, 1, None)]),
+    "bull_call_spread": ("Bull call spread", "Buy the ATM call, sell the call 2 strikes above; for a rise, with "
+                         "limited loss and limited profit.", [("BUY", "CE", 0, 1, None), ("SELL", "CE", 2, 1, None)]),
+    "bear_put_spread": ("Bear put spread", "Buy the ATM put, sell the put 2 strikes below; for a fall, with limited "
+                        "loss and limited profit.", [("BUY", "PE", 0, 1, None), ("SELL", "PE", -2, 1, None)]),
+    "bull_put_spread": ("Bull put spread", "Sell the ATM put, buy the put 2 strikes below; earns when the index "
+                        "does not fall.", [("SELL", "PE", 0, 1, None), ("BUY", "PE", -2, 1, None)]),
+    "bear_call_spread": ("Bear call spread", "Sell the ATM call, buy the call 2 strikes above; earns when the index "
+                         "does not rise.", [("SELL", "CE", 0, 1, None), ("BUY", "CE", 2, 1, None)]),
+    "call_ratio_spread": ("Call ratio spread (1x2)", "Buy 1 ATM call, sell 2 calls 2 strikes above; the loss is "
+                          "unlimited on a very big rise.", [("BUY", "CE", 0, 1, None), ("SELL", "CE", 2, 2, None)]),
+}
+READY_UNDERLYING = "NIFTY"
+
+
+# The backtester templates (920_straddle, delta_strangle, ...) and READY_MADE, as {key: (name, description, settings)}.
+# The backtest period is the last year up to yesterday; the page can change it before running.
+def ready_made_settings(today: dt.date | None = None) -> dict:
+    from marketlens.backtest.options_bt import TEMPLATES, LegSpec, OptionsBacktestSettings, template_settings
+    end = (today or dt.date.today()) - dt.timedelta(days=1)
+    start = end - dt.timedelta(days=365)
+    out = {}
+    for key, (name, about, legs) in READY_MADE.items():
+        specs = [LegSpec(side, kind, lots=lots, value=value, sl=sl) for side, kind, value, lots, sl in legs]
+        out[key] = (name, about, OptionsBacktestSettings(READY_UNDERLYING, start, end, specs))
+    for key, template in TEMPLATES.items():
+        label = template["label"]
+        name, _, about = label.partition(": ")
+        out[key] = (name if about else label, about or label, template_settings(key, READY_UNDERLYING, start, end))
+    return out
+
+
+# The strike of a leg as words: "ATM", "ATM+2", "Rs 50 premium", "0.20 delta".
+def _leg_words(leg) -> str:
+    if leg.strike_rule == "PREMIUM":
+        strike = f"Rs {leg.value:g} premium"
+    elif leg.strike_rule == "DELTA":
+        strike = f"{leg.value:.2f} delta"
+    else:
+        strike = f"ATM{int(leg.value):+d}" if leg.value else "ATM"
+    lots = f" x{leg.lots}" if leg.lots != 1 else ""
+    return f"{leg.side} {leg.option_type} {strike}{lots}"
+
+
+# The ready-made strategies for the page: key, name, legs as words, description, and the id of the saved copy (None
+# when it is not in the library yet; a saved strategy with the same name counts).
+def ready_made_list(url: str | None = None, today: dt.date | None = None) -> list[dict]:
+    from sqlalchemy import select
+
+    from marketlens.db import get_session
+    from marketlens.models import Strategy
+    found = ready_made_settings(today)
+    with get_session(url) as session:
+        saved = dict(session.execute(select(Strategy.name, Strategy.id)).all())
+    return [{"key": key, "name": name, "legs": " · ".join(_leg_words(leg) for leg in settings.legs),
+             "description": about, "strategy_id": saved.get(name)}
+            for key, (name, about, settings) in found.items()]
+
+
+# Save the chosen ready-made strategies (all when `keys` is empty) in the library, skipping those already there.
+# Returns [(id, name)] of the ones added.
+def add_ready_made(keys: list[str] | None = None, url: str | None = None, today: dt.date | None = None) -> list:
+    from marketlens.backtest.options_bt import save_backtest_strategy
+    found = ready_made_settings(today)
+    unknown = [k for k in keys or [] if k not in found]
+    if unknown:
+        raise ValueError(f"Unknown ready-made strategy: {', '.join(unknown)}")
+    waiting = {row["key"] for row in ready_made_list(url, today) if row["strategy_id"] is None}
+    added = []
+    for key in keys or list(found):
+        if key not in waiting:
+            continue
+        name, about, settings = found[key]
+        added.append((save_backtest_strategy(name, settings, notes=f"Ready-made: {about}", url=url), name))
+    log.info("Added %d ready-made strategies", len(added))
+    return added
+
+
 # ================================================================ 3. trades (journal and performance)
 
 # Filled orders (paper and live) with their strategy names, oldest first.

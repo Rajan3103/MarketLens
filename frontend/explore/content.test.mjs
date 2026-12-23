@@ -12,7 +12,7 @@ test("the fixed texts are exactly the dashboard's", () => {
   assert.equal(historicalNote, "Historical analysis for learning, not a live trading recommendation.");
   assert.match(disclaimer, /Not investment advice/);
   assert.equal(brand.name, "MARKETLENS");
-  assert.equal(links.dashboard, "/");
+  assert.equal(links.dashboard, "/modules");
 });
 
 test("20 chapters, numbered 1 to 20, each complete", () => {

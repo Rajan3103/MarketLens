@@ -30,7 +30,7 @@ function useCountdown() {
 }
 
 export default function LoginForm() {
-  const next = safeNext(useSearchParams().get("next") || "/");
+  const next = safeNext(useSearchParams().get("next") || "/modules");
   const [checking, setChecking] = useState(true);    // asking the API whether a login is needed at all
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);

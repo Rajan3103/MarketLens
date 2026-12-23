@@ -1,7 +1,8 @@
 "use client";
 // Tab "Strategy library": every saved strategy with its last backtest and its forward-test results, filtered by where
-// it came from (?group=options|signals|momentum|etf). A click on a row opens its Sheet (?open=<id>). Below: export
-// and import as JSON. Data: GET /api/library/strategies.
+// it came from (?group=options|signals|momentum|etf). A click on a row opens its Sheet (?open=<id>). Below: the
+// ready-made option strategies (straddles, strangles, spreads) to add with one click, then export and import as JSON.
+// Data: GET /api/library/strategies.
 import { LibraryBig } from "lucide-react";
 
 import DataTable from "@/components/DataTable";
@@ -13,6 +14,7 @@ import { useApi } from "@/lib/queries";
 import useUrlChoices from "@/lib/useUrlChoices";
 
 import ImportExport from "./ImportExport";
+import ReadyMade from "./ReadyMade";
 import StrategySheet from "./StrategySheet";
 
 const DEFAULTS = { group: "all", open: 0 };
@@ -44,7 +46,7 @@ export default function LibraryTab({ options }) {
     <div className="min-w-0 space-y-6">
       {rows.length === 0 ? (
         <EmptyState icon={LibraryBig} title="No saved strategies yet"
-          text="Save one from the Options Backtester (4), Signals builder (7) or ETF Momentum (9), or import a JSON file below." />
+          text="Add a ready-made strategy below, save one from the Options Backtester (4), Signals builder (7) or ETF Momentum (9), or import a JSON file." />
       ) : (
         <div className="min-w-0 space-y-3">
           <ToggleGroup type="single" variant="outline" value={choices.group} aria-label="Filter by source"
@@ -64,6 +66,7 @@ export default function LibraryTab({ options }) {
           </p>
         </div>
       )}
+      <ReadyMade onOpen={(id) => choose({ open: id })} />
       <ImportExport rows={rows} />
       <StrategySheet id={choices.open} onClose={() => choose({ open: 0 })} onOpen={(id) => choose({ open: id })} />
     </div>

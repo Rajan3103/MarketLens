@@ -556,6 +556,11 @@ body:has(.explore-root) { background: #020617; }
 .explore-root .explore-hud-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); }
 .explore-root .explore-hud-btn:disabled { color: var(--text-muted); cursor: default; }
 .explore-root .explore-hud-btn--gold { color: var(--accent-gold); }
+/* "Open Modules →" is a link (to /modules), not a button: same size and centre, with a gold outline to stand out */
+.explore-root a.explore-hud-btn {
+  display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
+  border: 1px solid var(--accent-gold);
+}
 .explore-root .explore-counter {
   padding: 0 0.6rem; font-family: var(--font-mono), monospace; font-size: 12px; color: var(--text-muted);
   white-space: nowrap;

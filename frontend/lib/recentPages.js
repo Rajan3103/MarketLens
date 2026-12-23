@@ -8,7 +8,7 @@ import useStoredState from "@/lib/useStoredState";
 
 const KEY = "marketlens:recent-pages";
 const KEEP = 10;
-const SKIP = new Set(["/", "/login", "/ui-kit"]);         // not worth "continuing"
+const SKIP = new Set(["/", "/modules", "/explore", "/login", "/ui-kit"]);         // not worth "continuing"
 const NONE = [];                                          // one empty list, the same on every render
 
 export default function useRecentPages() {

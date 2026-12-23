@@ -26,7 +26,7 @@ export default function ModulesDialog({ open, onClose, goTo, returnFocus }) {
           </li>
         ))}
       </ul>
-      <p className="explore-dialog-foot"><a className="explore-pill" href={links.dashboard}>Open the dashboard →</a></p>
+      <p className="explore-dialog-foot"><a className="explore-pill" href={links.dashboard}>Open the Modules page →</a></p>
     </GlassDialog>
   );
 }

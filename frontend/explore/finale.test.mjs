@@ -19,7 +19,7 @@ test("chapter 20 is the finale with its badge, title and README stats", () => {
   assert.deepEqual(c.stats.map((s) => s.label), ["Tests passed", "Tables", "Scheduled jobs"]);
   assert.equal(c.stats[1].value, String(facts.tables));
   assert.equal(c.stats[2].value, String(facts.schedulerJobs));
-  assert.equal(links.dashboard, "/");
+  assert.equal(links.dashboard, "/modules");
   const widgets = readFileSync(new URL("./chapters/widgets.js", import.meta.url), "utf8");
   assert.match(widgets, /finale: FinaleWidget/);
 });

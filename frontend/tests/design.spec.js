@@ -93,7 +93,7 @@ for (const { title, href } of PAGES) {
 }
 
 test("Enter chooses in the page search, Escape closes menus and the phone menu", async ({ page, isMobile }) => {
-  await open(page, "/");
+  await open(page, "/modules");
   if (isMobile) {
     await page.getByRole("button", { name: "Open the menu" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
