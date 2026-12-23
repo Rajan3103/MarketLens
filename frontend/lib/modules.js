@@ -7,7 +7,7 @@
 // planned:  what the web page will do (shown by <ComingSoon>).
 
 export const START_PAGES = [
-  { title: "Modules", href: "/modules", icon: "House", keywords: ["start", "home", "dashboard", "modules"] },
+  { title: "Home", href: "/modules", icon: "House", keywords: ["start", "home", "dashboard", "modules"] },
   { title: "Settings & Status", href: "/settings", icon: "Settings", web: "ready",
     keywords: ["keys", "database", "scheduler", "jobs", "backup", "paper", "live", "mode"] },
 ];

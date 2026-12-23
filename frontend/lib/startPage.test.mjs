@@ -18,7 +18,7 @@ test("/ redirects to the 3D tour (not permanent, so it can change later)", async
 test("the dashboard lives at /modules and the old home page is gone", () => {
   assert.ok(existsSync(new URL("../app/modules/page.jsx", import.meta.url)));
   assert.ok(!existsSync(new URL("../app/page.jsx", import.meta.url)));
-  assert.match(read("../app/modules/page.jsx"), /title: "Modules"/);
+  assert.match(read("../app/modules/page.jsx"), /title: "Home"/);
   assert.equal(START_PAGES[0].href, "/modules");
   assert.ok(!START_PAGES.some((p) => p.href === "/"));
 });
@@ -34,4 +34,14 @@ test("the menu, the breadcrumb and the login all lead to /modules", () => {
   assert.match(read("../components/shell/Sidebar.jsx"), /href: "\/explore"/);
   assert.match(read("../components/shell/TopBar.jsx"), /<Link href="\/modules"/);
   assert.match(read("../app/login/LoginForm.jsx"), /get\("next"\) \|\| "\/modules"/);
+});
+
+test("the start page shows About MarketLens, not the 12 module cards (they are in the menu)", () => {
+  const page = read("../app/modules/HomeDashboard.jsx");
+  assert.match(page, /<ProjectInfo \/>/);
+  assert.doesNotMatch(page, /ModuleCards|GROUPS\.map/);
+  const about = read("../app/modules/ProjectInfo.jsx");
+  for (const title of ["About MarketLens", "What you can do", "How it works", "Safety first", "Built with"]) {
+    assert.ok(about.includes(title), title);
+  }
 });

@@ -206,7 +206,7 @@ $ cd frontend
 $ npm install                               # once, and when package.json changes
 $ npm run dev                               # open http://localhost:3000 (it opens the 3D tour)
 # [OUTPUT]: the 3D tour at /, its "Open Modules →" button goes to /modules (the dashboard), Settings & Status
-#           and modules 1–12 · a login page first when DASHBOARD_PASSWORD is set (the tour needs no login)
+#           (Home: tiles + About MarketLens; modules 1–12 in the menu) · a login page first when DASHBOARD_PASSWORD is set (the tour needs no login)
 ```
 
 #### 4️⃣ Background Services (leave running)

@@ -1,8 +1,8 @@
 "use client";
-// Home: a greeting with today's date in India, tiles for Nifty 50, Bank Nifty, India VIX (GET /api/market/snapshot)
-// and running strategies / today's P&L (GET /api/live/status), the 12 modules as cards in their 4 groups, and the
-// last 3 pages you visited, and a link to the 3D story (/explore). A tile whose route fails is hidden, with a small note saying why.
-import { ArrowRight, Clock, Orbit } from "lucide-react";
+// Home (/modules): a greeting with today's date in India, tiles for Nifty 50, Bank Nifty, India VIX
+// (GET /api/market/snapshot) and running strategies / today's P&L (GET /api/live/status), the last 3 pages you
+// visited, "About MarketLens" (ProjectInfo.jsx) and a link to the 3D story (/explore). The 12 modules are in the menu. A tile whose route fails is hidden, with a small note saying why.
+import { Clock, Orbit } from "lucide-react";
 import Link from "next/link";
 
 import EmptyState from "@/components/EmptyState";
@@ -10,14 +10,15 @@ import HistoricalNote from "@/components/HistoricalNote";
 import MetricCard from "@/components/MetricCard";
 import MetricGrid from "@/components/MetricGrid";
 import ModuleIcon from "@/components/ModuleIcon";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatInt, formatNumber, formatRelative, formatRs, pnlClass } from "@/lib/format";
-import { GROUPS, WEB_STATUS, pageFor } from "@/lib/modules";
+import { pageFor } from "@/lib/modules";
 import { useApi, useJob } from "@/lib/queries";
 import useRecentPages from "@/lib/recentPages";
 import useNow, { istHour, istWeekday } from "@/lib/useNow";
+
+import ProjectInfo from "./ProjectInfo";
 
 const INDEX_TILES = [["NIFTY", "Nifty 50"], ["BANKNIFTY", "Bank Nifty"], ["INDIAVIX", "India VIX"]];
 
@@ -85,44 +86,6 @@ function Tiles() {
   );
 }
 
-// The 12 modules as cards in their 4 groups.
-function ModuleCards() {
-  return (
-    <section aria-labelledby="modules-heading" className="space-y-6">
-      <h2 id="modules-heading" className="text-lg font-semibold">Modules</h2>
-      {GROUPS.map((group) => (
-        <div key={group.name} className="space-y-3">
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{group.name}</h3>
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {group.modules.map((m) => (
-              <li key={m.href}>
-                <Link href={m.href} className="group flex h-full flex-col gap-2 rounded-xl border bg-card p-4 outline-none
-                  transition-colors hover:border-primary/60 focus-visible:ring-3 focus-visible:ring-ring/50">
-                  <div className="flex items-start gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                      <ModuleIcon name={m.icon} />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold leading-snug"><span className="text-muted-foreground">{m.num}. </span>{m.title}</p>
-                    </div>
-                    <Badge className={m.web === "ready" ? "bg-profit/10 text-profit" : "bg-warning/10 text-warning"}>
-                      {WEB_STATUS[m.web]}
-                    </Badge>
-                  </div>
-                  <p className="text-sm text-muted-foreground">{m.description}</p>
-                  <span className="mt-auto flex items-center gap-1 text-xs font-medium text-primary">
-                    Open <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </section>
-  );
-}
-
 // The last 3 pages you opened (remembered in this browser).
 function ContinueList() {
   const { recent } = useRecentPages();
@@ -153,6 +116,7 @@ function ContinueList() {
   );
 }
 
+// The whole page, top to bottom.
 export default function HomeDashboard() {
   return (
     <div className="space-y-8">
@@ -164,7 +128,7 @@ export default function HomeDashboard() {
       </div>
       <Tiles />
       <ContinueList />
-      <ModuleCards />
+      <ProjectInfo />
       <HistoricalNote />
     </div>
   );

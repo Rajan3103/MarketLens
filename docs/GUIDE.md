@@ -380,7 +380,9 @@ Node.js and the web app's packages (see [Frontend](#frontend-web-app-nextjs) bel
 | keeps running; reloads when you save a `.py` file | keeps running; reloads when you save a `.jsx` file |
 
 Open **http://localhost:3000**: it starts with the 3D tour of the project. Click **Open Modules →** (top right) to
-reach the dashboard with the 12 modules (**http://localhost:3000/modules**) and use the menu on the left. Press `Ctrl + C` in each terminal to stop.
+reach the Home page (**http://localhost:3000/modules**): today's tiles, "Continue where you left off" and
+**About MarketLens** (what it does, how it works, the safety rules, a typical workflow). Open the 12 modules from
+the menu on the left. Press `Ctrl + C` in each terminal to stop.
 When a page says the API is not running, look at terminal 1.
 
 **The login:** with an empty `DASHBOARD_PASSWORD` in `.env` the app opens at once. To protect it (always do this on a
