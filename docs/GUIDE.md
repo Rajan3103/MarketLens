@@ -876,7 +876,7 @@ With the virtual environment turned on, run this from the MarketLens folder:
 python -m pytest -rs
 ```
 
-Today: **1312 passed, 28 skipped** (the skipped ones are option-pricing cases at the price
+Today: **1327 passed, 28 skipped** (the skipped ones are option-pricing cases at the price
 limit, where implied volatility cannot be measured). Add `-v` to see each test by name.
 
 - Database tests use **`TEST_DATABASE_URL`**, a separate database that the tests empty and
@@ -890,7 +890,7 @@ limit, where implied volatility cannot be measured). Add `-v` to see each test b
 
 ```bash
 npm run lint                        # mistakes in the code (ESLint)
-npm test                            # 94 checks of small functions: number formats, the login redirect, the search,
+npm test                            # 101 checks of small functions: number formats, the login redirect, the search,
                                     # and /explore (chapter maths, payoff sums, texts, what the login check skips)
 npm run build                       # every page can be built
 npx playwright install chromium     # once: downloads the test browser (on Ubuntu add --with-deps)

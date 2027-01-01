@@ -29,7 +29,7 @@ export const disclaimer = "Historical analysis for learning. Not investment advi
 // Numbers from README.md (SYS_DIAGNOSTICS and CAPABILITIES). Update them together with the README.
 export const facts = {
   modules: 12,
-  testsPassed: 1312,
+  testsPassed: 1327,
   tables: 31,
   migrations: "0001 → 0016",
   schedulerJobs: 10,
