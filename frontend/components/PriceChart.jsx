@@ -9,8 +9,8 @@
 //     markers={[{ time: "2026-11-10", side: "BUY", text: "MA cross" }]} />
 //   <PriceChart mode="line" candles={…} />          (a line of the closes)
 //   valueLabel="RSI": the word before the value in the read-out of a line chart (default "Close").
-//   onOneDay: on a daily chart, adds a "1D" range button that calls this (the page then loads 5-minute candles
-//             of the latest trading day). Range buttons longer than the data (5D on one day of candles) are hidden.
+//   showRanges={false}: no range buttons (the page has its own period choice, e.g. the market chart's strip).
+//   Range buttons longer than the data (5D on one day of candles) are hidden.
 //
 // time: "YYYY-MM-DD" for daily candles, or a moment (ISO text / seconds) for intraday ones (shown in IST).
 import { useTheme } from "next-themes";
@@ -55,7 +55,7 @@ function prepare(candles) {
 }
 
 function Chart({ candles = [], mode = "candles", overlays = [], markers = [], height = 420,
-  showVolume = true, title, valueLabel = "Close", onOneDay }) {
+  showVolume = true, title, valueLabel = "Close", showRanges = true }) {
   const box = useRef(null);
   const chart = useRef(null);                       // { api, lib, series: [], markers }
   const [ready, setReady] = useState(false);
@@ -67,8 +67,8 @@ function Chart({ candles = [], mode = "candles", overlays = [], markers = [], he
   // the days the candles cover; a range button is shown only when it is not longer than that (plus a day)
   const span = bars.length > 1
     ? (chartTimeToDate(bars[bars.length - 1].time) - chartTimeToDate(bars[0].time)) / 86400000 : 0;
-  const ranges = [...(!intraday && onOneDay ? [["1D", "oneDay"]] : []),
-    ...(intraday ? INTRADAY_RANGES : DAILY_RANGES).filter(([, days]) => days === null || days <= span + 1)];
+  const ranges = showRanges
+    ? (intraday ? INTRADAY_RANGES : DAILY_RANGES).filter(([, days]) => days === null || days <= span + 1) : [];
 
   // Create the chart once (the library is only downloaded in the browser), and remove it when leaving.
   useEffect(() => {
@@ -153,7 +153,6 @@ function Chart({ candles = [], mode = "candles", overlays = [], markers = [], he
 
   // A range button: show the last N days (All = everything).
   const showRange = (label, days) => {
-    if (days === "oneDay") { onOneDay(); return; }
     setRange(label);
     const c = chart.current;
     if (!c || !bars.length) return;
@@ -175,12 +174,12 @@ function Chart({ candles = [], mode = "candles", overlays = [], markers = [], he
     <div className="space-y-2 rounded-xl border bg-card p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         {title && <h3 className="text-sm font-semibold">{title}</h3>}
-        <div className="ml-auto flex gap-1" role="group" aria-label="Range">
+        {ranges.length > 0 && <div className="ml-auto flex gap-1" role="group" aria-label="Range">
           {ranges.map(([label, days]) => (
             <Button key={label} size="xs" variant={range === label ? "secondary" : "ghost"} aria-pressed={range === label}
               onClick={() => showRange(label, days)}>{label}</Button>
           ))}
-        </div>
+        </div>}
       </div>
       <div className="num flex min-h-5 flex-wrap gap-x-3 text-xs text-muted-foreground" aria-live="off">
         {bar && (

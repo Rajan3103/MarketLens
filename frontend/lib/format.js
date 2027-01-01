@@ -31,6 +31,15 @@ export function formatPct(value, decimals = 2, signed = false) {
   return `${signed && n > 0 ? "+" : ""}${formatNumber(n, decimals)} %`;
 }
 
+// A short % for tight spaces (the period strip): 0.92%, −0.71% (a real minus sign), 8.97K% from 1,000 %.
+export function formatPctShort(value) {
+  if (isEmpty(value)) return EMPTY;
+  const n = Number(value);
+  const size = Math.abs(n);
+  const text = size >= 1000 ? `${(size / 1000).toFixed(2)}K%` : `${size.toFixed(2)}%`;
+  return n < 0 ? `−${text}` : text;
+}
+
 // A big whole number (volume): 4,23,18,217.
 export function formatInt(value) {
   return formatNumber(value, 0);

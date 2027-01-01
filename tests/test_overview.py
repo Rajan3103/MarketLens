@@ -249,3 +249,25 @@ def test_breadth_and_sector_charts():
     tree = overview.sector_chart(table)
     assert tree.data[0].type == "treemap" and len(tree.data[0].labels) == len(overview.SECTOR_INDICES) - 1
     assert tree.data[0].marker.cmax == pytest.approx(1.0) and tree.data[0].marker.cmin == pytest.approx(-1.0)
+
+
+# ---------------------------------------------------------------- period strip
+
+# Each window compares the newest close with the last close on or before its start day.
+def test_period_returns():
+    days = pd.bdate_range("2021-01-04", "2026-12-31")
+    closes = pd.Series(range(100, 100 + len(days)), index=days, dtype=float)
+    out = {w["key"]: w for w in overview.period_returns(closes)}
+    last = closes.iloc[-1]
+    pct = lambda base: round((last / base - 1) * 100, 2)                           # noqa: E731
+    assert out["1d"]["pct"] == pct(closes.iloc[-2]) and out["5d"]["pct"] == pct(closes.iloc[-6])
+    assert out["1m"]["pct"] == pct(closes[:"2026-11-30"].iloc[-1])                 # 30 Nov is a Monday
+    assert out["ytd"]["pct"] == pct(closes[:"2025-12-31"].iloc[-1])
+    assert out["1y"]["pct"] == pct(closes[:"2025-12-31"].iloc[-1])
+    assert out["5y"]["pct"] == pct(closes[:"2021-12-31"].iloc[-1])
+    assert out["10y"]["pct"] is None                                               # history starts in 2021
+    assert out["all"]["pct"] == pct(closes.iloc[0])
+    assert [w["period"] for w in out.values()] == ["1d", "5d", "1mo", "3mo", "6mo", "ytd", "1y", "5y", "10y", "max"]
+    falling = pd.Series([200.0, 100.0], index=pd.to_datetime(["2026-12-30", "2026-12-31"]))
+    assert overview.period_returns(falling)[0]["pct"] == -50.0
+    assert all(w["pct"] is None for w in overview.period_returns(pd.Series([5.0], index=[pd.Timestamp("2026-12-31")])))

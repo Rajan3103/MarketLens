@@ -7,6 +7,7 @@
     GET /api/market/history/download?...&format=csv    the same rows as a CSV or Excel file
     GET /api/market/status                        Open / Pre-open / Closed / Holiday, IST time, next open
     GET /api/market/symbols?q=relia               type-ahead: stocks, ETFs and indices (at most 20)
+    GET /api/market/performance?symbol=TCS.NS     % change over 1 day, 5 days, 1 month ... all time (period strip)
     GET /api/market/symbols/lists                 every symbol in groups (indices, Nifty 50, Next 150, ETFs)
 
 The maths lives in marketlens/overview.py. Fetching the Nifty 50 snapshot
@@ -28,18 +29,21 @@ from marketlens.data import download_history
 from marketlens.export import to_csv_bytes, to_excel_bytes
 from marketlens.logger import get_logger
 from marketlens.overview import (SOURCE_YF, WINDOWS, breadth_chart, get_snapshot, has_no_volume, indicator_chart,
-                                 indicator_table, market_is_open, market_status, sector_changes, sector_chart,
-                                 sector_history, summarise)
+                                 indicator_table, market_is_open, market_status, period_returns, sector_changes,
+                                 sector_chart, sector_history, summarise)
 from marketlens.utils import TtlCache
 
 log = get_logger(__name__)
 router = APIRouter(prefix="/api/market", tags=["market"])
-PERIODS = ("1d", "1mo", "3mo", "6mo", "1y", "2y", "5y", "10y", "max")
+PERIODS = ("1d", "5d", "1mo", "3mo", "6mo", "ytd", "1y", "2y", "5y", "10y", "max")
 # Period shown -> (period downloaded, months kept); the extra history warms up the averages and RSI.
 # "1d" = the latest trading day in 5-minute candles: 5 days are downloaded so the averages are ready at 09:15.
-EXTRA = {"1d": ("5d", None), "1mo": ("6mo", 1), "3mo": ("1y", 3), "6mo": ("2y", 6), "1y": ("2y", 12), "2y": ("5y", 24),
+# "5d" = the last 5 trading days in 15-minute candles; "ytd" = daily candles since 1 January of the newest year.
+EXTRA = {"1d": ("5d", None), "5d": ("1mo", None), "ytd": ("2y", None), "1mo": ("6mo", 1), "3mo": ("1y", 3), "6mo": ("2y", 6), "1y": ("2y", 12), "2y": ("5y", 24),
          "5y": ("10y", 60), "10y": ("max", 120), "max": ("max", None)}
-INTERVALS = {"1d": "5m"}        # period shown -> candle size; every other period has daily candles
+INTERVALS = {"1d": "5m", "5d": "15m"}   # period shown -> candle size; every other period has daily candles
+SESSIONS = {"1d": 1, "5d": 5}            # intraday periods keep only their last N trading days
+PERFORMANCE_SECONDS = 300                # the all-time history behind the period strip: kept for 5 minutes
 IST = "Asia/Kolkata"
 COLUMNS = ["date", "open", "high", "low", "close", "volume", "ma_fast", "ma_slow", "ma200", "rsi", "bb_upper",
            "bb_lower", "signal"]
@@ -74,6 +78,20 @@ def symbols(q: str = Query(..., min_length=1, max_length=40, description="part o
     return SymbolSearch(query=q, matches=search_symbols(q, limit))
 
 
+# The % change over 1 day, 5 days, 1 month, 3 months, 6 months, year to date, 1 / 5 / 10 years and all time, from
+# the full daily history (one download, kept 5 minutes). Each window names the chart period that shows it.
+@router.get("/performance")
+def performance(symbol: str = Query(..., min_length=1, max_length=30, description="Yahoo symbol, e.g. TCS.NS")) -> dict:
+    """Returns for the period strip above the price chart; pct is null where the history is too short."""
+    symbol = symbol.strip().upper()
+    prices = CACHE.get(("history", symbol, "max", "1d"), PERFORMANCE_SECONDS,
+                       lambda: download_history(symbol, period="max"))
+    if prices.empty:
+        raise ApiError(f"No prices found for {symbol} on Yahoo Finance.")
+    return {"symbol": symbol, "as_of": pd.Timestamp(prices.index[-1]).date().isoformat(),
+            "windows": period_returns(prices["Close"]), "note": NOTE}
+
+
 # Every symbol in groups, for the dropdown that opens before anything is typed.
 @router.get("/symbols/lists", response_model=SymbolLists)
 def symbol_lists():
@@ -100,7 +118,8 @@ def _ist(index) -> pd.DatetimeIndex:
 
 
 # Prices of the chosen period with the averages, RSI, Bollinger Bands and Signal (date index), or a friendly 400.
-# period "1d": 5-minute candles of the latest trading day only (the days before just warm up the averages).
+# period "1d" / "5d": 5- / 15-minute candles of the last 1 / 5 trading days (the days before warm up the averages);
+# "ytd": daily candles of the newest year only.
 def history_frame(symbol: str, period: str, fast: int = 20, slow: int = 50) -> pd.DataFrame:
     fetch, months = EXTRA[period]
     interval = INTERVALS.get(period, "1d")
@@ -110,9 +129,12 @@ def history_frame(symbol: str, period: str, fast: int = 20, slow: int = 50) -> p
         raise ApiError(f"No prices found for {symbol} on Yahoo Finance. NSE shares end in .NS (e.g. RELIANCE.NS), "
                        "indices start with ^ (e.g. ^NSEI).")
     table = indicator_table(prices, fast, slow, months)
-    if interval != "1d":
+    if period in SESSIONS:
         days = _ist(table.index).date
-        table = table[days == days[-1]]
+        keep = sorted(set(days))[-SESSIONS[period]:]
+        table = table[pd.Series(days, index=table.index).isin(keep).to_numpy()]
+    elif period == "ytd":
+        table = table[table.index.year == table.index[-1].year]
     return table
 
 

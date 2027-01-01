@@ -49,6 +49,7 @@ GET_ROUTES = [
     "/api/scheduler/jobs", "/api/home", "/api/settings/cost-fields", "/api/auth/me",
     "/api/market/status", "/api/market/symbols?q=nifty", "/api/market/symbols/lists",
     "/api/market/history?symbol=RELIANCE.NS", "/api/market/history/download?symbol=RELIANCE.NS",
+    "/api/market/performance?symbol=RELIANCE.NS",
     "/api/market/snapshot", "/api/market/sectors",
     "/api/options/underlyings", "/api/options/expiries", "/api/options/chain", "/api/options/templates",
     "/api/jobs/no-such-job",

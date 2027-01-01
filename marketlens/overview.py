@@ -338,3 +338,44 @@ def indicator_chart(df: pd.DataFrame, fast: int = 20, slow: int = 50, show_ma200
     fig.update_yaxes(title_text="Volume (shares)", row=3, col=1)
     fig.update_xaxes(title_text="Date", row=3, col=1)
     return fig
+
+
+# ---------------------------------------------------------------- returns over the usual periods
+
+# The period strip above the price chart: (key, label, chart period for /api/market/history, how far back).
+# "back" is a number of trading days ("rows"), months, "ytd" (the last close of the year before) or "all".
+RETURN_WINDOWS = [
+    ("1d", "1 day", "1d", ("rows", 1)), ("5d", "5 days", "5d", ("rows", 5)),
+    ("1m", "1 month", "1mo", ("months", 1)), ("3m", "3 months", "3mo", ("months", 3)),
+    ("6m", "6 months", "6mo", ("months", 6)), ("ytd", "Year to date", "ytd", ("ytd", None)),
+    ("1y", "1 year", "1y", ("months", 12)), ("5y", "5 years", "5y", ("months", 60)),
+    ("10y", "10 years", "10y", ("months", 120)), ("all", "All time", "max", ("all", None)),
+]
+
+
+def period_returns(closes: pd.Series) -> list[dict]:
+    """closes: daily closes with a date index (oldest first). For each window of RETURN_WINDOWS: the % change
+    from the close at its start to the newest close. The start is the last close on or before that day
+    (1 month back from 15 Dec = the close of 15 Nov or the trading day before). pct is None when the history
+    does not go back that far (a 10-year change for a share listed 3 years ago)."""
+    closes = pd.Series(closes, dtype=float).dropna()
+    closes.index = pd.DatetimeIndex(closes.index).tz_localize(None) if getattr(closes.index, "tz", None) else \
+        pd.DatetimeIndex(closes.index)
+    closes = closes.sort_index()
+    out = []
+    for key, label, period, (kind, amount) in RETURN_WINDOWS:
+        base = None
+        if len(closes) >= 2:
+            last_day = closes.index[-1]
+            if kind == "rows":
+                base = closes.iloc[-1 - amount] if len(closes) > amount else None
+            elif kind == "all":
+                base = closes.iloc[0]
+            else:
+                start = (pd.Timestamp(last_day.year - 1, 12, 31) if kind == "ytd"
+                         else last_day - pd.DateOffset(months=amount))
+                before = closes[closes.index <= start]
+                base = before.iloc[-1] if len(before) else None
+        pct = None if base is None or base == 0 else round((closes.iloc[-1] / base - 1) * 100, 2)
+        out.append({"key": key, "label": label, "period": period, "pct": pct})
+    return out

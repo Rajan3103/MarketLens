@@ -1,8 +1,9 @@
 "use client";
-// Price chart for any ticker: daily candles (or 5-minute candles of the latest trading day with 1D), volume, the fast / slow moving averages (MA 20 / MA 50 by default),
+// Price chart for any ticker: daily candles (5- / 15-minute candles for 1 day / 5 days), volume, the fast / slow moving averages (MA 20 / MA 50 by default),
 // buy arrows where the fast average crosses above the slow one and sell arrows where it crosses below, optional
 // 200-day MA and Bollinger Bands, an RSI (14) panel, the past crossovers as a table, and a CSV / Excel download.
 // Data: GET /api/market/history?chart=false (Yahoo Finance, daily or 5-minute; every number is worked out in Python).
+// The period strip (PeriodStrip.jsx) picks the period and shows the % change over each one.
 // Ticker, period, averages and the two switches live in the address (?symbol=TCS.NS&period=2y), set by the page.
 import { CandlestickChart, Info } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -21,13 +22,13 @@ import SwitchField from "@/components/SwitchField";
 import TickerSearch from "@/components/TickerSearch";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { toChartTime } from "@/lib/chartTheme";
 import { formatDate, formatNumber, formatRs, formatTimeIST } from "@/lib/format";
 import { useApi } from "@/lib/queries";
 import { typedToYahoo } from "@/lib/tickers";
 
-export const PERIODS = [["1d", "1D"], ["6mo", "6M"], ["1y", "1Y"], ["2y", "2Y"], ["5y", "5Y"]];
+import PeriodStrip from "./PeriodStrip";
+
 // One-click tickers under the search box (every other symbol is in the Ticker dropdown).
 const QUICK = ["^NSEI", "^NSEBANK", "RELIANCE.NS", "TCS.NS", "HDFCBANK.NS", "INFY.NS", "ICICIBANK.NS", "SBIN.NS",
   "NIFTYBEES.NS", "GOLDBEES.NS"];
@@ -38,6 +39,12 @@ const MAX_DAYS = 200;
 const isIntraday = (data) => data?.interval && data.interval !== "1d";
 // The word for one step of the averages: a day, or a 5-minute candle.
 const stepWord = (intraday) => (intraday ? "candle" : "day");
+// "5-minute candles, last trading day", "15-minute candles, last 5 trading days" or "daily candles".
+function candleWords(data) {
+  if (!isIntraday(data)) return "daily candles";
+  const minutes = parseInt(data.interval, 10);
+  return `${minutes}-minute candles, ${data.period === "1d" ? "last trading day" : "last 5 trading days"}`;
+}
 
 // The signal table's columns; the average titles follow the chosen days (or candles).
 function signalColumns(fast, slow, intraday) {
@@ -83,7 +90,7 @@ function Tiles({ data }) {
   return (
     <MetricGrid columns={5}>
       <MetricCard label={`${intraday ? "Last" : "Close"} ${last ? when(last) : ""}`} value={formatRs(last?.close)}
-        change={change} help={intraday ? "Change since the day's first 5-minute candle" : "Change from the day before"} />
+        change={change} help={intraday ? "Change since the first candle shown" : "Change from the day before"} />
       <MetricCard label={`${fast}-${step} / ${slow}-${step} MA`} value={`${formatRs(last?.ma_fast, 0)} / ${formatRs(last?.ma_slow, 0)}`} />
       <MetricCard label="Trend" value={trendUp === null ? "–" : trendUp ? `▲ ${fast} above ${slow}` : `▼ ${fast} below ${slow}`} />
       <MetricCard label="RSI (14)" value={formatNumber(last?.rsi, 1)}
@@ -95,7 +102,7 @@ function Tiles({ data }) {
 }
 
 // The candles, averages and arrows, then the RSI panel.
-function Charts({ data, ma200, bollinger, onOneDay }) {
+function Charts({ data, ma200, bollinger }) {
   const { rows, signals, fast, slow, symbol } = data;
   const drawn = useMemo(() => {
     const candles = rows.map((r) => ({ time: r.date, open: r.open, high: r.high, low: r.low, close: r.close,
@@ -114,9 +121,8 @@ function Charts({ data, ma200, bollinger, onOneDay }) {
 
   return (
     <div className="space-y-3">
-      <PriceChart title={`${symbol} · ${isIntraday(data) ? "5-minute candles, latest trading day" : "daily candles"}`}
-        candles={drawn.candles} overlays={drawn.overlays} markers={drawn.markers} height={440}
-        showVolume={!data.no_volume} onOneDay={onOneDay} />
+      <PriceChart title={`${symbol} · ${candleWords(data)}`} candles={drawn.candles} overlays={drawn.overlays}
+        markers={drawn.markers} height={440} showVolume={!data.no_volume} showRanges={false} />
       <PriceChart title="RSI (14)" mode="line" valueLabel="RSI" candles={drawn.rsi} height={140} showVolume={false} />
     </div>
   );
@@ -159,7 +165,7 @@ export default function ChartSection({ open, choices, choose }) {
         </CardTitle>
         <CardDescription className="flex items-center gap-1.5">
           <Info className="size-3.5 shrink-0" aria-hidden="true" />
-          Daily candles from Yahoo Finance (one per trading day); 1D shows 5-minute candles of the latest trading day.
+          Candles from Yahoo Finance: daily, or 5-minute (1 day) and 15-minute (5 days) candles.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -169,18 +175,12 @@ export default function ChartSection({ open, choices, choose }) {
             <TickerSearch id="mo-ticker" value={symbol} browse allowTyped
               onChange={(match) => choose({ symbol: match.yahoo || typedToYahoo(match.symbol) })} />
           </FormField>
-          <FormField label="Period" htmlFor="mo-period">
-            <ToggleGroup id="mo-period" type="single" variant="outline" value={period} aria-label="Period"
-              onValueChange={(v) => v && choose({ period: v })}>
-              {PERIODS.map(([value, label]) => <ToggleGroupItem key={value} value={value}>{label}</ToggleGroupItem>)}
-            </ToggleGroup>
-          </FormField>
           <form onSubmit={apply} className="flex flex-wrap items-end gap-3">
-            <FormField label="Fast average" unit={period === "1d" ? "candles" : "days"} htmlFor="mo-fast">
+            <FormField label="Fast average" unit={period === "1d" || period === "5d" ? "candles" : "days"} htmlFor="mo-fast">
               <NumberInput id="mo-fast" value={draft.fast} min={MIN_DAYS} max={MAX_DAYS} className="w-24"
                 onChange={(v) => setDraft((d) => ({ ...d, fast: v }))} />
             </FormField>
-            <FormField label="Slow average" unit={period === "1d" ? "candles" : "days"} htmlFor="mo-slow">
+            <FormField label="Slow average" unit={period === "1d" || period === "5d" ? "candles" : "days"} htmlFor="mo-slow">
               <NumberInput id="mo-slow" value={draft.slow} min={MIN_DAYS} max={MAX_DAYS} className="w-24"
                 onChange={(v) => setDraft((d) => ({ ...d, slow: v }))} />
             </FormField>
@@ -198,6 +198,7 @@ export default function ChartSection({ open, choices, choose }) {
           <SwitchField id="mo-ma200" label="200-day MA" checked={ma200} onChange={(v) => choose({ ma200: v })} />
           <SwitchField id="mo-bb" label="Bollinger Bands (20, 2)" checked={bollinger} onChange={(v) => choose({ bb: v })} />
         </div>
+        <PeriodStrip symbol={symbol} period={period} onPick={(value) => choose({ period: value })} />
         {problem && <ErrorBox title="Check the averages" message={problem} />}
 
         {usable && isError && !shown && <ErrorBox error={error} onRetry={refresh} />}
@@ -207,7 +208,7 @@ export default function ChartSection({ open, choices, choose }) {
           <>
             {loading && <p className="text-xs text-muted-foreground" aria-live="polite">Refreshing…</p>}
             <Tiles data={shown} />
-            <Charts data={shown} ma200={ma200} bollinger={bollinger} onOneDay={() => choose({ period: "1d" })} />
+            <Charts data={shown} ma200={ma200} bollinger={bollinger} />
             {shown.no_volume && (
               <p className="text-xs text-muted-foreground">This ticker has no volume data on yfinance (indices usually don&apos;t).</p>
             )}

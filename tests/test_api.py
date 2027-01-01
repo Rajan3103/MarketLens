@@ -139,7 +139,7 @@ def test_market_history_friendly_errors(client, monkeypatch):
     monkeypatch.setattr(yfinance, "download", lambda ticker, **kw: pd.DataFrame())
     bad_period = client.get("/api/market/history", params={"symbol": "RELIANCE.NS", "period": "7y"})
     assert bad_period.status_code == 400 and bad_period.json() == {
-        "error": "period must be one of 1d, 1mo, 3mo, 6mo, 1y, 2y, 5y, 10y, max (not '7y')"}
+        "error": "period must be one of 1d, 5d, 1mo, 3mo, 6mo, ytd, 1y, 2y, 5y, 10y, max (not '7y')"}
     unknown = client.get("/api/market/history", params={"symbol": "NOPE.NS"})
     assert unknown.status_code == 400 and "No prices found for NOPE.NS" in unknown.json()["error"]
     missing = client.get("/api/market/history")
@@ -177,6 +177,38 @@ def test_market_history_one_day(client, monkeypatch):
     assert csv.text.splitlines()[1].startswith("2026-12-31T09:15:00+05:30,") and len(csv.text.splitlines()) == 76
     daily = client.get("/api/market/history", params={"symbol": "TCS.NS", "chart": "false"}).json()
     assert daily["interval"] == "1d"
+
+
+# 5d: the last 5 trading days in 15-minute candles; ytd: the daily candles of the newest year only.
+def test_market_history_five_days_and_ytd(client, monkeypatch):
+    times = pd.DatetimeIndex([])
+    for day in pd.bdate_range("2026-12-21", "2026-12-31"):                    # 9 sessions of 25 candles (UTC)
+        times = times.append(pd.date_range(f"{day.date()} 03:45", periods=25, freq="15min", tz="UTC"))
+    closes = [100 + (i % 40) for i in range(len(times))]
+    intraday = pd.DataFrame({"Open": closes, "High": closes, "Low": closes, "Close": closes,
+                             "Volume": [10] * len(times)}, index=times)
+    asked = {}
+    monkeypatch.setattr(yfinance, "download", lambda ticker, **kw: asked.update(kw) or intraday)
+    body = client.get("/api/market/history", params={"symbol": "TCS.NS", "period": "5d", "chart": "false"}).json()
+    assert asked["interval"] == "15m" and body["interval"] == "15m" and body["count"] == 5 * 25
+    assert body["rows"][0]["date"].startswith("2026-12-25T09:15") and body["rows"][-1]["date"].startswith("2026-12-31")
+    monkeypatch.setattr(yfinance, "download", lambda ticker, **kw: fake_prices(300))      # 2026-03-02 .. 2027-04-23
+    rows = client.get("/api/market/history", params={"symbol": "TCS.NS", "period": "ytd", "chart": "false"}).json()["rows"]
+    assert rows[0]["date"] == "2027-01-01" and rows[-1]["date"] == "2027-04-23"
+
+
+# The period strip: the % change over each window, from one all-time download.
+def test_market_performance(client, monkeypatch):
+    asked = {}
+    monkeypatch.setattr(yfinance, "download", lambda ticker, **kw: asked.update(kw) or fake_prices(300))
+    body = client.get("/api/market/performance", params={"symbol": "tcs.ns"}).json()
+    assert asked["period"] == "max" and body["symbol"] == "TCS.NS" and body["as_of"] == "2027-04-23"
+    windows = {w["key"]: w for w in body["windows"]}
+    assert list(windows) == ["1d", "5d", "1m", "3m", "6m", "ytd", "1y", "5y", "10y", "all"]
+    assert windows["ytd"]["period"] == "ytd" and windows["all"]["period"] == "max"
+    assert windows["5y"]["pct"] is None and windows["all"]["pct"] is not None
+    monkeypatch.setattr(yfinance, "download", lambda ticker, **kw: pd.DataFrame())
+    assert client.get("/api/market/performance", params={"symbol": "NOPE.NS"}).status_code == 400
 
 
 # Only the chosen period is returned; the extra downloaded days only warm up the averages.
