@@ -1,0 +1,11 @@
+<!-- MarketLens browser-tab icon: an orange square (the theme's accent) with a rising chart, like the menu logo. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="3" fill="#f7931a"/>
+  <g fill="none" stroke="#000000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M7 24V19"/>
+    <path d="M13 24V15"/>
+    <path d="M19 24V17"/>
+    <path d="M25 24V11"/>
+    <path d="M6 14l7-6 6 4 7-6"/>
+  </g>
+</svg>

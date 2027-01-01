@@ -787,6 +787,8 @@ Every page uses the same pieces from `frontend/components/`, so they look and be
 | `format.js` | Rs, %, numbers and dates in the Indian style |
 | `useUrlChoices.js`, `useStoredState.js` | choices kept in the address; choices kept in this browser |
 
+The theme is **"Trading terminal"**: black (dark, the default) or warm white (light), square corners and orange
+accents. The browser-tab icon is `frontend/app/icon.svg`.
 Colours come from `frontend/app/globals.css` (names such as `profit`, `loss`, `paper`, `warning`); use those names
 instead of new colours, so light and dark both work. `npm run check-contrast` checks that they are readable.
 

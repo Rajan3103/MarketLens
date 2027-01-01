@@ -1,11 +1,13 @@
 /*
   MarketLens design system: every colour, font and corner radius lives here as a CSS variable.
+  Theme: "Trading terminal": black (dark) or warm white (light), square corners, orange accents.
 
   - :root holds the LIGHT theme, .dark the DARK theme (the default). next-themes puts class="dark" on <html>.
   - @theme inline turns each variable into Tailwind classes: --color-profit -> text-profit, bg-profit/10,
     border-profit ... so pages never use one-off colours like text-green-600.
   - Every text colour has at least 4.5:1 contrast on background, card and muted, and on its own 10 % tint
     (bg-profit/10 behind text-profit). Check again after a change: node scripts/check-contrast.mjs
+  - Accent (primary, ring, menu highlight, first chart line): orange.
   - Trading colours: profit (green), loss (red), warning (amber), live (red), paper (blue), demo (amber).
     Each has a -foreground colour for text on a solid fill (bg-live text-live-foreground).
 */
@@ -80,106 +82,108 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* ---------------------------------------------------------------- light theme */
+/* ---------------------------------------------------------------- light theme ("Trading terminal", light) */
+/* Warm off-white page, white cards, square corners and dark-orange accents. */
 :root {
-  --radius: 0.625rem;
+  --radius: 0.125rem;          /* square corners: 2 px (rounded-lg), a touch more on bigger boxes */
 
-  --background: #ffffff;
-  --foreground: #0f172a;
+  --background: #fafaf9;
+  --foreground: #1c1917;
   --card: #ffffff;
-  --card-foreground: #0f172a;
+  --card-foreground: #1c1917;
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
-  --primary: #1d4ed8;
+  --popover-foreground: #1c1917;
+  --primary: #a8420b;
   --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #52607a;
-  --accent: #e8eef8;
-  --accent-foreground: #0f172a;
+  --secondary: #f5f5f4;
+  --secondary-foreground: #1c1917;
+  --muted: #f5f5f4;
+  --muted-foreground: #57534e;
+  --accent: #fdece0;
+  --accent-foreground: #1c1917;
   --destructive: #b91c1c;
-  --border: #e2e8f0;
-  --input: #cbd5e1;
-  --ring: #1d4ed8;
+  --border: #e7e5e4;
+  --input: #d6d3d1;
+  --ring: #c2410c;
 
-  --profit: #13692f;
+  --profit: #116b32;
   --profit-foreground: #ffffff;
   --loss: #b91c1c;
   --loss-foreground: #ffffff;
-  --warning: #954508;
+  --warning: #92400e;
   --warning-foreground: #ffffff;
   --live: #b42318;
   --live-foreground: #ffffff;
   --paper: #1d4ed8;
   --paper-foreground: #ffffff;
-  --demo: #8a4b06;
+  --demo: #854d0e;
   --demo-foreground: #ffffff;
 
-  --chart-1: #2563eb;
-  --chart-2: #c2410c;
-  --chart-3: #0f766e;
-  --chart-4: #7c3aed;
-  --chart-5: #be185d;
+  --chart-1: #c2410c;          /* orange: the main line (portfolio, price) */
+  --chart-2: #1d4ed8;          /* blue */
+  --chart-3: #0f766e;          /* teal */
+  --chart-4: #7c3aed;          /* violet */
+  --chart-5: #be185d;          /* pink */
 
-  --sidebar: #f8fafc;
-  --sidebar-foreground: #0f172a;
-  --sidebar-primary: #1d4ed8;
+  --sidebar: #f5f5f4;
+  --sidebar-foreground: #1c1917;
+  --sidebar-primary: #a8420b;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e8eef8;
-  --sidebar-accent-foreground: #0f172a;
-  --sidebar-border: #e2e8f0;
-  --sidebar-ring: #1d4ed8;
+  --sidebar-accent: #fdece0;
+  --sidebar-accent-foreground: #1c1917;
+  --sidebar-border: #e7e5e4;
+  --sidebar-ring: #c2410c;
 }
 
-/* ---------------------------------------------------------------- dark theme (the default) */
+/* ---------------------------------------------------------------- dark theme (the default; "Trading terminal") */
+/* Black page, near-black cards, square corners and orange accents. */
 .dark {
-  --background: #0b0f17;
-  --foreground: #e6e9ef;
-  --card: #121826;
-  --card-foreground: #e6e9ef;
-  --popover: #121826;
-  --popover-foreground: #e6e9ef;
-  --primary: #60a5fa;
-  --primary-foreground: #0b0f17;
-  --secondary: #1c2333;
-  --secondary-foreground: #e6e9ef;
-  --muted: #1c2333;
-  --muted-foreground: #9ba5b7;
-  --accent: #1e2a40;
-  --accent-foreground: #e6e9ef;
+  --background: #000000;
+  --foreground: #ededed;
+  --card: #0d0d0d;
+  --card-foreground: #ededed;
+  --popover: #111111;
+  --popover-foreground: #ededed;
+  --primary: #f7931a;
+  --primary-foreground: #000000;
+  --secondary: #171717;
+  --secondary-foreground: #ededed;
+  --muted: #171717;
+  --muted-foreground: #a3a3a3;
+  --accent: #2a1a0b;
+  --accent-foreground: #ededed;
   --destructive: #f87171;
-  --border: #263042;
-  --input: #2f3a4f;
-  --ring: #60a5fa;
+  --border: #262626;
+  --input: #333333;
+  --ring: #f7931a;
 
   --profit: #34d399;
-  --profit-foreground: #0b0f17;
+  --profit-foreground: #000000;
   --loss: #f87171;
-  --loss-foreground: #0b0f17;
+  --loss-foreground: #000000;
   --warning: #fbbf24;
-  --warning-foreground: #0b0f17;
+  --warning-foreground: #000000;
   --live: #ff7a7a;
-  --live-foreground: #0b0f17;
+  --live-foreground: #000000;
   --paper: #60a5fa;
-  --paper-foreground: #0b0f17;
+  --paper-foreground: #000000;
   --demo: #fbbf24;
-  --demo-foreground: #0b0f17;
+  --demo-foreground: #000000;
 
-  --chart-1: #3b82f6;
-  --chart-2: #f97316;
-  --chart-3: #14b8a6;
-  --chart-4: #a78bfa;
-  --chart-5: #ec4899;
+  --chart-1: #f7931a;          /* orange: the main line (portfolio, price) */
+  --chart-2: #4da3ff;          /* blue */
+  --chart-3: #2dd4bf;          /* teal */
+  --chart-4: #a78bfa;          /* violet */
+  --chart-5: #f472b6;          /* pink */
 
-  --sidebar: #0e131d;
-  --sidebar-foreground: #e6e9ef;
-  --sidebar-primary: #60a5fa;
-  --sidebar-primary-foreground: #0b0f17;
-  --sidebar-accent: #1e2a40;
-  --sidebar-accent-foreground: #e6e9ef;
-  --sidebar-border: #263042;
-  --sidebar-ring: #60a5fa;
+  --sidebar: #0a0a0a;
+  --sidebar-foreground: #ededed;
+  --sidebar-primary: #f7931a;
+  --sidebar-primary-foreground: #000000;
+  --sidebar-accent: #2a1a0b;
+  --sidebar-accent-foreground: #ededed;
+  --sidebar-border: #262626;
+  --sidebar-ring: #f7931a;
 }
 
 /* Numbers that must line up in columns: <span className="num">1,23,456.50</span> */

@@ -21,6 +21,10 @@ import LiveSection, { LivePlaceholder } from "./LiveSection";
 import SectorHeatmap from "./SectorHeatmap";
 
 const DEFAULTS = { symbol: "RELIANCE.NS", period: "1y", fast: 20, slow: 50, ma200: false, bb: false, window: "1d" };
+// Without the Dhan keys this page uses Yahoo Finance: real prices, just late (never made-up DEMO prices).
+const NO_KEY_NOTE = "These are real prices from Yahoo Finance, about 15 minutes late (free, no key needed). Add "
+  + "DHAN_CLIENT_ID and DHAN_ACCESS_TOKEN to .env for live prices from Dhan.";
+
 const MARKET_DOT = { open: "ok", pre_open: "warn", closed: "off", holiday: "off" };
 
 const HELP = {
@@ -62,7 +66,7 @@ function UpdatedLine({ market, open }) {
 export default function MarketOverview() {
   const [choices, choose] = useUrlChoices(DEFAULTS);
   const market = useApi("market/status", { refreshSeconds: 60 });
-  const health = useApi("health");                        // shared with the top bar: decides the DEMO banner
+  const health = useApi("health");                        // shared with the top bar: are the Dhan keys missing?
   const open = market.data?.state === "open";
   const hydrated = useHydrated();
 
@@ -74,7 +78,7 @@ export default function MarketOverview() {
           banner and the market line above them are known, so nothing is pushed down afterwards */}
       {hydrated && health.isFetched && market.isFetched ? (
         <>
-          <DemoBanner />
+          {health.data?.demo && <DemoBanner demo={false} note={NO_KEY_NOTE} />}
           <UpdatedLine market={market.data} open={open} />
           <LiveSection open={open} />
           <SectorHeatmap open={open} windowId={choices.window} onWindow={(w) => choose({ window: w })} />
