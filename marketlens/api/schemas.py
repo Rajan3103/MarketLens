@@ -77,6 +77,19 @@ class SymbolMatch(BaseModel):
     lists: list[str]               # nifty50, nifty200, etfs (empty for an index)
 
 
+class SymbolGroup(BaseModel):
+    """One group of the symbol dropdown (Indices, Nifty 50 stocks, ...)."""
+    key: str                       # indices | nifty50 | next150 | etfs
+    label: str
+    rows: list[SymbolMatch]
+
+
+class SymbolLists(BaseModel):
+    """GET /api/market/symbols/lists"""
+    groups: list[SymbolGroup]
+    count: int                     # how many symbols in all the groups
+
+
 class SymbolSearch(BaseModel):
     """GET /api/market/symbols?q=..."""
     query: str

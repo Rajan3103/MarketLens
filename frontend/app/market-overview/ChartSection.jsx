@@ -24,9 +24,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { formatDate, formatNumber, formatRs } from "@/lib/format";
 import { useApi } from "@/lib/queries";
+import { typedToYahoo } from "@/lib/tickers";
 
 export const PERIODS = [["6mo", "6M"], ["1y", "1Y"], ["2y", "2Y"], ["5y", "5Y"]];
-const QUICK = ["RELIANCE.NS", "TCS.NS", "HDFCBANK.NS", "^NSEI", "^NSEBANK"];
+// One-click tickers under the search box (every other symbol is in the Ticker dropdown).
+const QUICK = ["^NSEI", "^NSEBANK", "RELIANCE.NS", "TCS.NS", "HDFCBANK.NS", "INFY.NS", "ICICIBANK.NS", "SBIN.NS",
+  "NIFTYBEES.NS", "GOLDBEES.NS"];
 const MIN_DAYS = 5;
 const MAX_DAYS = 200;
 
@@ -148,9 +151,10 @@ export default function ChartSection({ open, choices, choose }) {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-end gap-3">
-          <FormField label="Ticker" htmlFor="mo-ticker" hint="NSE shares end in .NS; ^NSEI is the Nifty 50"
-            className="w-full sm:w-72">
-            <TickerSearch id="mo-ticker" value={symbol} onChange={(match) => choose({ symbol: match.yahoo })} />
+          <FormField label="Ticker" htmlFor="mo-ticker"
+            hint="Click to pick from every index, Nifty 200 stock and ETF, or type any NSE symbol" className="w-full sm:w-80">
+            <TickerSearch id="mo-ticker" value={symbol} browse allowTyped
+              onChange={(match) => choose({ symbol: match.yahoo || typedToYahoo(match.symbol) })} />
           </FormField>
           <FormField label="Period" htmlFor="mo-period">
             <ToggleGroup id="mo-period" type="single" variant="outline" value={period} aria-label="Period"

@@ -77,3 +77,19 @@ def search_symbols(text: str, limit: int = MAX_MATCHES, rows=None) -> list[dict]
     by_symbol = {row["symbol"]: row for row in rows}
     limit = max(1, min(limit, MAX_MATCHES))
     return [dict(by_symbol[s], lists=list(by_symbol[s]["lists"])) for *_, s in sorted(ranked)[:limit]]
+
+
+# Every known symbol in groups, for the "pick from a list" dropdown: indices (the app's order), Nifty 50 stocks, the
+# other Nifty 200 stocks (Nifty Next 150) and ETFs, each group A to Z except the indices. Every symbol appears once.
+#   symbol_groups() -> [{"key": "indices", "label": "Indices", "rows": [{symbol, yahoo, name, kind, lists}, ...]}, ...]
+def symbol_groups(rows=None) -> list[dict]:
+    rows = all_symbols() if rows is None else rows
+    copy = lambda row: dict(row, lists=list(row["lists"]))                    # noqa: E731  (never hand out the cache)
+    by_name = lambda group: sorted(group, key=lambda r: r["symbol"])          # noqa: E731
+    indices = [copy(r) for r in rows if r["kind"] == "index"]
+    nifty50 = by_name(copy(r) for r in rows if r["kind"] == "stock" and "nifty50" in r["lists"])
+    next150 = by_name(copy(r) for r in rows if r["kind"] == "stock" and "nifty50" not in r["lists"])
+    etfs = by_name(copy(r) for r in rows if r["kind"] == "etf")
+    groups = [("indices", "Indices", indices), ("nifty50", "Nifty 50 stocks", nifty50),
+              ("next150", "Nifty Next 150 stocks (rest of Nifty 200)", next150), ("etfs", "ETFs", etfs)]
+    return [{"key": key, "label": label, "rows": group} for key, label, group in groups if group]

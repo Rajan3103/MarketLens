@@ -7,6 +7,7 @@
     GET /api/market/history/download?...&format=csv    the same rows as a CSV or Excel file
     GET /api/market/status                        Open / Pre-open / Closed / Holiday, IST time, next open
     GET /api/market/symbols?q=relia               type-ahead: stocks, ETFs and indices (at most 20)
+    GET /api/market/symbols/lists                 every symbol in groups (indices, Nifty 50, Next 150, ETFs)
 
 The maths lives in marketlens/overview.py. Fetching the Nifty 50 snapshot
 takes about 8 seconds, so it runs as a background job: /snapshot answers at once with the last snapshot
@@ -22,7 +23,7 @@ from fastapi.responses import Response
 
 from marketlens.api.errors import ApiError
 from marketlens.api.jobs import get_job, start_job
-from marketlens.api.schemas import MarketStatus, SymbolSearch, df_to_records, fig_to_json
+from marketlens.api.schemas import MarketStatus, SymbolLists, SymbolSearch, df_to_records, fig_to_json
 from marketlens.data import download_history
 from marketlens.export import to_csv_bytes, to_excel_bytes
 from marketlens.logger import get_logger
@@ -68,6 +69,15 @@ def symbols(q: str = Query(..., min_length=1, max_length=40, description="part o
     """Nifty 50 / Nifty 200 stocks, ETFs and the indices the app uses; best matches first."""
     from marketlens.symbols import search_symbols
     return SymbolSearch(query=q, matches=search_symbols(q, limit))
+
+
+# Every symbol in groups, for the dropdown that opens before anything is typed.
+@router.get("/symbols/lists", response_model=SymbolLists)
+def symbol_lists():
+    """Indices, Nifty 50 stocks, the other Nifty 200 stocks and ETFs: each symbol once, grouped."""
+    from marketlens.symbols import symbol_groups
+    groups = symbol_groups()
+    return SymbolLists(groups=groups, count=sum(len(g["rows"]) for g in groups))
 
 
 # ---------------------------------------------------------------- price chart

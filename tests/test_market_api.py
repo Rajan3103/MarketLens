@@ -13,7 +13,7 @@ from marketlens import config, market_clock
 from marketlens.api import main as api_main
 from marketlens.broker.candles import IST
 from marketlens.market_clock import NSE_HOLIDAYS_PAGE, holiday_note, upcoming_holidays
-from marketlens.symbols import MAX_MATCHES, all_symbols, search_symbols
+from marketlens.symbols import MAX_MATCHES, all_symbols, search_symbols, symbol_groups
 
 HOLIDAYS = {dt.date(2026, 11, 24): "Prakash Gurpurb Sri Guru Nanak Dev", dt.date(2026, 12, 25): "Christmas"}
 
@@ -144,6 +144,27 @@ def test_all_symbols():
     assert rows["NIFTYBEES"]["kind"] == "etf" and rows["NIFTYBEES"]["yahoo"] == "NIFTYBEES.NS"
     for ticker in ("^NSEI", "^NSEBANK", "^BSESN", "^INDIAVIX", "NIFTY_FIN_SERVICE.NS", "^CNXIT"):
         assert rows[ticker]["kind"] == "index"
+
+
+# The dropdown's groups: every known symbol exactly once, in the right group, stocks A to Z.
+def test_symbol_groups():
+    groups = symbol_groups()
+    assert [g["key"] for g in groups] == ["indices", "nifty50", "next150", "etfs"]
+    rows = {g["key"]: [r["symbol"] for r in g["rows"]] for g in groups}
+    assert rows["indices"][0] == "^NSEI" and "^NSEBANK" in rows["indices"]
+    assert "RELIANCE" in rows["nifty50"] and "RELIANCE" not in rows["next150"]
+    assert "ABB" in rows["next150"] and "GOLDBEES" in rows["etfs"]
+    assert rows["nifty50"] == sorted(rows["nifty50"]) and rows["next150"] == sorted(rows["next150"])
+    every = [s for group in rows.values() for s in group]
+    assert len(every) == len(set(every)) == len(all_symbols())
+    groups[1]["rows"][0]["lists"].append("x")                          # changing an answer never changes the cache
+    assert "x" not in symbol_groups()[1]["rows"][0]["lists"]
+
+
+def test_symbol_lists_api():
+    body = TestClient(api_main.create_app(url="postgresql+psycopg://u@127.0.0.1:9/x")).get("/api/market/symbols/lists").json()
+    assert body["count"] == sum(len(g["rows"]) for g in body["groups"]) == len(all_symbols()) > 200
+    assert body["groups"][0]["label"] == "Indices" and body["groups"][0]["rows"][0]["yahoo"] == "^NSEI"
 
 
 # Best match first; indices keep the app's order (Nifty 50 first); at most 20.
