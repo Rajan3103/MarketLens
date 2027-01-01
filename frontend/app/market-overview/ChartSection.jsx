@@ -1,8 +1,8 @@
 "use client";
-// Price chart for any ticker: daily candles, volume, the fast / slow moving averages (MA 20 / MA 50 by default),
+// Price chart for any ticker: daily candles (or 5-minute candles of the latest trading day with 1D), volume, the fast / slow moving averages (MA 20 / MA 50 by default),
 // buy arrows where the fast average crosses above the slow one and sell arrows where it crosses below, optional
 // 200-day MA and Bollinger Bands, an RSI (14) panel, the past crossovers as a table, and a CSV / Excel download.
-// Data: GET /api/market/history?chart=false (Yahoo Finance, daily; every number is worked out in Python).
+// Data: GET /api/market/history?chart=false (Yahoo Finance, daily or 5-minute; every number is worked out in Python).
 // Ticker, period, averages and the two switches live in the address (?symbol=TCS.NS&period=2y), set by the page.
 import { CandlestickChart, Info } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -16,34 +16,42 @@ import Loading from "@/components/Loading";
 import MetricCard from "@/components/MetricCard";
 import MetricGrid from "@/components/MetricGrid";
 import NumberInput from "@/components/NumberInput";
-import PriceChart from "@/components/PriceChart";
+import PriceChart, { chartTimeLabel } from "@/components/PriceChart";
 import SwitchField from "@/components/SwitchField";
 import TickerSearch from "@/components/TickerSearch";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { formatDate, formatNumber, formatRs } from "@/lib/format";
+import { toChartTime } from "@/lib/chartTheme";
+import { formatDate, formatNumber, formatRs, formatTimeIST } from "@/lib/format";
 import { useApi } from "@/lib/queries";
 import { typedToYahoo } from "@/lib/tickers";
 
-export const PERIODS = [["6mo", "6M"], ["1y", "1Y"], ["2y", "2Y"], ["5y", "5Y"]];
+export const PERIODS = [["1d", "1D"], ["6mo", "6M"], ["1y", "1Y"], ["2y", "2Y"], ["5y", "5Y"]];
 // One-click tickers under the search box (every other symbol is in the Ticker dropdown).
 const QUICK = ["^NSEI", "^NSEBANK", "RELIANCE.NS", "TCS.NS", "HDFCBANK.NS", "INFY.NS", "ICICIBANK.NS", "SBIN.NS",
   "NIFTYBEES.NS", "GOLDBEES.NS"];
 const MIN_DAYS = 5;
 const MAX_DAYS = 200;
 
-// The signal table's columns; the average titles follow the chosen days.
-function signalColumns(fast, slow) {
+// "5-minute candles" answers (period 1d) have a time in each row, not just a date.
+const isIntraday = (data) => data?.interval && data.interval !== "1d";
+// The word for one step of the averages: a day, or a 5-minute candle.
+const stepWord = (intraday) => (intraday ? "candle" : "day");
+
+// The signal table's columns; the average titles follow the chosen days (or candles).
+function signalColumns(fast, slow, intraday) {
+  const step = stepWord(intraday);
   return [
-    { key: "date", label: "Date", kind: "date" },
+    intraday ? { key: "date", label: "Time", kind: "text", render: (r) => chartTimeLabel(toChartTime(r.date)) }
+      : { key: "date", label: "Date", kind: "date" },
     { key: "type", label: "Signal", kind: "text",
       render: (r) => (r.type === "bullish"
         ? <span className="font-semibold text-profit">▲ Bullish cross (buy)</span>
         : <span className="font-semibold text-loss">▼ Bearish cross (sell)</span>) },
     { key: "close", label: "Close", kind: "rs" },
-    { key: "ma_fast", label: `${fast}-day MA`, kind: "rs" },
-    { key: "ma_slow", label: `${slow}-day MA`, kind: "rs" },
+    { key: "ma_fast", label: `${fast}-${step} MA`, kind: "rs" },
+    { key: "ma_slow", label: `${slow}-${step} MA`, kind: "rs" },
   ];
 }
 
@@ -61,29 +69,33 @@ function line(rows, key) {
 }
 
 // The tiles above the chart, from the newest rows.
+// On a 1D chart the change is from the day's first candle (there is no "day before" in the rows).
 function Tiles({ data }) {
   const { rows, signals, fast, slow } = data;
+  const intraday = isIntraday(data);
+  const step = stepWord(intraday);
   const last = rows[rows.length - 1];
-  const prev = rows[rows.length - 2];
+  const prev = intraday ? { close: rows[0]?.open } : rows[rows.length - 2];
   const change = last && prev && prev.close ? (100 * (last.close - prev.close)) / prev.close : null;
+  const when = (row) => (intraday ? formatTimeIST(row.date) : formatDate(row.date));
   const lastSignal = signals[signals.length - 1];
   const trendUp = last && last.ma_fast !== null && last.ma_slow !== null ? last.ma_fast > last.ma_slow : null;
   return (
     <MetricGrid columns={5}>
-      <MetricCard label={`Close ${formatDate(last?.date)}`} value={formatRs(last?.close)} change={change}
-        help="Change from the day before" />
-      <MetricCard label={`${fast}-day / ${slow}-day MA`} value={`${formatRs(last?.ma_fast, 0)} / ${formatRs(last?.ma_slow, 0)}`} />
+      <MetricCard label={`${intraday ? "Last" : "Close"} ${last ? when(last) : ""}`} value={formatRs(last?.close)}
+        change={change} help={intraday ? "Change since the day's first 5-minute candle" : "Change from the day before"} />
+      <MetricCard label={`${fast}-${step} / ${slow}-${step} MA`} value={`${formatRs(last?.ma_fast, 0)} / ${formatRs(last?.ma_slow, 0)}`} />
       <MetricCard label="Trend" value={trendUp === null ? "–" : trendUp ? `▲ ${fast} above ${slow}` : `▼ ${fast} below ${slow}`} />
       <MetricCard label="RSI (14)" value={formatNumber(last?.rsi, 1)}
         help="Above 70 is often called overbought, below 30 oversold" />
       <MetricCard label="Last crossover" value={lastSignal
-        ? `${lastSignal.type === "bullish" ? "▲ Buy" : "▼ Sell"} ${formatDate(lastSignal.date)}` : "None in this period"} />
+        ? `${lastSignal.type === "bullish" ? "▲ Buy" : "▼ Sell"} ${when(lastSignal)}` : "None in this period"} />
     </MetricGrid>
   );
 }
 
 // The candles, averages and arrows, then the RSI panel.
-function Charts({ data, ma200, bollinger }) {
+function Charts({ data, ma200, bollinger, onOneDay }) {
   const { rows, signals, fast, slow, symbol } = data;
   const drawn = useMemo(() => {
     const candles = rows.map((r) => ({ time: r.date, open: r.open, high: r.high, low: r.low, close: r.close,
@@ -102,8 +114,9 @@ function Charts({ data, ma200, bollinger }) {
 
   return (
     <div className="space-y-3">
-      <PriceChart title={`${symbol} · daily candles`} candles={drawn.candles} overlays={drawn.overlays}
-        markers={drawn.markers} height={440} showVolume={!data.no_volume} />
+      <PriceChart title={`${symbol} · ${isIntraday(data) ? "5-minute candles, latest trading day" : "daily candles"}`}
+        candles={drawn.candles} overlays={drawn.overlays} markers={drawn.markers} height={440}
+        showVolume={!data.no_volume} onOneDay={onOneDay} />
       <PriceChart title="RSI (14)" mode="line" valueLabel="RSI" candles={drawn.rsi} height={140} showVolume={false} />
     </div>
   );
@@ -146,7 +159,7 @@ export default function ChartSection({ open, choices, choose }) {
         </CardTitle>
         <CardDescription className="flex items-center gap-1.5">
           <Info className="size-3.5 shrink-0" aria-hidden="true" />
-          Daily candles from Yahoo Finance: one candle per trading day (no intraday candles here).
+          Daily candles from Yahoo Finance (one per trading day); 1D shows 5-minute candles of the latest trading day.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -163,11 +176,11 @@ export default function ChartSection({ open, choices, choose }) {
             </ToggleGroup>
           </FormField>
           <form onSubmit={apply} className="flex flex-wrap items-end gap-3">
-            <FormField label="Fast average" unit="days" htmlFor="mo-fast">
+            <FormField label="Fast average" unit={period === "1d" ? "candles" : "days"} htmlFor="mo-fast">
               <NumberInput id="mo-fast" value={draft.fast} min={MIN_DAYS} max={MAX_DAYS} className="w-24"
                 onChange={(v) => setDraft((d) => ({ ...d, fast: v }))} />
             </FormField>
-            <FormField label="Slow average" unit="days" htmlFor="mo-slow">
+            <FormField label="Slow average" unit={period === "1d" ? "candles" : "days"} htmlFor="mo-slow">
               <NumberInput id="mo-slow" value={draft.slow} min={MIN_DAYS} max={MAX_DAYS} className="w-24"
                 onChange={(v) => setDraft((d) => ({ ...d, slow: v }))} />
             </FormField>
@@ -194,7 +207,7 @@ export default function ChartSection({ open, choices, choose }) {
           <>
             {loading && <p className="text-xs text-muted-foreground" aria-live="polite">Refreshing…</p>}
             <Tiles data={shown} />
-            <Charts data={shown} ma200={ma200} bollinger={bollinger} />
+            <Charts data={shown} ma200={ma200} bollinger={bollinger} onOneDay={() => choose({ period: "1d" })} />
             {shown.no_volume && (
               <p className="text-xs text-muted-foreground">This ticker has no volume data on yfinance (indices usually don&apos;t).</p>
             )}
@@ -204,11 +217,11 @@ export default function ChartSection({ open, choices, choose }) {
               <h3 className="font-semibold">Past crossover signals ({shown.signals.length})</h3>
               <DownloadButton path="market/history/download" params={params} formats={["csv", "xlsx"]} />
             </div>
-            <DataTable columns={signalColumns(fast, slow)} rows={newestFirst} pageSize={10} rowKey={(r) => r.date}
+            <DataTable columns={signalColumns(fast, slow, isIntraday(shown))} rows={newestFirst} pageSize={10} rowKey={(r) => r.date}
               downloadName={`${symbol.replace("^", "")}-crossovers`}
               emptyText={`No crossover in this period: the ${fast}-day average stayed on the same side of the ${slow}-day one.`} />
             <p className="text-xs text-muted-foreground">
-              {shown.count} trading days shown. The download has every day with its prices, both averages, the 200-day
+              {shown.count} {isIntraday(shown) ? "5-minute candles" : "trading days"} shown. The download has every row with its prices, both averages, the 200-day
               average, RSI 14, the Bollinger Bands and the signal (+1 buy, -1 sell, 0 none).
             </p>
             <HistoricalNote className="mt-0" />

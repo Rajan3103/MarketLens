@@ -20,10 +20,21 @@ MAX_MATCHES = 20
 KIND_ORDER = {"index": 0, "stock": 1, "etf": 2}      # equally good matches: indices first, then stocks, then ETFs
 
 
-# The indices used by the app: (Yahoo ticker, name). Read from the pages' own lists so they never differ.
+# Broad-market indices for the chart and search, beyond the index cards: (Yahoo ticker, name). Each one was checked
+# to have daily history on Yahoo Finance. Not here: Nifty Smallcap 100 (^CNXSC), Nifty Midcap 100
+# (NIFTY_MIDCAP_100.NS), Nifty Services (^CNXSERVICE) and Nifty Private Bank (NIFTY_PVT_BANK.NS): Yahoo gives only
+# today's price for them, no history, so a chart of them would be empty.
+MORE_INDICES = [("^NSMIDCP", "Nifty Next 50"), ("^CNX100", "Nifty 100"), ("^CNX200", "Nifty 200"),
+                ("^CRSLDX", "Nifty 500"), ("^NSEMDCP50", "Nifty Midcap 50"), ("NIFTYMIDCAP150.NS", "Nifty Midcap 150")]
+
+
+# The indices used by the app: (Yahoo ticker, name). Read from the pages' own lists so they never differ:
+# the index cards, then the broad-market indices above, then the heatmap's sector indices.
 def index_symbols() -> list[tuple[str, str]]:
     from marketlens.overview import INDEX_CARDS, SECTOR_INDICES
     found = {ticker: name for name, _, ticker in INDEX_CARDS}
+    for ticker, name in MORE_INDICES:
+        found.setdefault(ticker, name)
     for sector, ticker in SECTOR_INDICES:
         found.setdefault(ticker, f"Nifty {sector}")
     return list(found.items())

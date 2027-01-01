@@ -17,6 +17,7 @@ from marketlens import config
 from marketlens.api import main as api_main
 from marketlens.api.schemas import df_to_records, fig_to_json, table_of
 from marketlens.api.routes import market
+from marketlens.overview import SECTOR_INDICES
 
 SECRET_VALUE = "super-secret-dhan-token-123456"
 
@@ -138,7 +139,7 @@ def test_market_history_friendly_errors(client, monkeypatch):
     monkeypatch.setattr(yfinance, "download", lambda ticker, **kw: pd.DataFrame())
     bad_period = client.get("/api/market/history", params={"symbol": "RELIANCE.NS", "period": "7y"})
     assert bad_period.status_code == 400 and bad_period.json() == {
-        "error": "period must be one of 1mo, 3mo, 6mo, 1y, 2y, 5y, 10y, max (not '7y')"}
+        "error": "period must be one of 1d, 1mo, 3mo, 6mo, 1y, 2y, 5y, 10y, max (not '7y')"}
     unknown = client.get("/api/market/history", params={"symbol": "NOPE.NS"})
     assert unknown.status_code == 400 and "No prices found for NOPE.NS" in unknown.json()["error"]
     missing = client.get("/api/market/history")
@@ -155,6 +156,27 @@ def test_unexpected_error_is_hidden(client, monkeypatch):
     assert "hunter2" not in answer.text and "Traceback" not in answer.text
     assert client.errors and "RuntimeError" in client.errors[0][1]
     assert client.get("/no/such/page").json() == {"error": "No such address. See /docs for the list."}
+
+
+# 1d: 5-minute candles of the latest trading day only, times in India time; the earlier days warm up the averages.
+def test_market_history_one_day(client, monkeypatch):
+    times = pd.DatetimeIndex([])
+    for day in ("2026-12-30", "2026-12-31"):                                    # two sessions of 75 candles (UTC)
+        times = times.append(pd.date_range(f"{day} 03:45", periods=75, freq="5min", tz="UTC"))
+    closes = [100 + (i % 30) for i in range(len(times))]
+    prices = pd.DataFrame({"Open": closes, "High": [c + 1 for c in closes], "Low": [c - 1 for c in closes],
+                           "Close": closes, "Volume": [1000] * len(times)}, index=times)
+    asked = {}
+    monkeypatch.setattr(yfinance, "download", lambda ticker, **kw: asked.update(kw) or prices)
+    body = client.get("/api/market/history", params={"symbol": "TCS.NS", "period": "1d", "chart": "false"}).json()
+    assert asked["interval"] == "5m" and asked["period"] == "5d" and body["interval"] == "5m"
+    assert body["count"] == 75 and body["rows"][0]["date"] == "2026-12-31T09:15:00+05:30"
+    assert body["rows"][-1]["date"] == "2026-12-31T15:25:00+05:30"
+    assert body["rows"][0]["ma_slow"] is not None                           # warmed up by the day before
+    csv = client.get("/api/market/history/download", params={"symbol": "TCS.NS", "period": "1d"})
+    assert csv.text.splitlines()[1].startswith("2026-12-31T09:15:00+05:30,") and len(csv.text.splitlines()) == 76
+    daily = client.get("/api/market/history", params={"symbol": "TCS.NS", "chart": "false"}).json()
+    assert daily["interval"] == "1d"
 
 
 # Only the chosen period is returned; the extra downloaded days only warm up the averages.
@@ -322,7 +344,7 @@ def test_sectors(client, monkeypatch):
     monkeypatch.setattr(market, "sector_history", lambda: calls.append(1) or fake_sector_data())
     body = client.get("/api/market/sectors", params={"window": "1 week"}).json()
     assert body["windows"] == ["1 day", "1 week", "1 month"] and body["skipped"] == ["Media"]
-    assert len(body["rows"]) == 9 and body["rows"][0]["pct_change"] == round((1.01 ** 5 - 1) * 100, 2)
+    assert len(body["rows"]) == len(SECTOR_INDICES) - 1 and body["rows"][0]["pct_change"] == round((1.01 ** 5 - 1) * 100, 2)
     assert "Skipped" in body["note"] and body["chart"]["data"][0]["type"] == "treemap"
     client.get("/api/market/sectors")
     assert calls == [1]                                   # kept for 5 minutes, any window

@@ -175,7 +175,7 @@ def fake_sector_data() -> pd.DataFrame:
 @pytest.mark.parametrize("window, back", [("1 day", 1), ("1 week", 5), ("1 month", 21)])
 def test_sector_changes(window, back):
     table, skipped = overview.sector_changes(fake_sector_data(), window)
-    assert len(table) == 9 and skipped == ["Media"]
+    assert len(table) == len(overview.SECTOR_INDICES) - 1 and skipped == ["Media"]
     assert table["pct_change"].round(6).eq(round((1.01 ** back - 1) * 100, 6)).all()
     assert list(table["sector"])[:3] == ["Bank", "IT", "Auto"]
 
@@ -247,5 +247,5 @@ def test_breadth_and_sector_charts():
     assert [t.name for t in bar.data] == ["Advances", "Unchanged", "Declines"] and bar.data[0].x == (30,)
     table, _ = overview.sector_changes(fake_sector_data(), "1 day")
     tree = overview.sector_chart(table)
-    assert tree.data[0].type == "treemap" and len(tree.data[0].labels) == 9
+    assert tree.data[0].type == "treemap" and len(tree.data[0].labels) == len(overview.SECTOR_INDICES) - 1
     assert tree.data[0].marker.cmax == pytest.approx(1.0) and tree.data[0].marker.cmin == pytest.approx(-1.0)

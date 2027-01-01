@@ -197,7 +197,7 @@ def get_snapshot(client: DhanDataClient | None = None) -> Snapshot:
 SECTOR_INDICES = [
     ("Bank", "^NSEBANK"), ("IT", "^CNXIT"), ("Auto", "^CNXAUTO"), ("Pharma", "^CNXPHARMA"),
     ("FMCG", "^CNXFMCG"), ("Metal", "^CNXMETAL"), ("Realty", "^CNXREALTY"),
-    ("Energy", "^CNXENERGY"), ("PSU Bank", "^CNXPSUBANK"), ("Media", "^CNXMEDIA"),
+    ("Energy", "^CNXENERGY"), ("PSU Bank", "^CNXPSUBANK"), ("Infra", "^CNXINFRA"), ("Media", "^CNXMEDIA"),
 ]
 # How far back each heatmap period compares, in trading days
 WINDOWS = {"1 day": 1, "1 week": 5, "1 month": 21}

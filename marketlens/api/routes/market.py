@@ -34,10 +34,13 @@ from marketlens.utils import TtlCache
 
 log = get_logger(__name__)
 router = APIRouter(prefix="/api/market", tags=["market"])
-PERIODS = ("1mo", "3mo", "6mo", "1y", "2y", "5y", "10y", "max")
-# Period shown -> (period downloaded, months kept); the extra history warms up the averages and RSI
-EXTRA = {"1mo": ("6mo", 1), "3mo": ("1y", 3), "6mo": ("2y", 6), "1y": ("2y", 12), "2y": ("5y", 24),
+PERIODS = ("1d", "1mo", "3mo", "6mo", "1y", "2y", "5y", "10y", "max")
+# Period shown -> (period downloaded, months kept); the extra history warms up the averages and RSI.
+# "1d" = the latest trading day in 5-minute candles: 5 days are downloaded so the averages are ready at 09:15.
+EXTRA = {"1d": ("5d", None), "1mo": ("6mo", 1), "3mo": ("1y", 3), "6mo": ("2y", 6), "1y": ("2y", 12), "2y": ("5y", 24),
          "5y": ("10y", 60), "10y": ("max", 120), "max": ("max", None)}
+INTERVALS = {"1d": "5m"}        # period shown -> candle size; every other period has daily candles
+IST = "Asia/Kolkata"
 COLUMNS = ["date", "open", "high", "low", "close", "volume", "ma_fast", "ma_slow", "ma200", "rsi", "bb_upper",
            "bb_lower", "signal"]
 FORMATS = {"csv": ("text/csv", "csv"),
@@ -90,18 +93,32 @@ def _check(symbol: str, period: str) -> tuple[str, str]:
     return symbol, period
 
 
+# The candle times in India time (Yahoo gives intraday times with a time zone; a plain time is taken as UTC).
+def _ist(index) -> pd.DatetimeIndex:
+    index = pd.DatetimeIndex(index)
+    return (index.tz_localize("UTC") if index.tz is None else index).tz_convert(IST)
+
+
 # Prices of the chosen period with the averages, RSI, Bollinger Bands and Signal (date index), or a friendly 400.
+# period "1d": 5-minute candles of the latest trading day only (the days before just warm up the averages).
 def history_frame(symbol: str, period: str, fast: int = 20, slow: int = 50) -> pd.DataFrame:
     fetch, months = EXTRA[period]
-    prices = CACHE.get(("history", symbol, fetch), HISTORY_SECONDS, lambda: download_history(symbol, period=fetch))
+    interval = INTERVALS.get(period, "1d")
+    prices = CACHE.get(("history", symbol, fetch, interval), HISTORY_SECONDS,
+                       lambda: download_history(symbol, period=fetch, interval=interval))
     if prices.empty:
         raise ApiError(f"No prices found for {symbol} on Yahoo Finance. NSE shares end in .NS (e.g. RELIANCE.NS), "
                        "indices start with ^ (e.g. ^NSEI).")
-    return indicator_table(prices, fast, slow, months)
+    table = indicator_table(prices, fast, slow, months)
+    if interval != "1d":
+        days = _ist(table.index).date
+        table = table[days == days[-1]]
+    return table
 
 
-# The table with our short column names and plain dates, prices rounded to paise.
-def _rows(table: pd.DataFrame, fast: int, slow: int) -> pd.DataFrame:
+# The table with our short column names and plain dates (intraday: the time in India, e.g.
+# 2026-12-31T09:15:00+05:30), prices rounded to paise.
+def _rows(table: pd.DataFrame, fast: int, slow: int, intraday: bool = False) -> pd.DataFrame:
     out = table.copy()
     out.index.name = "date"
     out = out.reset_index().rename(columns={
@@ -110,13 +127,16 @@ def _rows(table: pd.DataFrame, fast: int, slow: int) -> pd.DataFrame:
         "Signal": "signal"})
     if "ma_slow" not in out:                     # slow = 200: MA200 and the slow average are the same column
         out["ma_slow"] = out["ma200"]
-    out["date"] = pd.to_datetime(out["date"]).dt.date
+    if intraday:
+        out["date"] = [t.isoformat() for t in _ist(out["date"])]
+    else:
+        out["date"] = pd.to_datetime(out["date"]).dt.date
     numbers = ["open", "high", "low", "close", "ma_fast", "ma_slow", "ma200", "rsi", "bb_upper", "bb_lower"]
     out[numbers] = out[numbers].round(2)                   # Yahoo's adjusted prices have 13 decimals
     return out[COLUMNS]
 
 
-# Daily candles with the chosen averages, crossovers, MA200, RSI(14), Bollinger Bands and the 3-panel chart.
+# Daily candles (or 5-minute candles of the latest day for period=1d) with the chosen averages, crossovers, MA200, RSI(14), Bollinger Bands and the 3-panel chart.
 @router.get("/history")
 def history(symbol: str = Query(..., min_length=1, max_length=30, description="Yahoo symbol, e.g. RELIANCE.NS or ^NSEI"),
             period: str = Query("1y", description=f"one of {', '.join(PERIODS)}"),
@@ -128,14 +148,15 @@ def history(symbol: str = Query(..., min_length=1, max_length=30, description="Y
     """Prices and signals: signal +1 = fast average crossed above the slow one (bullish), -1 = crossed below."""
     symbol, period = _check(symbol, period)
     table = history_frame(symbol, period, fast, slow)
-    rows = _rows(table, fast, slow)
+    interval = INTERVALS.get(period, "1d")
+    rows = _rows(table, fast, slow, intraday=interval != "1d")
     crosses = rows[rows["signal"] != 0]
     signals = [{"date": r["date"], "type": "bullish" if r["signal"] > 0 else "bearish", "close": r["close"],
                 "ma_fast": r["ma_fast"], "ma_slow": r["ma_slow"]}
                for r in df_to_records(crosses[["date", "signal", "close", "ma_fast", "ma_slow"]])]
     figure = (fig_to_json(indicator_chart(table, fast, slow, show_ma200=ma200, show_bb=bollinger,
                                           title=f"{symbol}: {fast} / {slow}-day moving averages")) if chart else None)
-    return {"symbol": symbol, "period": period, "fast": fast, "slow": slow, "count": len(rows),
+    return {"symbol": symbol, "period": period, "interval": interval, "fast": fast, "slow": slow, "count": len(rows),
             "rows": df_to_records(rows), "signals": signals, "no_volume": has_no_volume(table),
             "chart": figure, "note": NOTE}
 
@@ -150,7 +171,7 @@ def history_download(symbol: str = Query(..., min_length=1, max_length=30), peri
     kind = format.strip().lower()
     if kind not in FORMATS:
         raise ApiError("format must be csv or xlsx")
-    rows = _rows(history_frame(symbol, period, fast, slow), fast, slow)
+    rows = _rows(history_frame(symbol, period, fast, slow), fast, slow, intraday=period in INTERVALS)
     if 200 in (fast, slow):
         rows = rows.drop(columns="ma200")
     rows = rows.rename(columns={"ma_fast": f"ma{fast}", "ma_slow": f"ma{slow}", "rsi": "rsi14"})

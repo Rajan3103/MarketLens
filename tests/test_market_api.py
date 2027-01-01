@@ -142,8 +142,13 @@ def test_all_symbols():
     rows = {r["symbol"]: r for r in all_symbols()}
     assert rows["RELIANCE"]["lists"] == ["nifty50", "nifty200"] and rows["RELIANCE"]["kind"] == "stock"
     assert rows["NIFTYBEES"]["kind"] == "etf" and rows["NIFTYBEES"]["yahoo"] == "NIFTYBEES.NS"
-    for ticker in ("^NSEI", "^NSEBANK", "^BSESN", "^INDIAVIX", "NIFTY_FIN_SERVICE.NS", "^CNXIT"):
+    for ticker in ("^NSEI", "^NSEBANK", "^BSESN", "^INDIAVIX", "NIFTY_FIN_SERVICE.NS", "^CNXIT", "^NSMIDCP", "^CNX100",
+                   "^CNX200", "^CRSLDX", "^NSEMDCP50", "NIFTYMIDCAP150.NS", "^CNXINFRA", "^CNXMETAL", "^CNXMEDIA"):
         assert rows[ticker]["kind"] == "index"
+    assert rows["^NSMIDCP"]["name"] == "Nifty Next 50" and rows["^CRSLDX"]["name"] == "Nifty 500"
+    assert rows["^CNXINFRA"]["name"] == "Nifty Infra"
+    for no_history in ("^CNXSC", "NIFTY_MIDCAP_100.NS", "^CNXSERVICE", "NIFTY_PVT_BANK.NS"):
+        assert no_history not in rows                                  # Yahoo has no history for these
 
 
 # The dropdown's groups: every known symbol exactly once, in the right group, stocks A to Z.

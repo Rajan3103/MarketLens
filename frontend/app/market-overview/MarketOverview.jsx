@@ -24,10 +24,10 @@ const DEFAULTS = { symbol: "RELIANCE.NS", period: "1y", fast: 20, slow: 50, ma20
 const MARKET_DOT = { open: "ok", pre_open: "warn", closed: "off", holiday: "off" };
 
 const HELP = {
-  what: "Index tiles, Nifty 50 breadth and top movers, a sector heatmap and a daily price chart with moving "
+  what: "Index tiles, Nifty 50 breadth and top movers, a sector heatmap and a daily (or 1-day, 5-minute) price chart with moving "
     + "averages, RSI and volume. Prices come from Dhan when its keys are set, otherwise from yfinance (about 15 "
     + "minutes late). To change the ticker, search a name or type a symbol: NSE shares end with .NS (INFY.NS), "
-    + "^NSEI is the Nifty 50; pick 6M, 1Y, 2Y or 5Y for the period. The address keeps your choices.",
+    + "^NSEI is the Nifty 50; pick 1D (5-minute candles of the latest trading day), 6M, 1Y, 2Y or 5Y for the period. The address keeps your choices.",
   how: "Changes are from yesterday's close. On the chart a green ▲ Buy arrow marks the day the fast average "
     + "crossed above the slow one and a red ▼ Sell arrow the day it crossed below. A crossover is a past event "
     + "worked out from old prices, not a buy or sell recommendation.",
