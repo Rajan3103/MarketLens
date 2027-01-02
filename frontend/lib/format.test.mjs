@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { formatDate, formatInt, formatNumber, formatPct, formatPctShort, formatRelative, formatRs, formatTimeIST, formatValue, isEmpty, pnlClass } from "./format.js";
+import { formatDate, formatInt, formatNumber, formatPct, formatPctShort, formatRelative, formatRsShort, formatRs, formatTimeIST, formatValue, isEmpty, pnlClass } from "./format.js";
 
 // Indian grouping: lakhs and crores.
 test("rupees and numbers use Indian grouping", () => {
@@ -92,4 +92,13 @@ test("formatPctShort: short percents for the period strip", () => {
   assert.equal(formatPctShort(211.71), "211.71%");
   assert.equal(formatPctShort(8970), "8.97K%");
   assert.equal(formatPctShort(null), "–");
+});
+
+test("formatRsShort: short amounts for the trade calendar", () => {
+  assert.equal(formatRsShort(850.4), "+850");
+  assert.equal(formatRsShort(-1234), "-1.2K");
+  assert.equal(formatRsShort(345000), "+3.5L");
+  assert.equal(formatRsShort(-11000000), "-1.1Cr");
+  assert.equal(formatRsShort(0.3), "0");
+  assert.equal(formatRsShort(null), "–");
 });

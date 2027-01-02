@@ -73,7 +73,7 @@ GET_ROUTES = [
     "/api/etf/options", "/api/etf/strategies/9999", "/api/etf/reports/no-such-report.xlsx",
     "/api/library/options", "/api/library/strategies", "/api/library/strategies/9999", "/api/library/export?ids=9999",
     "/api/library/journal", "/api/library/journal/screenshot?key=none", "/api/library/performance",
-    "/api/library/ready-made", "/api/library/reality",
+    "/api/library/ready-made", "/api/library/reality", "/api/library/calendar",
     "/api/live/status", "/api/live/strategies", "/api/live/strategies/9999/check", "/api/live/deployments",
     "/api/live/monitor", "/api/live/limits", "/api/live/errors", "/api/live/settings",
     "/api/telegram/status", "/api/telegram/notifications", "/api/telegram/alerts/options", "/api/telegram/alerts",

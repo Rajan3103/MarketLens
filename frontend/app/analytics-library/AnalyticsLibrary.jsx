@@ -1,9 +1,10 @@
 "use client";
 // Personal Analytics & Strategy Library (module 10).
-// Tabs (?tab=): Strategy library, Holdings & P&L, Risk, Trade journal, Performance, Backtest vs reality. All data and maths come from
+// Tabs (?tab=): Strategy library, Holdings & P&L, Risk, Trade journal, Performance, Trade calendar,
+// Backtest vs reality. All data and maths come from
 // /api/library/... (marketlens/api/routes/library.py). The trading-mode banner is always on top, and the
 // HistoricalNote is under every tab. Nothing here sends an order.
-import { ChartPie, LibraryBig, NotebookPen, Scale, ShieldAlert, ShieldCheck, TrendingUp, TriangleAlert } from "lucide-react";
+import { CalendarDays, ChartPie, LibraryBig, NotebookPen, Scale, ShieldAlert, ShieldCheck, TrendingUp, TriangleAlert } from "lucide-react";
 
 import ErrorBox from "@/components/ErrorBox";
 import HistoricalNote from "@/components/HistoricalNote";
@@ -13,6 +14,7 @@ import Tabs from "@/components/Tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useApi } from "@/lib/queries";
 
+import CalendarTab from "./CalendarTab";
 import HoldingsTab from "./HoldingsTab";
 import JournalTab from "./JournalTab";
 import LibraryTab from "./LibraryTab";
@@ -22,7 +24,7 @@ import RiskTab from "./RiskTab";
 
 const HELP = {
   what: "Every saved strategy, your holdings and P&L, their risk, a trade journal, your combined performance against "
-    + "Nifty 50, and how your real results compare with the backtests.",
+    + "Nifty 50, a calendar of your trading days, and how your real results compare with the backtests.",
   how: "Money in Rs after brokerage, taxes and slippage; returns and drawdown in %; dates and times in India time. "
     + "Click a strategy or a trade to open it.",
 };
@@ -55,6 +57,7 @@ export default function AnalyticsLibrary() {
               { id: "risk", label: "Risk", icon: ShieldAlert, content: <RiskTab options={options} /> },
               { id: "journal", label: "Trade journal", icon: NotebookPen, content: <JournalTab options={options} /> },
               { id: "performance", label: "Performance", icon: TrendingUp, content: <PerformanceTab options={options} /> },
+              { id: "calendar", label: "Trade calendar", icon: CalendarDays, content: <CalendarTab options={options} /> },
               { id: "reality", label: "Backtest vs reality", icon: Scale, content: <RealityTab /> },
             ]} />
             <HistoricalNote />

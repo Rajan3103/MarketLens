@@ -212,3 +212,37 @@ def test_empty_database(db_url, db_session):
     assert an.backtest_vs_reality(db_url)["rows"] == []
     assert an.load_closes(["TCS"], url=db_url).empty
     assert lib.all_trades(db_url).empty
+
+
+# ---------------------------------------------------------------- trade calendar
+
+# Closed and open trades in all_trades() layout (only the columns the calendar reads).
+def calendar_trades(rows) -> pd.DataFrame:
+    return pd.DataFrame([{"date": d, "net_pnl": p, "status": "open" if p is None else "closed"} for d, p in rows])
+
+
+def test_trade_calendar_by_hand():
+    d = days(6)
+    # day 1: +100 and -30 (two trades, +70); day 2: -50; day 3: -20; day 4: +10; day 5: +40; day 6: +5 and an open one
+    trades = calendar_trades([(d[0], 100.0), (d[0], -30.0), (d[1], -50.0), (d[2], -20.0), (d[3], 10.0),
+                              (d[4], 40.0), (d[5], 5.0), (d[5], None)])
+    out = an.trade_calendar(trades)
+    first = out["days"][0]
+    assert first == {"date": d[0].isoformat(), "pnl": 70, "trades": 2, "wins": 1, "losses": 1}
+    assert len(out["days"]) == 6 and out["days"][5]["trades"] == 1                 # the open trade is not counted
+    s = out["summary"]
+    assert s["trading_days"] == 6 and s["green_days"] == 4 and s["red_days"] == 2 and s["day_win_rate_pct"] == 66.7
+    assert s["total"] == 55 and s["best_day"] == {"date": d[0].isoformat(), "pnl": 70}
+    assert s["worst_day"]["pnl"] == -50 and s["green_streak"] == 3 and s["red_streak"] == 2
+    assert s["trades_per_day"] == round(7 / 6, 1) and s["biggest_move"] == 70
+    month = out["months"][0]
+    assert month == {"month": "2026-10", "pnl": 55, "trades": 7, "green": 4, "red": 2, "days": 6}
+
+
+def test_trade_calendar_months_newest_first_and_empty():
+    trades = calendar_trades([(dt.date(2026, 9, 30), -10.0), (dt.date(2026, 10, 1), 0.0), (dt.date(2026, 11, 2), 25.0)])
+    out = an.trade_calendar(trades)
+    assert [m["month"] for m in out["months"]] == ["2026-11", "2026-10", "2026-09"]
+    assert out["months"][1]["green"] == 0 and out["months"][1]["red"] == 0        # a flat day is neither
+    assert an.trade_calendar(calendar_trades([(DAY0, None)])) == {"days": [], "months": [], "summary": None}
+    assert an.trade_calendar(pd.DataFrame())["summary"] is None

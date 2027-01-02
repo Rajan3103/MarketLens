@@ -1,4 +1,5 @@
-"""Backtest vs reality and the risk dashboard (module 10, tabs "Backtest vs reality" and "Risk").
+"""Backtest vs reality, the risk dashboard and the trade calendar (module 10: tabs "Backtest vs reality", "Risk",
+"Trade calendar").
 
 1. Backtest vs reality: for every saved strategy that has run on paper (forward test) or live, its day-by-day
    results next to its last backtest. Days, not single trades, are compared, because a multi-leg option strategy
@@ -9,6 +10,8 @@
    effective number of holdings, limit warnings), and, from the daily closes stored in the database, each stock's
    beta and volatility, the portfolio's beta to Nifty 50 (NIFTYBEES), its volatility, the 1-day 95 % value at
    risk (historical) and its worst day. Option and futures positions are listed apart: they need option prices.
+3. Trade calendar: your closed trades day by day (P&L after costs, number of trades), month totals, green and
+   red days, streaks, best and worst day.
 
 The pure functions take tables and return dicts / tables, so they are tested without a database; the load
 functions take `url` (tests use TEST_DATABASE_URL). Historical analysis for learning, not a live trading
@@ -313,3 +316,52 @@ def risk_report(view: pd.DataFrame, limits: dict | None = None, closes: pd.DataF
             "prices_to": prices_to, "derivatives": [
                 {"symbol": r.symbol, "qty": float(r.qty), "value": float(r.current_value), "sector": r.sector}
                 for r in derivatives.itertuples()]}
+
+
+# ---------------------------------------------------------------- 3. trade calendar
+
+def _streak(signs: list[int], want: int) -> int:
+    """The longest run of `want` (1 = green day, -1 = red day) in a list of day signs."""
+    best = run = 0
+    for s in signs:
+        run = run + 1 if s == want else 0
+        best = max(best, run)
+    return best
+
+
+def trade_calendar(trades: pd.DataFrame) -> dict:
+    """Closed trades (all_trades layout) -> a calendar: one entry per day with trades (P&L after costs, trades,
+    winners, losers), the months that have trades (newest first, with their totals), and the tiles: green and red
+    days, day win rate, best and worst day, the longest green and red streaks (days with trades, in a row) and the
+    average number of trades on a trading day. A day is counted on the day its trades closed."""
+    closed = trades[trades["status"] == "closed"] if len(trades) else trades
+    if closed.empty:
+        return {"days": [], "months": [], "summary": None}
+    table = closed.assign(pnl=closed["net_pnl"].astype(float))
+    daily = table.groupby("date").agg(pnl=("pnl", "sum"), trades=("pnl", "size"),
+                                      wins=("pnl", lambda p: int((p > 0).sum())),
+                                      losses=("pnl", lambda p: int((p < 0).sum()))).sort_index()
+    days = [{"date": d.isoformat(), "pnl": round(float(r.pnl), 2), "trades": int(r.trades), "wins": int(r.wins),
+             "losses": int(r.losses)} for d, r in daily.iterrows()]
+    months = {}
+    for day in days:
+        key = day["date"][:7]
+        m = months.setdefault(key, {"month": key, "pnl": 0.0, "trades": 0, "green": 0, "red": 0, "days": 0})
+        m["pnl"] += day["pnl"]
+        m["trades"] += day["trades"]
+        m["days"] += 1
+        m["green"] += day["pnl"] > 0
+        m["red"] += day["pnl"] < 0
+    for m in months.values():
+        m["pnl"] = round(m["pnl"], 2)
+    signs = [1 if p > 0 else -1 if p < 0 else 0 for p in daily["pnl"]]
+    best, worst = daily["pnl"].idxmax(), daily["pnl"].idxmin()
+    green, red = signs.count(1), signs.count(-1)
+    summary = {"trading_days": len(days), "green_days": green, "red_days": red,
+               "day_win_rate_pct": round(green / len(days) * 100, 1), "total": round(float(daily["pnl"].sum()), 2),
+               "best_day": {"date": best.isoformat(), "pnl": round(float(daily.loc[best, "pnl"]), 2)},
+               "worst_day": {"date": worst.isoformat(), "pnl": round(float(daily.loc[worst, "pnl"]), 2)},
+               "green_streak": _streak(signs, 1), "red_streak": _streak(signs, -1),
+               "trades_per_day": round(float(daily["trades"].mean()), 1),
+               "biggest_move": round(float(daily["pnl"].abs().max()), 2)}
+    return {"days": days, "months": sorted(months.values(), key=lambda m: m["month"], reverse=True), "summary": summary}

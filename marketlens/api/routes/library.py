@@ -19,8 +19,10 @@
     GET  /api/library/performance                combined realised P&L against Nifty 50
     GET  /api/library/reality                    backtest vs reality: forward-test and live days next to the backtest
     POST /api/library/risk                       risk of the holdings; with Dhan keys a background job ({job_id})
+    GET  /api/library/calendar?sources=&day=     trade calendar: P&L per day and month; day= adds that day's trades
 
-The work is done in marketlens/library.py (risk and backtest vs reality: marketlens/analytics.py). Everything is paper, forward-test, simulator and live trades you already
+The work is done in marketlens/library.py (risk, backtest vs reality and the trade calendar:
+marketlens/analytics.py). Everything is paper, forward-test, simulator and live trades you already
 made. Historical analysis for learning, not a live trading recommendation.
 """
 import datetime as dt
@@ -553,3 +555,23 @@ def risk(body: RiskBody, request: Request) -> dict:
         return {"job_id": start_job("library_risk", partial(risk_work, limits=limits, url=url), {}, url=url),
                 "result": None}
     return {"job_id": None, "result": _db(risk_answer, False, limits, url)}
+
+
+# ---------------------------------------------------------------- 7. trade calendar
+
+@router.get("/calendar")
+def calendar(request: Request, sources: str = "paper,forward,live",
+             day: dt.date | None = Query(None, description="also list this day's trades")) -> dict:
+    """Closed trades of the picked sources as a calendar (counted on the day they closed); with day=, that day's
+    trades as the journal shows them."""
+    picked = _sources(sources)
+    table = _db(_journal, _url(request))
+    chosen = table[table["source"].isin(picked)] if len(table) else table
+    answer = analytics.trade_calendar(chosen)
+    day_trades = None
+    if day is not None:
+        on_day = chosen[(chosen["status"] == "closed") & (chosen["date"] == day)] if len(chosen) else chosen
+        day_trades = _trade_rows(on_day) if len(on_day) else []
+    return {**answer, "day": day.isoformat() if day else None, "day_trades": day_trades, "note": NOTE,
+            "text": "Each day = the net P&L (after costs) of the trades that closed that day. Stronger colour = a bigger "
+                    "profit or loss compared with your biggest day."}

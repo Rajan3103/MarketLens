@@ -389,3 +389,29 @@ def test_reality_and_risk_on_an_empty_database(db_url, db_session, monkeypatch):
     assert client.get("/api/library/reality").json()["rows"] == []
     out = client.post("/api/library/risk", json={}).json()["result"]
     assert out["concentration"]["count"] == 0 and out["market"]["beta"] is None
+
+
+# The four made-up trades: paper +1200 (26 Oct), forward -500 (27 Oct), simulator +300 (20 Oct), one open.
+def test_calendar(trades):
+    body = trades.get("/api/library/calendar").json()
+    assert [d["date"] for d in body["days"]] == ["2026-10-26", "2026-10-27"]       # simulator left out by default
+    assert body["summary"]["total"] == 700 and body["months"][0]["month"] == "2026-10"
+    assert body["day_trades"] is None and body["note"] == routes.NOTE
+    day = trades.get("/api/library/calendar?day=2026-10-26").json()
+    assert [t["key"] for t in day["day_trades"]] == ["order:1"] and day["day"] == "2026-10-26"
+    assert day["day_trades"][0]["source_label"] == "Paper" and "screenshot" in day["day_trades"][0]
+    assert trades.get("/api/library/calendar?day=2026-10-21").json()["day_trades"] == []
+    sim = trades.get("/api/library/calendar?sources=simulator").json()
+    assert sim["summary"]["total"] == 300
+    assert trades.get("/api/library/calendar?sources=crypto").status_code == 400
+    assert trades.get("/api/library/calendar?day=soon").status_code == 400
+
+
+def test_calendar_without_trades(trades, monkeypatch):
+    monkeypatch.setattr(lib, "all_trades", lambda url=None: fake_trades().iloc[:0])
+    body = trades.get("/api/library/calendar?day=2026-10-26").json()
+    assert body["days"] == [] and body["summary"] is None and body["day_trades"] == []
+
+
+def test_calendar_without_database(client):
+    assert client.get("/api/library/calendar").status_code == 503

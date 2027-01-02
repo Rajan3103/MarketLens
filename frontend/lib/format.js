@@ -40,6 +40,16 @@ export function formatPctShort(value) {
   return n < 0 ? `−${text}` : text;
 }
 
+// A short signed amount for a small calendar square: +850, -1.2K, +3.4L (lakh), -1.1Cr (crore).
+export function formatRsShort(value) {
+  if (isEmpty(value)) return EMPTY;
+  const n = Number(value);
+  const size = Math.abs(n);
+  const text = size >= 1e7 ? `${(size / 1e7).toFixed(1)}Cr` : size >= 1e5 ? `${(size / 1e5).toFixed(1)}L`
+    : size >= 1e3 ? `${(size / 1e3).toFixed(1)}K` : `${Math.round(size)}`;
+  return n > 0 && text !== "0" ? `+${text}` : n < 0 && text !== "0" ? `-${text}` : text;
+}
+
 // A big whole number (volume): 4,23,18,217.
 export function formatInt(value) {
   return formatNumber(value, 0);
