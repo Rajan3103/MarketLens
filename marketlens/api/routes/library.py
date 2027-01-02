@@ -17,8 +17,10 @@
     POST /api/library/journal/screenshot?key=    save its screenshot (the image file itself is the request body)
     GET  /api/library/journal/screenshot?key=    that screenshot
     GET  /api/library/performance                combined realised P&L against Nifty 50
+    GET  /api/library/reality                    backtest vs reality: forward-test and live days next to the backtest
+    POST /api/library/risk                       risk of the holdings; with Dhan keys a background job ({job_id})
 
-The work is done in marketlens/library.py. Everything is paper, forward-test, simulator and live trades you already
+The work is done in marketlens/library.py (risk and backtest vs reality: marketlens/analytics.py). Everything is paper, forward-test, simulator and live trades you already
 made. Historical analysis for learning, not a live trading recommendation.
 """
 import datetime as dt
@@ -32,7 +34,7 @@ from fastapi import APIRouter, Query, Request
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
-from marketlens import config
+from marketlens import analytics, config
 from marketlens import library as lib
 from marketlens.api.errors import ApiError
 from marketlens.api.jobs import start_job
@@ -273,9 +275,8 @@ def history_chart(history: pd.DataFrame) -> go.Figure:
     return fig
 
 
-# Read the account (Dhan when live=True, else paper positions), save today's snapshot, and answer the whole tab.
-def holdings_answer(live: bool, url: str | None = None, progress=lambda percent, text: None) -> dict:
-    mode, today, warnings = "live" if live else "paper", dt.datetime.now(IST).date(), []
+# The holdings view of the account: Dhan holdings and positions with live quotes (live=True), else paper positions.
+def read_view(live: bool, today: dt.date, url: str | None = None, progress=lambda percent, text: None) -> pd.DataFrame:
     if live:
         from marketlens.broker.dhan_data import DhanDataClient
         client = DhanDataClient()
@@ -291,7 +292,13 @@ def holdings_answer(live: bool, url: str | None = None, progress=lambda percent,
         rows = lib.add_quotes(rows, quote)
     else:
         rows = lib.paper_rows(url)
-    view = lib.holdings_view(lib.stored_prev_close(rows, today, url))
+    return lib.holdings_view(lib.stored_prev_close(rows, today, url))
+
+
+# Read the account (Dhan when live=True, else paper positions), save today's snapshot, and answer the whole tab.
+def holdings_answer(live: bool, url: str | None = None, progress=lambda percent, text: None) -> dict:
+    mode, today, warnings = "live" if live else "paper", dt.datetime.now(IST).date(), []
+    view = read_view(live, today, url, progress)
     totals = lib.holdings_totals(view)
     invested = totals["invested"]
     totals["total_pnl_pct"] = round(totals["total_pnl"] / invested * 100, 2) if invested else None
@@ -499,3 +506,50 @@ def performance(request: Request, sources: str = "paper,forward,live",
                            "net_pnl": round(float(r["Net P&L"]), 2)} for r in df_to_records(result.extras["by_source"])],
             "text": "Realised = closed trades only, after brokerage, taxes and slippage, counted on the day they closed.",
             "note": NOTE}
+
+
+# ---------------------------------------------------------------- 5. backtest vs reality
+
+@router.get("/reality")
+def reality(request: Request) -> dict:
+    """Each strategy's forward-test and live days next to its last backtest, with a verdict per row."""
+    answer = _db(analytics.backtest_vs_reality, _url(request))
+    return {**answer, "note": NOTE,
+            "text": "Days are compared, not single trades: P&L per day after costs. Winning days, profit factor and "
+                    "average win / average loss do not depend on the lot size, so they decide the verdict."}
+
+
+# ---------------------------------------------------------------- 6. risk
+
+class RiskBody(BaseModel):
+    max_stock_pct: float = Field(analytics.DEFAULT_LIMITS["max_stock_pct"], gt=0, le=100)
+    max_sector_pct: float = Field(analytics.DEFAULT_LIMITS["max_sector_pct"], gt=0, le=100)
+
+
+# The Risk tab for the account (Dhan when live=True, else paper positions).
+def risk_answer(live: bool, limits: dict, url: str | None = None, progress=lambda percent, text: None) -> dict:
+    view = read_view(live, dt.datetime.now(IST).date(), url, progress)
+    progress(92, "Measuring risk from the stored daily prices")
+    report = analytics.risk_report(view, limits, url=url)
+    return {**report, "mode": "live" if live else "paper",
+            "source": "Your Dhan account (holdings + today's positions)." if live else
+                      "Paper positions (virtual money).",
+            "as_of": dt.datetime.now(IST).isoformat(timespec="seconds"), "note": NOTE,
+            "text": "Beta, volatility and value at risk use about one year of the daily closes stored in the database "
+                    "(today's weights over past days). Value at risk 95 %: on 19 days out of 20 the portfolio lost "
+                    "less than this in the past year."}
+
+
+# The Dhan version as a background job (one quote request per symbol takes a while).
+def risk_work(job, limits: dict, url: str | None = None) -> dict:
+    return risk_answer(True, limits, url, job.progress)
+
+
+@router.post("/risk")
+def risk(body: RiskBody, request: Request) -> dict:
+    """{job_id: null, result} for paper positions; {job_id} to follow when the Dhan keys are set."""
+    url, limits = _url(request), body.model_dump()
+    if has_keys():
+        return {"job_id": start_job("library_risk", partial(risk_work, limits=limits, url=url), {}, url=url),
+                "result": None}
+    return {"job_id": None, "result": _db(risk_answer, False, limits, url)}

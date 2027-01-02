@@ -23,7 +23,7 @@
 [![PostgreSQL](https://img.shields.io/badge/🐘_Database-PostgreSQL_18-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Dhan](https://img.shields.io/badge/🏦_Broker-Dhan_API_v2-6C3FC5?style=for-the-badge)](https://dhanhq.co/docs/v2/)
 [![Telegram](https://img.shields.io/badge/🔔_Alerts-Telegram_Bot-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://core.telegram.org/bots)
-[![Tests](https://img.shields.io/badge/🧪_Tests-1327_passed-2EA44F?style=for-the-badge&logo=pytest&logoColor=white)](#-test_suite--quality-gates)
+[![Tests](https://img.shields.io/badge/🧪_Tests-1346_passed-2EA44F?style=for-the-badge&logo=pytest&logoColor=white)](#-test_suite--quality-gates)
 [![Mode](https://img.shields.io/badge/🛡_Mode-PAPER_by_default-1565C0?style=for-the-badge)](#-safety_protocols--risk-controls)
 
 </div>
@@ -37,11 +37,11 @@ $ python -m marketlens.scheduler --list && python -m pytest -q
 [BOOT]        MarketLens v0.11.0  ·  Python 3.13  ·  PostgreSQL 18  ·  Asia/Kolkata
 [MODULES]     12 / 12 READY      (web app: http://localhost:3000 → 3D tour · Home at /modules)
 [DATABASE]    31 tables  ·  Alembic migrations 0001 → 0016
-[API]         FastAPI · 156 operations in 19 areas · http://127.0.0.1:8000/docs
+[API]         FastAPI · 158 operations in 19 areas · http://127.0.0.1:8000/docs
 [BROKER]      Dhan API v2        → live orders behind risk checks  (PAPER unless TRADING_MODE=live)
 [MARKET_DATA] Dhan quotes / option chains · yfinance daily + intraday prices (DEMO data when keys are missing)
 [SERVICES]    API · live runner · scheduler (10 jobs) · Telegram bot · price-alert watcher
-[TESTS]       1327 passed · 28 skipped · network and real database never touched
+[TESTS]       1346 passed · 28 skipped · network and real database never touched
 [STATUS]      ✅ OPERATIONAL — historical analysis for learning, not a live trading recommendation
 ```
 
@@ -101,6 +101,8 @@ trading together in one web app, so an idea can go from a first test to a carefu
 🎛 CONTROL CENTRE
 [MOD-10] 📚 Personal Analytics & Strategy Library
          └─ Every strategy, holding, trade and journal note · combined performance vs Nifty 50 ·
+            risk (concentration, beta, 1-day value at risk) · backtest vs reality (forward-test and
+            live days against the backtest, with a verdict) ·
             14 ready-made option strategies to add in one click (straddles, strangles, iron butterfly,
             bull / bear call and put spreads, call ratio spread and the backtester's 5 templates)
 [MOD-11] 🤖 Live Algo Trading & Bot Monitor
@@ -125,7 +127,7 @@ trading together in one web app, so an idea can go from a first test to a carefu
                                               ▼
                 ┌───────────────────────────────────────────────────────────┐
                 │ marketlens/  (engines, risk, costs, tax, data cleaning)   │
-                │  ├─ FastAPI  :8000  156 operations · jobs · webhooks      │
+                │  ├─ FastAPI  :8000  158 operations · jobs · webhooks      │
                 │  ├─ live runner      every deployed strategy, each minute │
                 │  ├─ scheduler        10 jobs (APScheduler, Asia/Kolkata)  │
                 │  └─ Telegram bot     commands · Confirm / Reject buttons  │
@@ -226,6 +228,7 @@ $ npm run check-contrast    # theme colours readable in light and dark
 | `momentum/` | Ranking, portfolios with costs and Indian tax, stock and ETF backtests, claim checker |
 | `costs.py` | Brokerage, STT, exchange, SEBI, stamp duty, GST, DP charge, slippage |
 | `library.py` | Strategy library, ready-made strategies, holdings, trade journal, combined performance |
+| `analytics.py` | Risk (concentration, beta, volatility, value at risk) and backtest vs reality |
 | `trading/` | Order service (every risk check), forward test, live runner, monitor |
 | `broker/` | Dhan data and orders, the paper broker, daily login check, DEMO data when keys are missing |
 | `alerts/` | Telegram messages, the bot, price alerts |
@@ -291,6 +294,7 @@ MarketLens/
 │   ├── 📄 overview.py           # market overview maths · period returns for the chart strip
 │   ├── 📄 symbols.py            # symbol search and the grouped symbol lists
 │   ├── 📄 library.py            # strategy library, ready-made strategies, journal
+│   ├── 📄 analytics.py          # risk and backtest vs reality (module 10)
 │   ├── 📄 costs.py              # brokerage, STT, exchange, SEBI, stamp, GST, DP charge, slippage
 │   ├── 📁 broker/               # Dhan data + orders, paper broker, daily login, DEMO data
 │   ├── 📁 ingest/               # prices, candles, options; clean.py (Yahoo error repair)
@@ -468,8 +472,8 @@ CREATE TABLE orders (
 
 ### 💻 `REST & WEBHOOK API // ENDPOINT CHEATSHEET`
 
-156 operations in 19 areas: auth 3 · backtest 9 · downloader 18 · etf 9 · forward 9 · health 1 · home 1 ·
-jobs 2 · library 17 · live 17 · market 8 · momentum 9 · options 9 · scheduler 2 · settings 5 · signals 11 ·
+158 operations in 19 areas: auth 3 · backtest 9 · downloader 18 · etf 9 · forward 9 · health 1 · home 1 ·
+jobs 2 · library 19 · live 17 · market 8 · momentum 9 · options 9 · scheduler 2 · settings 5 · signals 11 ·
 simulator 12 · telegram 11 · webhook 3. The main ones:
 
 ```http
@@ -498,6 +502,8 @@ GET    /api/market/performance?symbol=TCS.NS --> % change over 1 day … All tim
 GET    /api/library/strategies              --> every saved strategy with its last backtest
 GET    /api/library/ready-made              --> the 14 ready-made option strategies (added or not)
 POST   /api/library/ready-made              --> add some or all of them to the library
+POST   /api/library/risk                    --> risk of the holdings (job with Dhan keys)
+GET    /api/library/reality                 --> forward-test / live days vs the last backtest
 
 GET    /api/momentum/options                --> default settings and choices
 POST   /api/momentum/backtest               --> background job → full report with run_id
@@ -524,7 +530,7 @@ POST   /webhook/chartink                    --> Chartink scan alert
 
 ```bash
 # backend
-$ python -m pytest                       # 1327 passed, 28 skipped
+$ python -m pytest                       # 1346 passed, 28 skipped
 $ python -m pytest tests/test_momentum_portfolio.py -v
 $ python scripts/test_report.py          # results as CSV + XML in reports/tests/ (for the research paper)
 

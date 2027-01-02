@@ -46,7 +46,7 @@ The menu has **Home**, **Settings & Status** and 12 modules in 4 groups.
 | **Indicator & portfolio** | 7 | Signals & Indicator Strategy Builder | Indicator rules without code (AND / OR); backtest with entry / exit markers; scanner; Pine Script v6 export with webhook alerts; webhook receiver (FastAPI) that saves alerts, sends Telegram messages and places paper orders for "auto" strategies | ✅ |
 | | 8 | Momentum Engine Backtest | Top-N Nifty 50 / 200 momentum portfolio vs Nifty 50 after costs and tax, buffer, inverse-volatility weights, current ranks, rebalance history | ✅ |
 | | 9 | ETF Momentum Portfolio | Top-K ETF rotation backtest after costs and capital gains tax, vs Nifty 50; check a claimed return; parameter sweep; current signal | ✅ |
-| **Control centre** | 10 | Personal Analytics & Strategy Library | Strategy library (open anywhere, duplicate, rename, delete, JSON export / import), holdings & P&L, trade journal, combined performance vs Nifty 50 | ✅ |
+| **Control centre** | 10 | Personal Analytics & Strategy Library | Strategy library (open anywhere, duplicate, rename, delete, JSON export / import), holdings & P&L, risk, trade journal, combined performance vs Nifty 50, backtest vs reality | ✅ |
 | | 11 | Live Algo Trading & Bot Monitor | Dhan live broker (orders, super orders, books, exit-all) behind safety checks; daily login check and 08:45 Telegram reminder; order service with risk checks, kill switch and Telegram confirmations; live runner and Bot Monitor page (deploy, Start / Pause / Stop, status cards, orders, positions, Confirm / Reject, loss limits, kill switch, error log) | ✅ |
 | | 12 | Telegram Bot Control Panel | Bot with commands (`/status`, `/positions`, `/orders`, `/pnl`, `/pause`, `/stop`, `/squareoff`, `/addalert` ...) and Confirm / Reject buttons, answering only your chat; every message saved (sent / failed / skipped); notification switches; price alerts (price, % change, indicator, OI / PCR); page 12 with test message, alerts and message history | ✅ |
 
@@ -164,12 +164,22 @@ The menu has **Home**, **Settings & Status** and 12 modules in 4 groups.
 - **Holdings & P&L:** Dhan holdings and today's positions when the keys are set, paper positions
   otherwise: invested, current value, day P&L, open and total P&L, allocation by sector. One snapshot a
   day goes into `holdings_snapshots` for the portfolio value chart.
+- **Risk:** the shares and ETFs of the same account: the biggest stock and sector, the effective number of
+  holdings (10 equal holdings = 10), warnings over your limits (one stock above 20 %, one sector above 35 %,
+  both changeable), and, from about a year of daily closes stored in the database, each stock's beta and
+  volatility, the portfolio's beta to Nifty 50 (NIFTYBEES), its yearly volatility, the 1-day 95 % value at
+  risk (in Rs and %) and its worst day. Stocks with fewer than 60 days of stored prices are named and left out;
+  option and futures positions are listed apart. With Dhan keys it runs as a background job.
 - **Trade journal:** every trade from paper orders, forward tests, live orders and the simulator, rebuilt
   as round trips (open -> close, average price, costs shared by quantity). Filters by source, strategy,
   dates, symbol, tag and result; notes, tags (setup / mistake / emotion, or your own), a 1-5 rating and a
   screenshot (saved in `data/journal/`). Stats by tag, weekday and strategy.
 - **Performance:** combined realised P&L curve vs Nifty 50, drawdown, monthly and daily heatmaps, win rate,
   best / worst days, profit factor and costs (simulator trades optional, as they are replayed past days).
+- **Backtest vs reality:** each strategy's forward-test (paper) and live days next to its last backtest:
+  winning days %, profit factor, average win / average loss, average day, worst day and drawdown. Verdict:
+  *Too early* under 10 real days; *Drifting* when winning days are 15+ points lower, the profit factor is below
+  70 % of the backtest's, or the average day loses money where the backtest made money; otherwise *On track*.
 
 **11. Live Algo Trading**
 - **Dhan live broker:** MARKET / LIMIT / SL / SL-M orders, modify, cancel, super orders (entry + target +
@@ -876,7 +886,7 @@ With the virtual environment turned on, run this from the MarketLens folder:
 python -m pytest -rs
 ```
 
-Today: **1327 passed, 28 skipped** (the skipped ones are option-pricing cases at the price
+Today: **1346 passed, 28 skipped** (the skipped ones are option-pricing cases at the price
 limit, where implied volatility cannot be measured). Add `-v` to see each test by name.
 
 - Database tests use **`TEST_DATABASE_URL`**, a separate database that the tests empty and

@@ -329,3 +329,63 @@ def test_ready_made_api(db_url, db_session):
 def test_ready_made_without_database(client):
     answer = client.get("/api/library/ready-made")
     assert answer.status_code == 503
+
+
+# ---------------------------------------------------------------- backtest vs reality and risk
+
+def test_reality(client, monkeypatch):
+    from marketlens import analytics
+    answer = {"rows": [{"strategy_id": 1, "reality": "forward"}], "summary": {"compared": 1}, "rules": {}}
+    monkeypatch.setattr(analytics, "backtest_vs_reality", lambda url=None: answer)
+    body = client.get("/api/library/reality").json()
+    assert body["rows"] == answer["rows"] and body["note"] == routes.NOTE and "Days are compared" in body["text"]
+
+
+def test_reality_without_database(client):
+    assert client.get("/api/library/reality").status_code == 503
+
+
+# Paper risk: TCS worth Rs 6,200 and one sold option; stored prices are not there, so beta is blank.
+def test_paper_risk(client, monkeypatch):
+    rows = pd.DataFrame([
+        {"symbol": s, "kind": "Position", "qty": q, "avg_price": 3000.0, "ltp": p, "prev_close": None,
+         "realized_pnl": 0.0, "opened_today": False, "strategy": "", "source": "PAPER"}
+        for s, q, p in (("TCS", 2, 3100.0), ("NIFTY 25000 CE", -65, 100.0))])
+    monkeypatch.setattr(lib, "paper_rows", lambda url=None: rows)
+    monkeypatch.setattr(lib, "stored_prev_close", lambda r, day=None, url=None: r)
+    monkeypatch.setattr("marketlens.analytics.load_closes", lambda symbols, end=None, url=None: pd.DataFrame())
+    body = client.post("/api/library/risk", json={"max_stock_pct": 30}).json()
+    out = body["result"]
+    assert body["job_id"] is None and out["mode"] == "paper" and out["note"] == routes.NOTE
+    assert out["limits"] == {"max_stock_pct": 30, "max_sector_pct": 35}
+    assert out["concentration"]["count"] == 1 and out["concentration"]["warnings"]       # TCS is 100 % (over 30)
+    assert out["market"]["beta"] is None and out["market"]["missing"] == ["TCS"]
+    assert out["derivatives"][0]["symbol"] == "NIFTY 25000 CE"
+    assert client.post("/api/library/risk", json={"max_stock_pct": 0}).status_code == 400
+
+
+# With Dhan keys the risk read is a background job, like the holdings.
+def test_dhan_risk_is_a_job(client, monkeypatch):
+    started = {}
+    monkeypatch.setattr(routes, "has_keys", lambda: True)
+    monkeypatch.setattr(routes, "start_job", lambda kind, work, params=None, url=None:
+                        started.update(kind=kind, work=work, params=params) or "job-2")
+    assert client.post("/api/library/risk", json={}).json() == {"job_id": "job-2", "result": None}
+    assert started["kind"] == "library_risk" and started["params"] == {}
+    monkeypatch.setattr(routes, "read_view", lambda live, today, url=None, progress=None: lib.holdings_view(
+        pd.DataFrame(columns=lib.HOLDING_COLUMNS)))
+    steps = []
+
+    class Job:
+        def progress(self, percent, text=None):
+            steps.append(text)
+    out = started["work"](Job())
+    assert out["mode"] == "live" and out["concentration"]["count"] == 0 and steps
+
+
+def test_reality_and_risk_on_an_empty_database(db_url, db_session, monkeypatch):
+    monkeypatch.setattr(routes, "has_keys", lambda: False)
+    client = TestClient(api_main.create_app(url=db_url))
+    assert client.get("/api/library/reality").json()["rows"] == []
+    out = client.post("/api/library/risk", json={}).json()["result"]
+    assert out["concentration"]["count"] == 0 and out["market"]["beta"] is None
